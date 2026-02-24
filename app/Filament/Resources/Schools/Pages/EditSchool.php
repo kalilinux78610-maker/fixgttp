@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Filament\Resources\Schools\Pages;
+
+use App\Filament\Resources\Schools\SchoolResource;
+use Filament\Resources\Pages\EditRecord;
+use Filament\Actions\DeleteAction;
+
+class EditSchool extends EditRecord
+{
+    protected static string $resource = SchoolResource::class;
+
+    protected array $principalData = [];
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        if ($this->record->principal) {
+            $data['principal'] = $this->record->principal->toArray();
+        }
+
+        return $data;
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (isset($data['principal'])) {
+            $this->principalData = $data['principal'];
+            unset($data['principal']);
+        }
+
+        return $data;
+    }
+
+    protected function afterSave(): void
+    {
+        if (!empty($this->principalData)) {
+            if ($this->record->principal) {
+                $this->record->principal->update(array_merge($this->principalData, [
+                    'school_id' => $this->record->id
+                ]));
+                $this->record->principal->assignRole('Principal');
+            } else {
+                $user = $this->record->principal()->create(array_merge($this->principalData, [
+                    'school_id' => $this->record->id
+                ]));
+                $user->assignRole('Principal');
+            }
+        }
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            DeleteAction::make(),
+        ];
+    }
+}

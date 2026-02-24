@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Filament\Resources\Users\Schemas;
+
+use Filament\Schemas\Schema;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\FileUpload;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
+use App\Models\School;
+
+class UserForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+
+                Select::make('school_id')
+                    ->label('School')
+                    ->relationship('school', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->required(),
+
+                TextInput::make('name')
+                    ->required()
+                    ->maxLength(255),
+
+                TextInput::make('email')
+                    ->email()
+                    ->required()
+                    ->unique(ignoreRecord: true),
+
+                TextInput::make('phone')
+                    ->tel()
+                    ->required()
+                    ->unique(ignoreRecord: true),
+
+                TextInput::make('password')
+                    ->password()
+                    ->required(fn ($context) => $context === 'create')
+                    ->dehydrated(fn ($state) => filled($state))
+                    ->dehydrateStateUsing(fn ($state) => Hash::make($state)),
+
+                FileUpload::make('avatar')
+                    ->image()
+                    ->directory('user-avatars')
+                    ->visibility('public'),
+
+                Toggle::make('is_active')
+                    ->default(true),
+
+            Select::make('roles')       
+                ->label('Roles')
+                ->relationship(
+                    name: 'roles',
+                    titleAttribute: 'name',
+                    modifyQueryUsing: function ($query) {
+                        if (! auth()->user()?->hasRole('Super Admin')) {
+                            $query->where('name', '!=', 'Super Admin');
+                        }
+                    },
+                )
+                ->multiple()
+                ->preload()
+                ->searchable()
+                ->required(),
+
+            ]);
+    }
+}

@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Filament\Resources\Schools\Pages;
+
+use App\Filament\Resources\Schools\SchoolResource;
+use App\Models\User;
+use Filament\Resources\Pages\CreateRecord;
+
+class CreateSchool extends CreateRecord
+{
+    protected static string $resource = SchoolResource::class;
+
+    protected array $principalData = [];
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        if (isset($data['principal'])) {
+            $this->principalData = $data['principal'];
+            unset($data['principal']);
+        }
+
+        return $data;
+    }
+
+    protected function afterCreate(): void
+    {
+        if (!empty($this->principalData)) {
+            $user = User::create(array_merge($this->principalData, [
+                'school_id' => $this->record->id,
+            ]));
+
+            $user->assignRole('Principal');
+
+            $this->record->update([
+                'principal_id' => $user->id
+            ]);
+        }
+    }
+}
