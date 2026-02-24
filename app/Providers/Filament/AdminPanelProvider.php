@@ -29,6 +29,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->databaseNotifications()
             ->colors(function () {
             $theme = \App\Models\Setting::where('key', 'theme_color')->value('value');
 
@@ -49,6 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ->widgets([
                 // AccountWidget::class,
                 // FilamentInfoWidget::class,
+                \Filament\Notifications\Widgets\NotificationBell::class,
             ])
             ->middleware([
                 EncryptCookies::class,

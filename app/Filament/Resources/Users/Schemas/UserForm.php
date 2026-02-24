@@ -69,6 +69,6 @@ class UserForm
                 ->searchable()
                 ->required(),
 
-            ]);
+            ]);  
     }
 }
