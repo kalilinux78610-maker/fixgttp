@@ -29,7 +29,6 @@ class Syllabus extends Model
         'is_active' => 'boolean',
     ];
 
-    // ── Scopes ────────────────────────────────────────────────────────────────
 
     public function scopeActive($query)
     {
@@ -48,7 +47,6 @@ class Syllabus extends Model
         );
     }
 
-    // ── Relationships ─────────────────────────────────────────────────────────
 
     public function school(): BelongsTo
     {
@@ -65,7 +63,6 @@ class Syllabus extends Model
         return $this->hasMany(Schedule::class);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     public function isGlobal(): bool
     {

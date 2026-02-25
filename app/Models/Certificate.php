@@ -25,7 +25,6 @@ class Certificate extends Model
         'issued_at' => 'datetime',
     ];
 
-    // ── Relationships ─────────────────────────────────────────────────────────
 
     public function school(): BelongsTo
     {

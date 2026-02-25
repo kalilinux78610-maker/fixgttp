@@ -17,26 +17,23 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
         ]);
 
-        $superAdminRole = Role::where('name', 'Super Admin')->first();
+        $roles = Role::all();
 
-        $superAdminRole->syncPermissions(Permission::all());
+        $allPermissions = Permission::all();
 
-        $user = User::firstOrCreate(
-            ['email' => 'admin@example.com'],
+        foreach ($roles as $role) {
+            $role->syncPermissions($allPermissions);
+        }
+
+        $superAdmin = User::firstOrCreate(
+            ['email' => 'superadmin@example.com'],
             [
-                'name' => 'Admin',
+                'name' => 'SuperAdmin',
                 'password' => Hash::make('password'),
             ]
         );
 
-        $user->assignRole($superAdminRole);
+        $superAdmin->assignRole('Super Admin');
 
-        // Assign some basic permissions to Principal for testing
-        $principalRole = Role::where('name', 'Principal')->first();
-        if ($principalRole) {
-            $principalRole->syncPermissions([
-                'view_dashboard',
-            ]);
-        }
     }
 }

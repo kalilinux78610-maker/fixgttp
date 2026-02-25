@@ -39,7 +39,6 @@ class Schedule extends Model
         6 => 'Saturday',
     ];
 
-    // ── Scopes ────────────────────────────────────────────────────────────────
 
     public function scopeForSchool($query, int $schoolId)
     {
@@ -51,19 +50,16 @@ class Schedule extends Model
         return $query->where('faculty_id', $facultyId);
     }
 
-    /** Recurring schedules (no specific date) */
     public function scopeRecurring($query)
     {
         return $query->whereNull('schedule_date');
     }
 
-    /** One-off event schedules */
     public function scopeOneOff($query)
     {
         return $query->whereNotNull('schedule_date');
     }
 
-    // ── Relationships ─────────────────────────────────────────────────────────
 
     public function school(): BelongsTo
     {
@@ -80,7 +76,6 @@ class Schedule extends Model
         return $this->belongsTo(Syllabus::class);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     public function getDayNameAttribute(): string
     {

@@ -30,9 +30,7 @@ class Notice extends Model
         'expires_at' => 'datetime',
     ];
 
-    // ── Scopes ────────────────────────────────────────────────────────────────
-
-    /** Only notices that are currently published and not yet expired */
+   
     public function scopePublished($query)
     {
         return $query
@@ -40,7 +38,6 @@ class Notice extends Model
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
     }
 
-    /** Notices visible to a given school (own + global) */
     public function scopeVisibleTo($query, int $schoolId)
     {
         return $query->where(fn ($q) =>
@@ -53,7 +50,6 @@ class Notice extends Model
         return $query->whereNull('school_id');
     }
 
-    // ── Relationships ─────────────────────────────────────────────────────────
 
     public function school(): BelongsTo
     {
@@ -65,7 +61,6 @@ class Notice extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     public function isGlobal(): bool
     {

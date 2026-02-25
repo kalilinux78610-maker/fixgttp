@@ -14,24 +14,51 @@ class SchoolStats extends BaseWidget
         $user = auth()->user();
 
         if ($user->hasRole('Super Admin')) {
+
             $schoolCount = School::count();
             $principalCount = User::role('Principal')->count();
-        } else {
-            $schoolCount = School::where('id', $user->school_id)->count();
+            $facultyCount = User::role('Faculty')->count();
+            $studentCount = User::role('Student')->count();
 
-            $principalCount = User::role('Principal')
-                ->where('school_id', $user->school_id)
-                ->count();
+            return [
+                Stat::make('Total Schools', $schoolCount)
+                    ->icon('heroicon-o-building-library'),
+
+                Stat::make('Total Principals', $principalCount)
+                    ->icon('heroicon-o-user'),
+
+                Stat::make('Total Faculty', $facultyCount)
+                    ->icon('heroicon-o-users'),
+
+                Stat::make('Total Students', $studentCount)
+                    ->icon('heroicon-o-academic-cap'),
+            ];
         }
 
-        return [
-            Stat::make('Total Schools', $schoolCount)
-                ->description('All registered schools')
-                ->icon('heroicon-o-academic-cap'),
+        if ($user->hasRole('Principal')) {
 
-            Stat::make('Total Principals', $principalCount)
-                ->description('All assigned principals')
-                ->icon('heroicon-o-user'),
-        ];
+            $schoolCount = School::where('id', $user->school_id)->count();
+
+            $facultyCount = User::role('Faculty')
+                ->where('school_id', $user->school_id)
+                ->count();
+
+            $studentCount = User::role('Student')
+                ->where('school_id', $user->school_id)
+                ->count();
+
+            return [
+                Stat::make('Total School', $schoolCount)
+                    ->icon('heroicon-o-building-library'),
+
+                Stat::make('Total Faculty', $facultyCount)
+                    ->icon('heroicon-o-users'),
+
+                Stat::make('Total Students', $studentCount)
+                    ->icon('heroicon-o-academic-cap'),
+            ];
+        }
+
+        return [];
     }
 }

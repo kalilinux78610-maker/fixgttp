@@ -33,15 +33,12 @@ class Project extends Model
         'deadline'    => 'date',
     ];
 
-    // ── Scopes ────────────────────────────────────────────────────────────────
 
-    /** Global (trust-wide) projects */
     public function scopeGlobal($query)
     {
         return $query->whereNull('school_id');
     }
 
-    /** Projects visible to a given school (own + global) */
     public function scopeVisibleTo($query, int $schoolId)
     {
         return $query->where(fn ($q) =>
@@ -54,7 +51,6 @@ class Project extends Model
         return $query->where('status', 'active');
     }
 
-    // ── Relationships ─────────────────────────────────────────────────────────
 
     public function school(): BelongsTo
     {
@@ -66,7 +62,6 @@ class Project extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** Students assigned to this project */
     public function students(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'project_student', 'project_id', 'student_id')
@@ -80,7 +75,6 @@ class Project extends Model
         return $this->hasMany(Certificate::class);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     public function isGlobal(): bool
     {
