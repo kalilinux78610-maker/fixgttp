@@ -7,6 +7,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
 
@@ -35,9 +36,9 @@ class NoticesTable
                 TextColumn::make('target_audience')
                     ->badge()
                     ->sortable(),
-                IconColumn::make('send_push')
-                    ->boolean()
-                    ->label('Push'),
+                // IconColumn::make('send_push')
+                //     ->boolean()
+                //     ->label('Push'),
                 TextColumn::make('publish_at')
                     ->dateTime()
                     ->sortable(),
@@ -69,6 +70,7 @@ class NoticesTable
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make()   
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

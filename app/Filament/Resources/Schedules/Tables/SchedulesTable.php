@@ -7,6 +7,7 @@ use Filament\Tables\Table;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
 
@@ -26,8 +27,17 @@ class SchedulesTable
                     ->sortable(),
                 TextColumn::make('faculty.name')
                     ->sortable(),
-                TextColumn::make('day_name')
+              TextColumn::make('day_of_week')
                     ->label('Day')
+                    ->formatStateUsing(fn ($state) => [
+                        0 => 'Sunday',
+                        1 => 'Monday',
+                        2 => 'Tuesday',
+                        3 => 'Wednesday',
+                        4 => 'Thursday',
+                        5 => 'Friday',
+                        6 => 'Saturday',
+                    ][$state] ?? '-')
                     ->sortable(query: function ($query, $direction) {
                         return $query->orderBy('day_of_week', $direction);
                     }),
@@ -56,6 +66,7 @@ class SchedulesTable
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make()   
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

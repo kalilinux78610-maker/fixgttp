@@ -6,6 +6,7 @@ use App\Models\TimetableItem;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
@@ -81,8 +82,8 @@ class TimetableItemsTable
                 //     ]),
             ])
             ->recordActions([
-                EditAction::make()
-                    ->label('Edit'),
+                EditAction::make(),
+                DeleteAction::make()   
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

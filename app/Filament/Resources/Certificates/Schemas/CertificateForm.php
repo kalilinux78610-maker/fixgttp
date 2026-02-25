@@ -67,7 +67,6 @@ class CertificateForm
                     }),
 
                 TextInput::make('certificate_number')
-                    ->disabled()
                     ->placeholder('Auto-generated on save')
                     ->maxLength(255),
 
