@@ -30,7 +30,7 @@ class CertificatesTable
                     ->label('Project')
                     ->sortable(),
                 TextColumn::make('issued_at')
-                    ->dateTime()
+                    ->date()
                     ->sortable(),
                 TextColumn::make('approvedBy.name')
                     ->label('Approved By')

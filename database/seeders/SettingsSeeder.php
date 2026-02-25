@@ -12,10 +12,9 @@ class SettingsSeeder extends Seeder
      */
     public function run(): void
     {
-        // Default theme = black (or dark)
         Setting::firstOrCreate(
             ['key' => 'theme_color'],
-            ['value' => 'dark']
+            ['value' => 'blue']
         );
     }
 }

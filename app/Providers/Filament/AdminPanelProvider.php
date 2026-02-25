@@ -28,6 +28,8 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->brandLogo(asset('images/gttp.png'))
+            ->brandLogoHeight('4rem')
             ->login()
             ->databaseNotifications()
             ->colors(function () {
@@ -37,7 +39,7 @@ class AdminPanelProvider extends PanelProvider
                     'blue'  => ['primary' => \Filament\Support\Colors\Color::Blue],
                     'green' => ['primary' => \Filament\Support\Colors\Color::Emerald],
                     'red'   => ['primary' => \Filament\Support\Colors\Color::Red],
-                    default => ['primary' => '#000000'], 
+                    default => ['primary' => \Filament\Support\Colors\Color::Blue], 
                 };
             })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

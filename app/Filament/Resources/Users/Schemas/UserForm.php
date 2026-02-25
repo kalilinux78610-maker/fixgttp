@@ -39,11 +39,11 @@ class UserForm
                     ->required()
                     ->unique(ignoreRecord: true),
 
-                TextInput::make('password')
-                    ->password()
-                    ->required(fn ($context) => $context === 'create')
-                    ->dehydrated(fn ($state) => filled($state))
-                    ->dehydrateStateUsing(fn ($state) => Hash::make($state)),
+                // TextInput::make('password')
+                //     ->password()
+                //     ->required(fn ($context) => $context === 'create')
+                //     ->dehydrated(fn ($state) => filled($state))
+                //     ->dehydrateStateUsing(fn ($state) => Hash::make($state)),
 
                 FileUpload::make('avatar')
                     ->image()
