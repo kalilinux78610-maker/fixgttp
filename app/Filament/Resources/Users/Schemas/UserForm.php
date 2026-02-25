@@ -34,10 +34,15 @@ class UserForm
                     ->required()
                     ->unique(ignoreRecord: true),
 
-                TextInput::make('phone')
+            TextInput::make('phone')
+                    ->label('Phone')
                     ->tel()
                     ->required()
-                    ->unique(ignoreRecord: true),
+                    ->unique(ignoreRecord: true)
+                    ->minLength(10)
+                    ->maxLength(10)
+                    ->regex('/^[0-9]{10}$/') 
+                    ->helperText('Enter a 10-digit phone number'),
 
                 // TextInput::make('password')
                 //     ->password()

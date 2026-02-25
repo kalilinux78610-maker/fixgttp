@@ -25,6 +25,7 @@ class CreateUser extends CreateRecord
 
     protected function afterCreate(): void
     {
+        $this->record->load('school');
         Mail::to($this->record->email)
             ->send(new NewUserCreatedMail($this->record, $this->temporaryPassword));
 

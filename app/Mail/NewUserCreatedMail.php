@@ -19,7 +19,7 @@ class NewUserCreatedMail extends Mailable
      */
     public function __construct(User $user, $password)
     {
-        $this->user = $user;
+        $this->user = $user->load('school');        
         $this->password = $password;
     }
 

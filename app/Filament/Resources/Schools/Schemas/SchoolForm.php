@@ -31,8 +31,13 @@ class SchoolForm
 
             TextInput::make('phone')
                 ->label('Phone')
-                ->tel()
-                ->maxLength(20),
+                    ->tel()
+                    ->required()
+                    ->unique(ignoreRecord: true)
+                    ->minLength(10)
+                    ->maxLength(10)
+                    ->regex('/^[0-9]{10}$/') 
+                    ->helperText('Enter a 10-digit phone number'),
 
             TextInput::make('email')
                 ->label('Email')

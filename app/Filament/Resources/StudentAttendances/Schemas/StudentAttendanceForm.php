@@ -5,12 +5,17 @@ namespace App\Filament\Resources\StudentAttendances\Schemas;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use App\Models\School;
 use App\Models\User;
 use App\Models\SchoolClass;
 use App\Models\Subject;
+use App\Models\Student;
 
 class StudentAttendanceForm
 {
@@ -21,7 +26,7 @@ class StudentAttendanceForm
 
         return $schema
             ->components([
-               Select::make('school_id')
+                Select::make('school_id')
                     ->label('School')
                     ->options(fn () => $isSuperAdmin
                         ? School::pluck('name', 'id')
@@ -29,55 +34,67 @@ class StudentAttendanceForm
                     ->required()
                     ->searchable()
                     ->preload()
-                    ->reactive() 
+                    ->reactive()
                     ->afterStateUpdated(function (callable $set, $state) {
                         $set('student_id', null);
                         $set('class_id', null);
                         $set('subject_id', null);
                         $set('teacher_id', null);
+                        $set('attendance_list', []); // reset list — but repeater stays visible if class was selected before
                     }),
-
-               
-               Select::make('student_id')
-                    ->label('Student')
-                    ->options(fn ($get) => $get('school_id')
-                        ? ($isSuperAdmin
-                            ? \App\Models\Student::where('school_id', $get('school_id'))
-                                ->with('user') 
-                                ->get()
-                                ->pluck('user.name', 'id') 
-                            : \App\Models\Student::where('school_id', $get('school_id'))
-                                ->with('user')
-                                ->get()
-                                ->pluck('user.name', 'id'))
-                        : [])
-                    ->required()
-                    ->searchable()
-                    ->preload()
-                    ->reactive(),
 
                 Select::make('class_id')
                     ->label('Class')
                     ->options(fn ($get) => $get('school_id')
-                        ? ($isSuperAdmin
-                            ? SchoolClass::where('school_id', $get('school_id'))->pluck('name','id')
-                            : SchoolClass::where('school_id', $get('school_id'))->pluck('name','id'))
+                        ? SchoolClass::where('school_id', $get('school_id'))->pluck('name', 'id')
                         : [])
                     ->required()
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->reactive()
+                    ->afterStateUpdated(function ($state, callable $set) {
+                        if (!$state) {
+                            $set('attendance_list', []);
+                            return;
+                        }
 
+                        $students = Student::where('class_id', $state)
+                            ->with('user')
+                            ->get();
 
-              Select::make('subject_id')
+                        $attendanceList = $students->map(function ($student) {
+                            return [
+                                'student_id'   => $student->id,
+                                'student_name' => $student->user?->name ?? 'Unknown Student',
+                                'status'       => 'present',
+                                'is_selected'  => false,
+                            ];
+                        })->toArray();
+
+                        $set('attendance_list', $attendanceList);
+                    }),
+
+                Select::make('subject_id')
                     ->label('Subject')
                     ->options(fn ($get) => $get('school_id')
-                        ? ($isSuperAdmin
-                            ? Subject::where('school_id', $get('school_id'))->pluck('name','id')
-                            : Subject::where('school_id', $get('school_id'))->pluck('name','id'))
+                        ? Subject::where('school_id', $get('school_id'))->pluck('name', 'id')
                         : [])
                     ->searchable()
                     ->preload(),
-   
+
+                Select::make('student_id')
+                    ->label('Student')
+                    ->options(fn ($get) => $get('school_id')
+                        ? Student::where('school_id', $get('school_id'))
+                            ->with('user')
+                            ->get()
+                            ->pluck('user.name', 'id')
+                        : [])
+                    ->searchable()
+                    ->preload()
+                    ->reactive()
+                    ->hidden(fn ($get) => filled($get('class_id')))           // hide when bulk/class mode is active
+                    ->required(fn ($get) => !filled($get('class_id'))),
 
                 DatePicker::make('date')
                     ->label('Date')
@@ -87,30 +104,66 @@ class StudentAttendanceForm
                     ->helperText('Cannot select past date')
                     ->rules([
                         'required',
-                        'after_or_equal:' . now()->format('Y-m-d'), 
+                        'after_or_equal:' . now()->format('Y-m-d'),
                     ]),
-                Select::make('status')
-                    ->options([
-                        'present' => 'Present',
-                        'absent' => 'Absent',
-                        'late' => 'Late',
-                        'half_day' => 'Half Day',
-                    ])
-                    ->required(),
 
-                Textarea::make('remarks')
-                    ->columnSpanFull(),
-
-               Select::make('teacher_id')
+                Select::make('teacher_id')
                     ->label('Teacher')
                     ->options(fn ($get) => $get('school_id')
-                        ? ($isSuperAdmin
-                            ? User::role('Faculty')->where('school_id', $get('school_id'))->pluck('name','id')
-                            : User::role('Faculty')->where('school_id', $get('school_id'))->pluck('name','id'))
+                        ? User::role('Faculty')->where('school_id', $get('school_id'))->pluck('name', 'id')
                         : [])
                     ->required()
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->default(Auth::id()),
+
+                Repeater::make('attendance_list')
+                    ->label('Student Attendance List')
+                    ->schema([
+                        Checkbox::make('is_selected')
+                            ->label('Mark?')
+                            ->default(false),
+
+                        Hidden::make('student_id'),
+
+                        TextInput::make('student_name')
+                            ->label('Student')
+                            ->disabled()
+                            ->dehydrated(false),
+
+                        Select::make('status')
+                            ->options([
+                                'present'   => 'Present',
+                                'absent'    => 'Absent',
+                                'late'      => 'Late',
+                                'half_day'  => 'Half Day',
+                            ])
+                            ->default('present')
+                            ->required(),
+
+                        Textarea::make('remarks')
+                            ->rows(1),
+                    ])
+                    ->columns(5)
+                    ->addable(false)
+                    ->deletable(false)
+                    ->reorderable(false)
+                    ->visible(fn ($get) => filled($get('class_id')))   
+                    ->columnSpanFull(),
+
+                Select::make('status')
+                    ->options([
+                        'present'   => 'Present',
+                        'absent'    => 'Absent',
+                        'late'      => 'Late',
+                        'half_day'  => 'Half Day',
+                    ])
+                    ->visible(fn ($get) => !filled($get('class_id')))
+                    ->required(fn ($get) => !filled($get('class_id'))),
+
+                Textarea::make('remarks')
+                    ->columnSpanFull()
+                    ->visible(fn ($get) => !filled($get('class_id'))),
             ]);
     }
 }
