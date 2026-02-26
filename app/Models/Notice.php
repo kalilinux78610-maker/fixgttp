@@ -51,6 +51,15 @@ class Notice extends Model
     }
 
 
+    public function scopeForAudience($query, string $audience)
+    {
+        return $query->where(function ($q) use ($audience) {
+            $q->where('target_audience', 'all')
+              ->orWhere('target_audience', $audience);
+        });
+    }
+
+
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);

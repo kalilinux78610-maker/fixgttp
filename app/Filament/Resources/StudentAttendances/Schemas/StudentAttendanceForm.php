@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\Student;
+use App\Models\StudentAttendance;
 
 class StudentAttendanceForm
 {
@@ -40,7 +41,7 @@ class StudentAttendanceForm
                         $set('class_id', null);
                         $set('subject_id', null);
                         $set('teacher_id', null);
-                        $set('attendance_list', []); // reset list — but repeater stays visible if class was selected before
+                        $set('attendance_list', []); 
                     }),
 
                 Select::make('class_id')
@@ -80,7 +81,38 @@ class StudentAttendanceForm
                         ? Subject::where('school_id', $get('school_id'))->pluck('name', 'id')
                         : [])
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->rules([
+                        fn ($get, $record) => function (string $attribute, $value, $fail) use ($get, $record) {
+                            $classId = $get('class_id');
+                            $studentId = $get('student_id');
+                            $subjectId = $value;
+                            $teacherId = $get('teacher_id');
+                            $date = $get('date');
+
+                            if (!$subjectId || !$teacherId || !$date) return;
+                            if (!$classId && !$studentId) return;
+
+                            $query = StudentAttendance::query()
+                                ->where('subject_id', $subjectId)
+                                ->where('teacher_id', $teacherId)
+                                ->where('date', $date);
+
+                            if ($classId) {
+                                $query->where('class_id', $classId);
+                            } else {
+                                $query->where('student_id', $studentId);
+                            }
+
+                            if ($record) {
+                                $query->where('id', '!=', $record->id);
+                            }
+
+                            if ($query->exists()) {
+                                $fail('Already student attendance created for this selection.');
+                            }
+                        },
+                    ]),
 
                 Select::make('student_id')
                     ->label('Student')
@@ -93,7 +125,7 @@ class StudentAttendanceForm
                     ->searchable()
                     ->preload()
                     ->reactive()
-                    ->hidden(fn ($get) => filled($get('class_id')))           // hide when bulk/class mode is active
+                    ->hidden(fn ($get) => filled($get('class_id')))          
                     ->required(fn ($get) => !filled($get('class_id'))),
 
                 DatePicker::make('date')
@@ -105,23 +137,84 @@ class StudentAttendanceForm
                     ->rules([
                         'required',
                         'after_or_equal:' . now()->format('Y-m-d'),
+                        fn ($get, $record) => function (string $attribute, $value, $fail) use ($get, $record) {
+                            $classId = $get('class_id');
+                            $studentId = $get('student_id');
+                            $subjectId = $get('subject_id');
+                            $teacherId = $get('teacher_id');
+                            $date = $value;
+
+                            if (!$subjectId || !$teacherId || !$date) return;
+                            if (!$classId && !$studentId) return;
+
+                            $query = StudentAttendance::query()
+                                ->where('subject_id', $subjectId)
+                                ->where('teacher_id', $teacherId)
+                                ->where('date', $date);
+
+                            if ($classId) {
+                                $query->where('class_id', $classId);
+                            } else {
+                                $query->where('student_id', $studentId);
+                            }
+
+                            if ($record) {
+                                $query->where('id', '!=', $record->id);
+                            }
+
+                            if ($query->exists()) {
+                                $fail('Already student attendance created for this selection.');
+                            }
+                        },
                     ]),
 
                 Select::make('teacher_id')
-                    ->label('Teacher')
+                    ->label('Faculty')
                     ->options(fn ($get) => $get('school_id')
                         ? User::role('Faculty')->where('school_id', $get('school_id'))->pluck('name', 'id')
                         : [])
                     ->required()
                     ->searchable()
                     ->preload()
-                    ->default(Auth::id()),
+                    ->rules([
+                        'required',
+                        fn ($get, $record) => function (string $attribute, $value, $fail) use ($get, $record) {
+                            $classId = $get('class_id');
+                            $studentId = $get('student_id');
+                            $subjectId = $get('subject_id');
+                            $teacherId = $value;
+                            $date = $get('date');
+
+                            if (!$subjectId || !$teacherId || !$date) return;
+                            if (!$classId && !$studentId) return;
+
+                            $query = StudentAttendance::query()
+                                ->where('subject_id', $subjectId)
+                                ->where('teacher_id', $teacherId)
+                                ->where('date', $date);
+
+                            if ($classId) {
+                                $query->where('class_id', $classId);
+                            } else {
+                                $query->where('student_id', $studentId);
+                            }
+
+                            if ($record) {
+                                $query->where('id', '!=', $record->id);
+                            }
+
+                            if ($query->exists()) {
+                                $fail('Already student attendance created for this selection.');
+                            }
+                        },
+                    ]),
 
                 Repeater::make('attendance_list')
                     ->label('Student Attendance List')
                     ->schema([
                         Checkbox::make('is_selected')
                             ->label('Mark?')
+                            ->required()
                             ->default(false),
 
                         Hidden::make('student_id'),

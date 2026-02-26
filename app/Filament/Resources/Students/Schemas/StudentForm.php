@@ -29,22 +29,21 @@ class StudentForm
                         ? School::pluck('name', 'id')  
                         : School::where('id', $user->school_id)->pluck('name', 'id')),
 
-                Select::make('user_id')
-                    ->label('Student')
-                    ->relationship('user', 'name')
-                    ->required()
-                    ->searchable()
-                    ->preload()
-                    ->options(fn () => $isSuperAdmin
-                        ? User::role('Student')->pluck('name', 'id')  
-                        : User::role('Student')->where('school_id', $user->school_id)->pluck('name', 'id')),
-
                 Select::make('class_id')
                     ->relationship('schoolClass', 'name')
                     ->required()
                     ->searchable()
                     ->preload(),
 
+                TextInput::make('name')
+                    ->required(),
+
+                TextInput::make('email')
+                    ->email()
+                    ->required()
+                    ->unique(table: 'users', column: 'email'),
+
+              
                 TextInput::make('admission_number')
                     ->required()
                     ->unique(ignoreRecord: true)
@@ -53,9 +52,11 @@ class StudentForm
                 TextInput::make('roll_number')
                     ->maxLength(255),
 
-                DatePicker::make('date_of_birth'),
+                DatePicker::make('date_of_birth')
+                        ->required(),
 
                 Select::make('gender')
+                    ->required()
                     ->options([
                         'male' => 'Male',
                         'female' => 'Female',

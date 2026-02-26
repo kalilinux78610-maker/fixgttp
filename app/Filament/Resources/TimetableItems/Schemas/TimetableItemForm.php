@@ -29,18 +29,7 @@ class TimetableItemForm
                     ->searchable()
                     ->preload(),
 
-               Select::make('teacher_id')
-                    ->label('Teacher')
-                    ->options(fn (callable $get) => $isSuperAdmin
-                        ? User::role('Faculty')
-                            ->when($get('school_id'), fn($query, $schoolId) => $query->where('school_id', $schoolId))
-                            ->pluck('name', 'id')
-                        : User::role('Faculty')->where('school_id', $user->school_id)->pluck('name', 'id'))
-                    ->required()
-                    ->searchable()
-                    ->preload()
-                    ->reactive(),
-                Select::make('class_id')
+               Select::make('class_id')
                     ->label('Class')
                     ->relationship('class', 'name')
                     ->required()
@@ -53,6 +42,18 @@ class TimetableItemForm
                     ->searchable()
                     ->preload(),
 
+               Select::make('teacher_id')
+                    ->label('Faculty')
+                    ->options(fn (callable $get) => $isSuperAdmin
+                        ? User::role('Faculty')
+                            ->when($get('school_id'), fn($query, $schoolId) => $query->where('school_id', $schoolId))
+                            ->pluck('name', 'id')
+                        : User::role('Faculty')->where('school_id', $user->school_id)->pluck('name', 'id'))
+                    ->required()
+                    ->searchable()
+                    ->preload()
+                    ->reactive(),
+              
                 Select::make('day_of_week')
                     ->label('Day ')
                     ->options([

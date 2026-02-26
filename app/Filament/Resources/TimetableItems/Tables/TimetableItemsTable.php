@@ -22,9 +22,10 @@ class TimetableItemsTable
                     ->sortable()
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
+                    
 
                 TextColumn::make('teacher.name')
-                    ->label('Teacher')
+                    ->label('Faculty')
                     ->sortable()
                     ->searchable()
                     ->wrap(),

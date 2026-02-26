@@ -58,7 +58,7 @@ class UserForm
                 Toggle::make('is_active')
                     ->default(true),
 
-            Select::make('roles')       
+           Select::make('roles')       
                 ->label('Roles')
                 ->relationship(
                     name: 'roles',
@@ -67,6 +67,7 @@ class UserForm
                         if (! auth()->user()?->hasRole('Super Admin')) {
                             $query->where('name', '!=', 'Super Admin');
                         }
+                        $query->where('name', '!=', 'Student');
                     },
                 )
                 ->multiple()

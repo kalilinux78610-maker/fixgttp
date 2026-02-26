@@ -91,7 +91,7 @@ return new class extends Migration
             $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
             $table->foreignId('class_id')->constrained('classes')->cascadeOnDelete();
             $table->foreignId('subject_id')->nullable()->constrained('subjects')->nullOnDelete();
-            $table->foreignId('teacher_id')->constrained('users')->cascadeOnDelete(); // who marked
+            $table->foreignId('teacher_id')->constrained('users')->cascadeOnDelete(); 
             $table->date('date');
             $table->enum('status', ['present', 'absent', 'late', 'half_day']);
             $table->text('remarks')->nullable();

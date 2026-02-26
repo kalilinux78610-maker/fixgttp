@@ -53,7 +53,6 @@ class NoticeForm
                         'all' => 'All',
                         'faculty' => 'Faculty',
                         'students' => 'Students',
-                        'parents' => 'Parents',
                         'coordinators' => 'Coordinators',
                     ])
                     ->default('all')
