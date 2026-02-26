@@ -71,6 +71,7 @@ class AttendanceForm
                     ->schema([
                         Checkbox::make('is_selected')
                             ->label('Mark?')
+                            ->required()
                             ->default(false),
                         Hidden::make('user_id'),
                         TextInput::make('user_name')
