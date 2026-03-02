@@ -48,4 +48,9 @@ class CreateAttendance extends CreateRecord
 
         return $mainRecord;
     }
+    
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

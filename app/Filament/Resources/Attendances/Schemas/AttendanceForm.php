@@ -108,13 +108,13 @@ class AttendanceForm
                     ->visible(fn ($get) => empty($get('attendance_list')))
                     ->required(fn ($get) => empty($get('attendance_list'))),
 
-                TimePicker::make('check_in')
-                    ->visible(fn ($get) => empty($get('attendance_list')))
-                    ->seconds(false),
+                // TimePicker::make('check_in')
+                //     ->visible(fn ($get) => empty($get('attendance_list')))
+                //     ->seconds(false),
 
-                TimePicker::make('check_out')
-                    ->visible(fn ($get) => empty($get('attendance_list')))
-                    ->seconds(false),
+                // TimePicker::make('check_out')
+                //     ->visible(fn ($get) => empty($get('attendance_list')))
+                //     ->seconds(false),
 
                 Textarea::make('remarks')
                     ->visible(fn ($get) => empty($get('attendance_list')))

@@ -67,9 +67,11 @@ class StudentForm
                     ->maxLength(10),
 
                 TextInput::make('parent_name')
+                    ->label('Father name')
                     ->maxLength(255),
 
                 TextInput::make('parent_mobile')
+                    ->label('Father Mobile Number ')
                     ->tel()
                     ->maxLength(255),
 

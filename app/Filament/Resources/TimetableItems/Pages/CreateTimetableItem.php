@@ -8,4 +8,9 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateTimetableItem extends CreateRecord
 {
     protected static string $resource = TimetableItemResource::class;
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

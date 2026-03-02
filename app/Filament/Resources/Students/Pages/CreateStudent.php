@@ -46,5 +46,10 @@ class CreateStudent extends CreateRecord
                 $this->createdUser,
                 $this->temporaryPassword
             ));
-    }       
+    }    
+    
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }
