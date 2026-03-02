@@ -36,12 +36,13 @@ class StudentForm
                     ->preload(),
 
                 TextInput::make('name')
-                    ->required(),
+                    ->required()
+                    ->default(fn ($record) => $record->user?->name),
 
                 TextInput::make('email')
                     ->email()
                     ->required()
-                    ->unique(table: 'users', column: 'email'),
+                    ->unique(table: 'users', column: 'email', ignorable: fn ($record) => $record?->user),
 
               
                 TextInput::make('admission_number')
