@@ -26,7 +26,7 @@ class StudentForm
                     ->searchable()
                     ->preload()
                     ->options(fn () => $isSuperAdmin
-                        ? School::pluck('name', 'id')  
+                        ? School::pluck('name', 'id')
                         : School::where('id', $user->school_id)->pluck('name', 'id')),
 
                 Select::make('class_id')
@@ -36,9 +36,7 @@ class StudentForm
                     ->preload(),
 
                 TextInput::make('name')
-                    ->required()
-                    ->default(fn ($record) => $record->user?->name),
-
+                    ->required(),
                 TextInput::make('email')
                     ->email()
                     ->required()

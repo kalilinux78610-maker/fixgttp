@@ -27,8 +27,8 @@ class NoticeForm
                         : School::where('id', $user->school_id)->pluck('name', 'id')) 
                     ->searchable()
                     ->required()
-                    ->preload()
-                    ->helperText('Leave empty for global/trust-wide broadcast'),
+                    ->preload(),
+                    // ->helperText('Leave empty for global/trust-wide broadcast'),
 
                 TextInput::make('title')
                     ->required()

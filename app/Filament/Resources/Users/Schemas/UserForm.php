@@ -70,7 +70,6 @@ class UserForm
                         $query->where('name', '!=', 'Student');
                     },
                 )
-                ->multiple()
                 ->preload()
                 ->searchable()
                 ->required(),

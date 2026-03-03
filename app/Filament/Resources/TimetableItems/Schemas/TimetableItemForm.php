@@ -29,12 +29,20 @@ class TimetableItemForm
                     ->searchable()
                     ->preload(),
 
-               Select::make('class_id')
-                    ->label('Class')
-                    ->relationship('class', 'name')
-                    ->required()
-                    ->searchable()
-                    ->preload(),
+              Select::make('class_id')
+                ->label('Class / Section')
+                ->options(function () use ($user, $isSuperAdmin) {
+                    $query = $isSuperAdmin
+                        ? \App\Models\SchoolClass::query()
+                        : \App\Models\SchoolClass::where('school_id', $user->school_id);
+
+                    return $query->get()->mapWithKeys(fn($class) => [
+                        $class->id => $class->name . ' - ' . $class->section
+                    ]);
+                })
+                ->required()
+                ->searchable()
+                ->preload(),
 
                 Select::make('subject_id')
                     ->relationship('subject', 'name')
