@@ -8,7 +8,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-
+use Filament\Tables\Columns\ImageColumn;
 class UsersTable
 {
     public static function configure(Table $table): Table
@@ -18,6 +18,14 @@ class UsersTable
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
+               ImageColumn::make('avatar')
+                    ->getStateUsing(fn ($record) => $record->avatar
+                        ? asset('storage/' . $record->avatar)
+                        : null
+                    )
+                    ->width(40)
+                    ->height(40)
+                    ->circular(),
                 TextColumn::make('email')
                     ->label('Email address')
                     ->searchable(),

@@ -25,8 +25,10 @@ class RoleResource extends Resource
 
     protected static ?string $navigationLabel = 'Roles';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Configuration';
-
+    public static function getNavigationGroup(): ?string
+    {
+        return 'Settings';
+    }
     protected static ?string $modelLabel = 'Role';
 
     protected static ?string $pluralModelLabel = 'Roles';

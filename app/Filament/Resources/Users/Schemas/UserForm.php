@@ -9,6 +9,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
+use Filament\Forms\Components\DatePicker;
 use App\Models\School;
 
 class UserForm
@@ -50,13 +51,19 @@ class UserForm
                 //     ->dehydrated(fn ($state) => filled($state))
                 //     ->dehydrateStateUsing(fn ($state) => Hash::make($state)),
 
-                FileUpload::make('avatar')
+               FileUpload::make('avatar')
                     ->image()
                     ->directory('user-avatars')
+                    ->disk('public') 
                     ->visibility('public'),
 
-                Toggle::make('is_active')
-                    ->default(true),
+                TextInput::make('passport_number')
+                    ->label('Passport Number')
+                    ->maxLength(30)
+                    ->unique(ignoreRecord: true),
+
+                DatePicker::make('passport_expiry')
+                    ->label('Passport Expiry Date'),
 
            Select::make('roles')       
                 ->label('Roles')
@@ -73,7 +80,12 @@ class UserForm
                 ->preload()
                 ->searchable()
                 ->required(),
-
+               Toggle::make('is_active')
+                    ->default(true),
+                Toggle::make('is_alumni')
+                    ->label('Alumni Status')
+                    ->default(false),
             ]);  
+             
     }
 }

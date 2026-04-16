@@ -16,7 +16,7 @@ class CreateStudent extends CreateRecord
     protected $createdUser;
    protected $temporaryPassword;
 
-   protected function mutateFormDataBeforeCreate(array $data): array
+    protected function mutateFormDataBeforeCreate(array $data): array
     {
         $password = bin2hex(random_bytes(5));
 
@@ -24,6 +24,9 @@ class CreateStudent extends CreateRecord
             'school_id' => $data['school_id'],
             'name' => $data['name'],
             'email' => $data['email'],
+            'passport_number' => $data['passport_number'] ?? null,
+            'passport_expiry' => $data['passport_expiry'] ?? null,
+            'is_alumni' => $data['is_alumni'] ?? false,
             'password' => Hash::make($password),
             'is_active' => true,
         ]);
@@ -35,7 +38,7 @@ class CreateStudent extends CreateRecord
 
         $data['user_id'] = $user->id;
 
-        unset($data['name'], $data['email']);
+        unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry'], $data['is_alumni']);
 
         return $data;
     }

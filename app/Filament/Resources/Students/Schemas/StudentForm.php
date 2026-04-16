@@ -41,6 +41,13 @@ class StudentForm
                     ->email()
                     ->required()
                     ->unique(table: 'users', column: 'email', ignorable: fn ($record) => $record?->user),
+                TextInput::make('passport_number')
+                    ->label('Passport Number')
+                    ->maxLength(30)
+    ->unique(table: 'users', column: 'passport_number', ignoreRecord: true),
+                DatePicker::make('passport_expiry')
+                    ->label('Passport Expiry Date'),
+
 
               
                 TextInput::make('admission_number')
@@ -77,6 +84,9 @@ class StudentForm
                
                 Toggle::make('is_active')
                     ->default(true),
+                Toggle::make('is_alumni')
+                    ->label('Alumni Status')
+                    ->default(false),
             ]);
     }
 }

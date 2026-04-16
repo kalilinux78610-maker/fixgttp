@@ -30,20 +30,28 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandLogo(asset('images/gttp.png'))
             ->brandLogoHeight('4rem')
+            ->favicon(asset('images/gttp.png'))
             ->login()
             ->databaseNotifications()
             ->colors(function () {
-            $theme = \App\Models\Setting::where('key', 'theme_color')->value('value');
+                $theme = \App\Models\Setting::where('key', 'theme_color')->value('value');
 
                 return match ($theme) {
-                    'blue'  => ['primary' => \Filament\Support\Colors\Color::Blue],
+                    'blue' => ['primary' => \Filament\Support\Colors\Color::Blue],
                     'green' => ['primary' => \Filament\Support\Colors\Color::Emerald],
-                    'red'   => ['primary' => \Filament\Support\Colors\Color::Red],
-                    default => ['primary' => \Filament\Support\Colors\Color::Blue], 
+                    'red' => ['primary' => \Filament\Support\Colors\Color::Red],
+                    default => ['primary' => \Filament\Support\Colors\Color::Blue],
                 };
             })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            ->navigationGroups([
+                'Academics',
+                'Communications',
+                'Configuration',
+                'School Management',
+                'Settings',
+            ])
 
             ->pages([
                 // Dashboard::class,

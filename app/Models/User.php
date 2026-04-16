@@ -10,9 +10,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\Permission\Traits\HasRoles;
-class User extends Authenticatable
+
+use Filament\Auth\MultiFactor\Email\Contracts\HasEmailAuthentication;
+
+class User extends Authenticatable implements HasEmailAuthentication
 {
     use HasFactory, Notifiable, SoftDeletes,HasRoles;
+
+    public function hasEmailAuthentication(): bool
+    {
+        return true; // Always enable for all users
+    }
+
+    public function toggleEmailAuthentication(bool $condition): void
+    {
+        // No-op since it's mandatory
+    }
 
     protected $fillable = [
         'school_id',
@@ -22,6 +35,10 @@ class User extends Authenticatable
         'phone',
         'avatar',
         'is_active',
+        'passport_number',
+        'passport_expiry',
+        'role_level',
+        'is_alumni',
     ];
 
     protected $hidden = [
@@ -33,6 +50,9 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password'          => 'hashed',
         'is_active'         => 'boolean',
+        'passport_expiry'   => 'date',
+        'role_level'        => 'integer',
+        'is_alumni'         => 'boolean',
     ];
 
    
