@@ -31,7 +31,8 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(asset('images/gttp.png'))
             ->brandLogoHeight('4rem')
             ->favicon(asset('images/gttp.png'))
-            ->login()
+            ->login(\App\Filament\Pages\Auth\Login::class)
+            ->passwordReset(\App\Filament\Pages\Auth\CustomRequestPasswordReset::class, \App\Filament\Pages\Auth\CustomResetPassword::class)
             ->databaseNotifications()
             ->colors(function () {
                 $theme = \App\Models\Setting::where('key', 'theme_color')->value('value');

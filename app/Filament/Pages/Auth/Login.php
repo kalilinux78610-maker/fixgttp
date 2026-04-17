@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Filament\Pages\Auth;
+
+use Filament\Auth\Pages\Login as BaseLogin;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Schema;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\OtpMail;
+use App\Models\User;
+
+class Login extends BaseLogin
+{
+    protected string $view = 'filament.pages.auth.login';
+
+    public int $step = 1;
+    public ?int $pendingUserId = null;
+
+    public function getHeading(): string
+    {
+        return $this->step === 1 ? 'Sign in' : 'Verify Account';
+    }
+
+    public function form(Schema $form): Schema
+    {
+        return $form
+            ->schema([
+                TextInput::make('email')
+                    ->label('Email Address')
+                    ->email()
+                    ->required()
+                    ->autocomplete()
+                    ->autofocus()
+                    ->visible(fn () => $this->step === 1),
+                TextInput::make('password')
+                    ->label('Password')
+                    ->password()
+                    ->required()
+                    ->autocomplete('current-password')
+                    ->visible(fn () => $this->step === 1),
+                TextInput::make('otp')
+                    ->label('Verification Code')
+                    ->placeholder('Enter 6-digit code')
+                    ->required()
+                    ->length(6)
+                    ->numeric()
+                    ->autofocus()
+                    ->visible(fn () => $this->step === 2),
+            ])
+            ->statePath('data');
+    }
+
+    public function authenticate(): ?LoginResponse
+    {
+        if ($this->step === 1) {
+            return $this->processLogin();
+        }
+
+        if ($this->step === 2) {
+            return $this->processOtp();
+        }
+
+        return null;
+    }
+
+    protected function processLogin()
+    {
+        $data = $this->form->getState();
+        
+        $credentials = [
+            'email' => $data['email'],
+            'password' => $data['password'],
+        ];
+
+        if (!Auth::validate($credentials)) {
+            $this->throwFailureValidationException();
+        }
+
+        $user = User::where('email', $credentials['email'])->first();
+        $this->pendingUserId = $user->id;
+
+        // Send OTP
+        $otp = (string) random_int(100000, 999999);
+        Cache::put("login_otp_{$user->id}", $otp, now()->addMinutes(10));
+
+        try {
+            Mail::to($user->email)->send(new OtpMail($otp));
+            \Filament\Notifications\Notification::make()
+                ->title('Verification Code Sent')
+                ->body('Check your email for the recovery code.')
+                ->success()
+                ->send();
+            
+            $this->step = 2;
+            $this->data['password'] = null; // Clear password from state
+        } catch (\Exception $e) {
+            $this->addError('data.email', 'Could not send verification email. Please check your mail settings.');
+        }
+
+        return null;
+    }
+
+    protected function processOtp(): ?LoginResponse
+    {
+        $data = $this->form->getState();
+        $userId = $this->pendingUserId;
+        $inputOtp = $data['otp'] ?? '';
+        $storedOtp = Cache::get("login_otp_{$userId}");
+
+        if ($storedOtp && hash_equals((string)$storedOtp, (string)$inputOtp)) {
+            Cache::forget("login_otp_{$userId}");
+            Auth::loginUsingId($userId, $this->data['remember'] ?? false);
+            session()->regenerate();
+            return app(LoginResponse::class);
+        }
+
+        $this->addError('data.otp', 'The verification code is invalid.');
+        return null;
+    }
+
+    public function resendOtp()
+    {
+        if (!$this->pendingUserId) return;
+        
+        $user = User::find($this->pendingUserId);
+        $otp = (string) random_int(100000, 999999);
+        Cache::put("login_otp_{$user->id}", $otp, now()->addMinutes(10));
+
+        Mail::to($user->email)->send(new OtpMail($otp));
+
+        \Filament\Notifications\Notification::make()
+            ->title('New Code Sent')
+            ->success()
+            ->send();
+    }
+}

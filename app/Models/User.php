@@ -11,9 +11,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\Permission\Traits\HasRoles;
 
+use Tymon\JWTAuth\Contracts\JWTSubject;
 use Filament\Auth\MultiFactor\Email\Contracts\HasEmailAuthentication;
 
-class User extends Authenticatable implements HasEmailAuthentication
+class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
 {
     use HasFactory, Notifiable, SoftDeletes,HasRoles;
 
@@ -96,5 +97,25 @@ class User extends Authenticatable implements HasEmailAuthentication
     public function approvedCertificates(): HasMany
     {
         return $this->hasMany(Certificate::class, 'approved_by');
+    }
+
+    /**
+     * Get the identifier that will be stored in the subject claim of the JWT.
+     *
+     * @return mixed
+     */
+    public function getJWTIdentifier()
+    {
+        return $this->getKey();
+    }
+
+    /**
+     * Return a key value array, containing any custom claims to be added to the JWT.
+     *
+     * @return array
+     */
+    public function getJWTCustomClaims()
+    {
+        return [];
     }
 }
