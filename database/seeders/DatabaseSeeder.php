@@ -18,22 +18,34 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $roles = Role::all();
-
         $allPermissions = Permission::all();
 
         foreach ($roles as $role) {
             $role->syncPermissions($allPermissions);
         }
 
+        // First Super Admin
         $superAdmin = User::firstOrCreate(
             ['email' => 'arpitshah@efsouls.com'],
             [
                 'name' => 'SuperAdmin',
                 'password' => Hash::make('password'),
+                'is_active' => true,
             ]
         );
 
         $superAdmin->assignRole('Super Admin');
 
+        // Second Super Admin
+        $superAdmin2 = User::firstOrCreate(
+            ['email' => 'muffadalbodgam@efsouls.com'],
+            [
+                'name' => 'SuperAdmin 2',
+                'password' => Hash::make('password'),
+                'is_active' => true,
+            ]
+        );
+
+        $superAdmin2->assignRole('Super Admin');
     }
 }

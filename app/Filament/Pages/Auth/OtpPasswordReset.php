@@ -43,7 +43,7 @@ class OtpPasswordReset extends BasePage
                     ->placeholder('Enter 6-digit code')
                     ->required()
                     ->length(6)
-                    ->numeric()
+                    ->extraInputAttributes(['inputmode' => 'numeric', 'pattern' => '[0-9]*'])
                     ->autofocus()
                     ->visible(fn () => $this->step === 2),
                 TextInput::make('password')

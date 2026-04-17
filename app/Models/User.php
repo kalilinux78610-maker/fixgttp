@@ -13,10 +13,27 @@ use Spatie\Permission\Traits\HasRoles;
 
 use Tymon\JWTAuth\Contracts\JWTSubject;
 use Filament\Auth\MultiFactor\Email\Contracts\HasEmailAuthentication;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 
-class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
+class User extends Authenticatable implements HasEmailAuthentication, JWTSubject, FilamentUser
 {
     use HasFactory, Notifiable, SoftDeletes,HasRoles;
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        if (!$this->is_active) {
+            return false;
+        }
+
+        // Allow Super Admin to always access the panel
+        if ($this->hasRole('Super Admin')) {
+            return true;
+        }
+
+        // Check for specific dashboard permission
+        return $this->can('view_dashboard');
+    }
 
     public function hasEmailAuthentication(): bool
     {
