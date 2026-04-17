@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $superAdmin = User::firstOrCreate(
-            ['email' => 'muffadal.bodgam.efsoulss@gmail.com'],
+            ['email' => 'arpitshah@efsouls.com'],
             [
                 'name' => 'SuperAdmin',
                 'password' => Hash::make('password'),

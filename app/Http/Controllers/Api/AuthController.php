@@ -17,34 +17,60 @@ class AuthController extends Controller
     /**
      * Step 1: Login with credentials and send OTP
      */
-    public function login(Request $request)
-    {
+   public function login(Request $request)
+{
+    try {
         $request->validate([
-            'email' => 'required|email',
+            'email'    => 'required|email',
             'password' => 'required',
         ]);
 
         $user = User::where('email', $request->email)->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
-            return response()->json(['error' => 'Invalid credentials'], 401);
+            return response()->json([
+                'error' => 'Invalid credentials'
+            ], 401);
         }
 
         // Generate OTP
         $otp = (string) random_int(100000, 999999);
-        Cache::put("login_otp_{$user->id}", $otp, now()->addMinutes(10));
+
+        Cache::put(
+            "login_otp_{$user->id}",
+            $otp,
+            now()->addMinutes(10)
+        );
 
         try {
             Mail::to($user->email)->send(new OtpMail($otp));
-            
+        } catch (\Exception $mailException) {
             return response()->json([
-                'message' => 'OTP sent to your email',
-                'user_id' => $user->id
-            ]);
-        } catch (\Exception $e) {
-            return response()->json(['error' => 'Failed to send OTP. Please check mail settings.'], 500);
+                'error'   => 'Failed to send OTP. Please check mail settings.',
+                'message' => $mailException->getMessage()
+            ], 500);
         }
+
+        return response()->json([
+            'message' => 'OTP sent to your email',
+            'user_id' => $user->id
+        ], 200);
+
+    } catch (\Illuminate\Validation\ValidationException $e) {
+
+        return response()->json([
+            'error'   => 'Validation failed',
+            'details' => $e->errors()
+        ], 422);
+
+    } catch (\Exception $e) {
+
+        return response()->json([
+            'error'   => 'Something went wrong',
+            'message' => $e->getMessage()
+        ], 500);
     }
+}
 
     /**
      * Resend Login OTP
