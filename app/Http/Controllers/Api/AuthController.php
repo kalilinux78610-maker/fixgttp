@@ -76,20 +76,40 @@ class AuthController extends Controller
      * Resend Login OTP
      */
     public function resendOtp(Request $request)
-    {
+{
+    try {
         $request->validate(['user_id' => 'required|exists:users,id']);
 
         $user = User::find($request->user_id);
         $otp = (string) random_int(100000, 999999);
         Cache::put("login_otp_{$user->id}", $otp, now()->addMinutes(10));
 
-        try {
-            Mail::to($user->email)->send(new OtpMail($otp));
-            return response()->json(['message' => 'New verification code sent']);
-        } catch (\Exception $e) {
-            return response()->json(['error' => 'Failed to send OTP'], 500);
-        }
+        Mail::to($user->email)->send(new OtpMail($otp));
+
+        return response()->json(['message' => 'New verification code sent']);
+
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        return response()->json([
+            'error'   => 'Validation failed',
+            'details' => $e->errors()
+        ], 422);
+
+    } catch (\Illuminate\Database\QueryException $e) {
+        return response()->json([
+            'error' => 'Database error while processing request'
+        ], 500);
+
+    } catch (\Symfony\Component\Mailer\Exception\TransportException $e) {
+        return response()->json([
+            'error' => 'Failed to send OTP email'
+        ], 500);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'error' => 'An unexpected error occurred'
+        ], 500);
     }
+}
 
     /**
      * Step 2: Verify OTP and return JWT token
@@ -180,24 +200,128 @@ class AuthController extends Controller
     /**
      * Forgot Password - Step 1: Send OTP
      */
-    public function forgotPassword(Request $request)
-    {
-        $request->validate(['email' => 'required|email|exists:users,email']);
+  public function forgotPassword(Request $request)
+{
+    try {
+        $request->validate([
+            'email' => 'required|email'
+        ]);
 
+        // Check if user exists
         $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            return response()->json([
+                'error' => 'No account found with this email address'
+            ], 404);
+        }
+
+        // Generate OTP
         $otp = (string) random_int(100000, 999999);
+
+        // Store OTP in cache (15 min)
         Cache::put("password_reset_otp_{$user->id}", $otp, now()->addMinutes(15));
 
+        // Send OTP email
         try {
-            Mail::to($user->email)->send(new OtpMail($otp)); // You can use a different mailable if desired
-            return response()->json(['message' => 'Password reset code sent to email']);
-        } catch (\Exception $e) {
-            return response()->json(['error' => 'Failed to send reset code'], 500);
+            Mail::to($user->email)->send(new OtpMail($otp));
+        } catch (\Exception $mailException) {
+            return response()->json([
+                'error'   => 'Failed to send reset code. Please check mail settings.',
+                'message' => $mailException->getMessage()
+            ], 500);
         }
+
+        return response()->json([
+            'message' => 'Password reset code sent to email',
+            'user_id' => $user->id
+        ], 200);
+
+    } catch (\Illuminate\Validation\ValidationException $e) {
+
+        return response()->json([
+            'error'   => 'Validation failed',
+            'details' => $e->errors()
+        ], 422);
+
+    } catch (\Exception $e) {
+
+        \Log::error('Forgot password failed', [
+            'email' => $request->email ?? null,
+            'error' => $e->getMessage()
+        ]);
+
+        return response()->json([
+            'error' => 'Something went wrong. Please try again later.'
+        ], 500);
     }
+}
 
     /**
      * Forgot Password - Step 2: Reset Password with OTP
      */
-     
+     public function resetPassword(Request $request)
+{
+    try {
+        $request->validate([
+            'email'                 => 'required|email|exists:users,email',
+            'otp'                   => 'required|string|size:6',
+            'password'              => 'required|string|min:6|confirmed',
+            'password_confirmation' => 'required',
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            return response()->json([
+                'error' => 'User not found'
+            ], 404);
+        }
+
+        // Get OTP from cache
+        $cachedOtp = Cache::get("password_reset_otp_{$user->id}");
+
+        // Check OTP exists and matches
+        if (!$cachedOtp) {
+            return response()->json([
+                'error' => 'OTP expired. Please request a new one.'
+            ], 422);
+        }
+
+        if (!hash_equals((string) $cachedOtp, (string) $request->otp)) {
+            return response()->json([
+                'error' => 'Invalid OTP'
+            ], 422);
+        }
+
+        // Update password
+        $user->password = Hash::make($request->password);
+        $user->save();
+
+        // Clear OTP after success
+        Cache::forget("password_reset_otp_{$user->id}");
+
+        return response()->json([
+            'message' => 'Password has been reset successfully'
+        ], 200);
+
+    } catch (\Illuminate\Validation\ValidationException $e) {
+
+        return response()->json([
+            'error'   => 'Validation failed',
+            'details' => $e->errors()
+        ], 422);
+
+    } catch (\Exception $e) {
+
+        \Log::error('Password reset failed', [
+            'email' => $request->email ?? null,
+            'error' => $e->getMessage()
+        ]);
+
+        return response()->json([
+            'error' => 'Something went wrong. Please try again later.'
+        ], 500);
+    }
+}
 }

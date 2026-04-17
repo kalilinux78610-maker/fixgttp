@@ -51,20 +51,20 @@ class CertificateForm
                             : User::role('Student')->where('school_id', $schoolId)->pluck('name', 'id');
                     }),
 
-                Select::make('project_id')
-                    ->label('Project / Submission')
-                    ->required()
-                    ->searchable()
-                    ->options(function (callable $get) use ($user, $isSuperAdmin) {
-                        $schoolId = $get('school_id');
-                        if (!$schoolId) {
-                            return [];
-                        }
+                // Select::make('project_id')
+                //     ->label('Project / Submission')
+                //     ->required()
+                //     ->searchable()
+                //     ->options(function (callable $get) use ($user, $isSuperAdmin) {
+                //         $schoolId = $get('school_id');
+                //         if (!$schoolId) {
+                //             return [];
+                //         }
 
-                        return $isSuperAdmin
-                            ? Project::where('school_id', $schoolId)->pluck('title', 'id')
-                            : Project::where('school_id', $schoolId)->pluck('title', 'id');
-                    }),
+                //         return $isSuperAdmin
+                //             ? Project::where('school_id', $schoolId)->pluck('title', 'id')
+                //             : Project::where('school_id', $schoolId)->pluck('title', 'id');
+                //     }),
 
                 TextInput::make('certificate_number')
                     ->placeholder('Auto-generated on save')

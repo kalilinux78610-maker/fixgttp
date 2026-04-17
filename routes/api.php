@@ -2,17 +2,44 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\CertificateController;
+use App\Http\Controllers\Api\ScheduleController;
+use App\Http\Controllers\Api\SubjectController;
+use App\Http\Controllers\Api\SyllabusController;
+use App\Http\Controllers\Api\TimetableController;
+use App\Http\Controllers\Api\NoticeController;
+use App\Http\Controllers\Api\SchoolController;
+use App\Http\Controllers\Api\StudentController;
+use App\Http\Controllers\Api\ClassController;
 
+// ─── Public Auth Routes ───────────────────────────────────────────────────────
 Route::prefix('auth')->group(function () {
-    Route::post('login', [AuthController::class, 'login']);
-    Route::post('resend-otp', [AuthController::class, 'resendOtp']);
-    Route::post('verify-otp', [AuthController::class, 'verifyOtp']);
-    
-    Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
-    Route::post('reset-password', [AuthController::class, 'resetPassword']);
-    
-    Route::middleware('auth:api')->group(function () {
-        Route::post('logout', [AuthController::class, 'logout']);
-        Route::get('me', [AuthController::class, 'me']);
-    });
+    Route::post('login',            [AuthController::class, 'login']);
+    Route::post('resend-otp',       [AuthController::class, 'resendOtp']);
+    Route::post('verify-otp',       [AuthController::class, 'verifyOtp']);
+    Route::post('forgot-password',  [AuthController::class, 'forgotPassword']);
+    Route::post('reset-password',   [AuthController::class, 'resetPassword']);
 });
+
+// ─── Protected Routes (JWT) ───────────────────────────────────────────────────
+Route::middleware('auth:api')->group(function () {
+
+    // Auth
+    Route::prefix('auth')->group(function () {
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::get('me',      [AuthController::class, 'me']);
+    });
+      Route::get('dashboard', [DashboardController::class, 'index']);
+    Route::get('certificates', [CertificateController::class, 'index']);
+    Route::get('schedules',    [ScheduleController::class,    'index']);
+    Route::get('subjects',     [SubjectController::class,     'index']);
+    Route::get('syllabus',     [SyllabusController::class,    'index']);
+    Route::get('timetable',    [TimetableController::class,   'index']);
+    Route::get('notices',      [NoticeController::class,      'index']);
+    Route::get('schools',      [SchoolController::class,      'index']);
+    Route::get('students',     [StudentController::class,     'index']);
+    Route::get('classes',      [ClassController::class,       'index']);
+
+});
+
