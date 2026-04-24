@@ -9,6 +9,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\Action;
 
 class SubjectsTable
 {
@@ -47,6 +48,12 @@ class SubjectsTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+                Action::make('export_subjects')
+                    ->label('Download Excel')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('primary')
+                    ->url(fn() => route('export.subjects'))
+                    ->openUrlInNewTab(),
             ])
 
             ->defaultSort('name', 'asc');

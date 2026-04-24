@@ -11,7 +11,9 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class CustomRequestPasswordReset extends BaseRequestPasswordReset
 {
-    public function getHeading(): string | Htmlable
+    protected string $view = 'filament.pages.auth.request-password-reset';
+
+    public function getHeading(): string|Htmlable
     {
         return 'Reset Password';
     }
@@ -33,13 +35,13 @@ class CustomRequestPasswordReset extends BaseRequestPasswordReset
 
         try {
             Mail::to($user->email)->send(new PasswordResetMail($url));
-            
+
             \Filament\Notifications\Notification::make()
                 ->title('Reset Link Sent')
                 ->body('Check your email for the password reset link.')
                 ->success()
                 ->send();
-            
+
             $this->data = []; // Clear form state
         } catch (\Exception $e) {
             $this->addError('data.email', 'Could not send reset email. Please check your mail settings.');

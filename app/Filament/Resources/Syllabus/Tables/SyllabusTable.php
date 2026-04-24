@@ -10,7 +10,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
-
+use Filament\Actions\Action;
 class SyllabusTable
 {
     public static function configure(Table $table): Table
@@ -39,12 +39,18 @@ class SyllabusTable
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make()   
+                DeleteAction::make()
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+                Action::make('export_syllabus')
+                    ->label('Download Excel')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('primary')
+                    ->url(fn() => route('export.syllabus'))
+                    ->openUrlInNewTab(),
             ]);
     }
 }

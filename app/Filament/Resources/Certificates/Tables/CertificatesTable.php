@@ -9,7 +9,8 @@ use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\Action;
+use Filament\Actions\Action;    
+use Filament\Tables\Actions\ExportAction;
 class CertificatesTable
 {
     public static function configure(Table $table): Table
@@ -26,9 +27,9 @@ class CertificatesTable
                 TextColumn::make('school.name')
                     ->label('School')
                     ->sortable(),
-                TextColumn::make('project.title')
-                    ->label('Project')
-                    ->sortable(),
+                // TextColumn::make('project.title')
+                //     ->label('Project')
+                //     ->sortable(),
                 TextColumn::make('issued_at')
                     ->date()
                     ->sortable(),
@@ -46,16 +47,17 @@ class CertificatesTable
             ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),
-                Action::make('download')
-                    ->icon('heroicon-o-arrow-down-tray')
-                    ->url(fn ($record) => $record->file_url)
-                    ->openUrlInNewTab()
-                    ->visible(true),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+                     Action::make('export_certificates')
+                    ->label('Download Excel')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('primary')
+                    ->url(fn () => route('export.certificates'))
+                    ->openUrlInNewTab(),
             ]);
     }
 }

@@ -10,6 +10,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Actions\Action;
 
 class TimetableItemsTable
 {
@@ -22,7 +23,7 @@ class TimetableItemsTable
                     ->sortable()
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                    
+
 
                 TextColumn::make('teacher.name')
                     ->label('Faculty')
@@ -40,7 +41,7 @@ class TimetableItemsTable
                     ->sortable()
                     ->searchable(),
 
-              TextColumn::make('day_of_week')
+                TextColumn::make('day_of_week')
                     ->label('Day')
                     ->sortable()
                     ->formatStateUsing(function ($state) {
@@ -58,17 +59,17 @@ class TimetableItemsTable
                     }),
 
                 TextColumn::make('start_time')
-                        ->label('Start Time')
-                        ->sortable()
-                        ->formatStateUsing(function ($state) {
-                            return \Carbon\Carbon::parse($state)->format('h:i A'); 
-                        }),
+                    ->label('Start Time')
+                    ->sortable()
+                    ->formatStateUsing(function ($state) {
+                        return \Carbon\Carbon::parse($state)->format('h:i A');
+                    }),
 
                 TextColumn::make('end_time')
                     ->label('End Time')
                     ->sortable()
                     ->formatStateUsing(function ($state) {
-                        return \Carbon\Carbon::parse($state)->format('h:i A'); 
+                        return \Carbon\Carbon::parse($state)->format('h:i A');
                     }),
             ])
             ->filters([
@@ -84,12 +85,18 @@ class TimetableItemsTable
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make()   
+                DeleteAction::make()
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+                Action::make('export_timetable')
+                    ->label('Download Excel')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('primary')
+                    ->url(fn() => route('export.timetable'))
+                    ->openUrlInNewTab(),
             ]);
     }
 }

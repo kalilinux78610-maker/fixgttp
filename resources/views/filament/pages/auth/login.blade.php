@@ -1,27 +1,32 @@
-<x-filament-panels::page.simple>
-    <form wire:submit="authenticate" style="display: flex; flex-direction: column;">
+<x-auth-layout>
+    <div class="mb-10">
+        <!-- <h1 class="text-4xl font-extrabold text-white mb-3 tracking-tight">{{ $this->getHeading() }}</h1> -->
+        <!-- <p class="text-white/60 text-lg">Welcome back! Please sign in to access your portal.</p> -->
+    </div>
+
+    <form wire:submit="authenticate" class="space-y-6">
         {{ $this->form }}
 
-        <div style="margin-top: 3rem; display: flex; flex-direction: column; padding-top: 1.5rem;">
-            <x-filament::button type="submit" class="w-full py-3 text-lg font-bold">
-                {{ $this->step === 1 ? 'Login' : 'Verify OTP' }}
-            </x-filament::button>
-
+        <div class="flex flex-col gap-5 pt-10">
             @if($this->step === 1)
-                <div class="text-center pt-2">
-                    <x-filament::link :href="filament()->getRequestPasswordResetUrl()" class="text-sm">
-                        Forgot password?
+                <div class="text-right">
+                    <x-filament::link :href="filament()->getRequestPasswordResetUrl()">
+                        Forgot your password?
                     </x-filament::link>
                 </div>
             @endif
 
+            <x-filament::button type="submit">
+                {{ $this->step === 1 ? 'Sign In' : 'Verify Account' }}
+            </x-filament::button>
+
             @if($this->step === 2)
-                <div class="text-center text-sm">
+                <div class="text-center">
                     <x-filament::link wire:click="resendOtp" class="cursor-pointer">
-                        Resend Code
+                        Didn't receive the code? Resend now
                     </x-filament::link>
                 </div>
             @endif
         </div>
     </form>
-</x-filament-panels::page.simple>
+</x-auth-layout>

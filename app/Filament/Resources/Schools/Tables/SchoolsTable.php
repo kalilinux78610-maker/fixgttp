@@ -8,7 +8,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-
+use Filament\Actions\Action;
 class SchoolsTable
 {
     public static function configure(Table $table): Table
@@ -22,8 +22,8 @@ class SchoolsTable
                 TextColumn::make('address')
                     ->searchable()
                     ->sortable(),
-                    
-                
+
+
 
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -40,12 +40,18 @@ class SchoolsTable
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make()   
+                DeleteAction::make()
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+                Action::make('export_schools')
+                    ->label('Download Excel')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('primary')
+                    ->url(fn() => route('export.schools'))
+                    ->openUrlInNewTab(),
             ]);
     }
 }

@@ -9,6 +9,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\Action;
 
 class SchoolClassesTable
 {
@@ -53,6 +54,12 @@ class SchoolClassesTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+                Action::make('export_classes')
+                    ->label('Download Excel')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('primary')
+                    ->url(fn () => route('export.classes'))
+                    ->openUrlInNewTab(),
             ])
 
             ->defaultSort('name', 'asc');

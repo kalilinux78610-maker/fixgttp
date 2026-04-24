@@ -10,6 +10,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\Action;
 
 class SchedulesTable
 {
@@ -27,9 +28,9 @@ class SchedulesTable
                     ->sortable(),
                 TextColumn::make('faculty.name')
                     ->sortable(),
-              TextColumn::make('day_of_week')
+                TextColumn::make('day_of_week')
                     ->label('Day')
-                    ->formatStateUsing(fn ($state) => [
+                    ->formatStateUsing(fn($state) => [
                         0 => 'Sunday',
                         1 => 'Monday',
                         2 => 'Tuesday',
@@ -60,18 +61,24 @@ class SchedulesTable
                     ->trueLabel('Recurring only')
                     ->falseLabel('One-off only')
                     ->queries(
-                        true: fn ($query) => $query->whereNull('schedule_date'),
-                        false: fn ($query) => $query->whereNotNull('schedule_date'),
+                        true: fn($query) => $query->whereNull('schedule_date'),
+                        false: fn($query) => $query->whereNotNull('schedule_date'),
                     ),
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make()   
+                DeleteAction::make()
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+                Action::make('export_schedules')
+                    ->label('Download Excel')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('primary')
+                    ->url(fn() => route('export.schedules'))
+                    ->openUrlInNewTab(),
             ]);
     }
 }

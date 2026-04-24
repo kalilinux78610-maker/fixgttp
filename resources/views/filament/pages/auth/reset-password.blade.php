@@ -1,0 +1,22 @@
+<x-auth-layout>
+    <div class="mb-10">
+        <h1 class="text-4xl font-extrabold text-white mb-3 tracking-tight">{{ $this->getHeading() }}</h1>
+        <p class="text-white/60 text-lg">Please choose a strong new password for your account.</p>
+    </div>
+
+    <form wire:submit="resetPassword" class="space-y-6">
+        {{ $this->form }}
+
+        <div class="flex flex-col gap-5 pt-10">
+            <x-filament::button type="submit">
+                Reset Password
+            </x-filament::button>
+
+            <div class="text-center">
+                <x-filament::link :href="filament()->getLoginUrl()">
+                    Back to sign in
+                </x-filament::link>
+            </div>
+        </div>
+    </form>
+</x-auth-layout>

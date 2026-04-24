@@ -7,6 +7,8 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class CustomResetPassword extends BaseResetPassword
 {
+    protected string $view = 'filament.pages.auth.reset-password';
+
     public function getHeading(): string | Htmlable
     {
         return 'Set New Password';

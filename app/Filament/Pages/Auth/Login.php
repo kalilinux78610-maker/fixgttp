@@ -34,13 +34,15 @@ class Login extends BaseLogin
                     ->required()
                     ->autocomplete()
                     ->autofocus()
-                    ->visible(fn () => $this->step === 1),
+                    ->prefixIcon('heroicon-m-envelope')
+                    ->visible(fn() => $this->step === 1),
                 TextInput::make('password')
                     ->label('Password')
                     ->password()
                     ->required()
                     ->autocomplete('current-password')
-                    ->visible(fn () => $this->step === 1),
+                    ->prefixIcon('heroicon-m-lock-closed')
+                    ->visible(fn() => $this->step === 1),
                 TextInput::make('otp')
                     ->label('Verification Code')
                     ->placeholder('Enter 6-digit code')
@@ -48,7 +50,7 @@ class Login extends BaseLogin
                     ->length(6)
                     ->extraInputAttributes(['inputmode' => 'numeric', 'pattern' => '[0-9]*'])
                     ->autofocus()
-                    ->visible(fn () => $this->step === 2),
+                    ->visible(fn() => $this->step === 2),
             ])
             ->statePath('data');
     }
@@ -69,7 +71,7 @@ class Login extends BaseLogin
     protected function processLogin()
     {
         $data = $this->form->getState();
-        
+
         $credentials = [
             'email' => $data['email'],
             'password' => $data['password'],
@@ -93,7 +95,7 @@ class Login extends BaseLogin
                 ->body('Check your email for the recovery code.')
                 ->success()
                 ->send();
-            
+
             $this->step = 2;
             $this->data['password'] = null; // Clear password from state
         } catch (\Exception $e) {
@@ -110,7 +112,7 @@ class Login extends BaseLogin
         $inputOtp = $data['otp'] ?? '';
         $storedOtp = Cache::get("login_otp_{$userId}");
 
-        if ($storedOtp && hash_equals((string)$storedOtp, (string)$inputOtp)) {
+        if ($storedOtp && hash_equals((string) $storedOtp, (string) $inputOtp)) {
             Cache::forget("login_otp_{$userId}");
             Auth::loginUsingId($userId, $this->data['remember'] ?? false);
             session()->regenerate();
@@ -123,8 +125,9 @@ class Login extends BaseLogin
 
     public function resendOtp()
     {
-        if (!$this->pendingUserId) return;
-        
+        if (!$this->pendingUserId)
+            return;
+
         $user = User::find($this->pendingUserId);
         $otp = (string) random_int(100000, 999999);
         Cache::put("login_otp_{$user->id}", $otp, now()->addMinutes(10));

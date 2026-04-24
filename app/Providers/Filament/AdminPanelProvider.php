@@ -28,13 +28,17 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->renderHook(
+                'panels::head.end',
+                fn (): string => '<link rel="stylesheet" href="' . asset('css/custom.css') . '">',
+            )
             ->brandLogo(asset('images/gttp.png'))
             ->brandLogoHeight('4rem')
             ->favicon(asset('images/gttp.png'))
             ->login(\App\Filament\Pages\Auth\Login::class)
             ->passwordReset(\App\Filament\Pages\Auth\CustomRequestPasswordReset::class, \App\Filament\Pages\Auth\CustomResetPassword::class)
             ->databaseNotifications()
-            ->colors(function () {
+                  ->colors(function () {
                 $theme = \App\Models\Setting::where('key', 'theme_color')->value('value');
 
                 return match ($theme) {
