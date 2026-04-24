@@ -18,6 +18,7 @@ class Login extends BaseLogin
 
     public int $step = 1;
     public ?int $pendingUserId = null;
+    public ?int $otpExpiresAt = null;
 
     public function getHeading(): string
     {
@@ -31,6 +32,7 @@ class Login extends BaseLogin
                 TextInput::make('email')
                     ->label('Email Address')
                     ->email()
+                    ->placeholder('Enter your email')
                     ->required()
                     ->autocomplete()
                     ->autofocus()
@@ -39,10 +41,15 @@ class Login extends BaseLogin
                 TextInput::make('password')
                     ->label('Password')
                     ->password()
+                    ->placeholder('Enter your password')
+                    ->revealable()
                     ->required()
                     ->autocomplete('current-password')
                     ->prefixIcon('heroicon-m-lock-closed')
                     ->visible(fn() => $this->step === 1),
+                // \Filament\Forms\Components\Checkbox::make('remember')
+                //     ->label('Remember me')
+                //     ->visible(fn() => $this->step === 1),
                 TextInput::make('otp')
                     ->label('Verification Code')
                     ->placeholder('Enter 6-digit code')
@@ -78,7 +85,8 @@ class Login extends BaseLogin
         ];
 
         if (!Auth::validate($credentials)) {
-            $this->throwFailureValidationException();
+            $this->addError('data.email', 'Invalid email or password.');
+            return;
         }
 
         $user = User::where('email', $credentials['email'])->first();
@@ -86,7 +94,9 @@ class Login extends BaseLogin
 
         // Send OTP
         $otp = (string) random_int(100000, 999999);
-        Cache::put("login_otp_{$user->id}", $otp, now()->addMinutes(10));
+        $expiresAt = now()->addMinutes(10);
+        Cache::put("login_otp_{$user->id}", $otp, $expiresAt);
+        $this->otpExpiresAt = $expiresAt->timestamp;
 
         try {
             Mail::to($user->email)->send(new OtpMail($otp));
@@ -120,6 +130,13 @@ class Login extends BaseLogin
         }
 
         $this->addError('data.otp', 'The verification code is invalid.');
+
+        \Filament\Notifications\Notification::make()
+            ->title('Invalid Code')
+            ->body('The verification code you entered is incorrect or expired.')
+            ->danger()
+            ->send();
+
         return null;
     }
 
@@ -130,9 +147,13 @@ class Login extends BaseLogin
 
         $user = User::find($this->pendingUserId);
         $otp = (string) random_int(100000, 999999);
-        Cache::put("login_otp_{$user->id}", $otp, now()->addMinutes(10));
+        $expiresAt = now()->addMinutes(10);
+        Cache::put("login_otp_{$user->id}", $otp, $expiresAt);
+        $this->otpExpiresAt = $expiresAt->timestamp;
 
         Mail::to($user->email)->send(new OtpMail($otp));
+
+        $this->dispatch('otp-resent', expiresAt: $this->otpExpiresAt);
 
         \Filament\Notifications\Notification::make()
             ->title('New Code Sent')

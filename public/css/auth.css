@@ -145,6 +145,26 @@
     padding: 0.875rem 1rem !important;
 }
 
+/* Reset checkbox styling */
+.custom-auth-page input[type="checkbox"] {
+    width: 1.25rem !important;
+    height: 1.25rem !important;
+    padding: 0 !important;
+    margin-right: 0.5rem !important;
+    background-color: white !important;
+    border: 1.5px solid #e5e7eb !important;
+    border-radius: 4px !important;
+    cursor: pointer !important;
+    -webkit-appearance: checkbox !important;
+    appearance: checkbox !important;
+}
+
+.custom-auth-page .fi-fo-checkbox-wrp label {
+    font-weight: 500 !important;
+    font-size: 0.875rem !important;
+    cursor: pointer !important;
+}
+
 /* Target the Filament input wrapper group */
 .custom-auth-page .fi-input-wrp {
     background-color: #f9fafb !important;
@@ -187,6 +207,13 @@
 .auth-left h2 {
     color: #000000 !important;
     font-weight: 700 !important;
+}
+
+.auth-left .text-red-600,
+.auth-left .fi-fo-field-wrp-error-message,
+.auth-left [class*="text-danger"],
+.auth-left .error-message {
+    color: #dc2626 !important;
 }
 
 .custom-auth-page .fi-btn {

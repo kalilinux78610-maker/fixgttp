@@ -7,7 +7,7 @@
     <form wire:submit="authenticate" class="space-y-6">
         {{ $this->form }}
 
-        <div class="flex flex-col gap-5 pt-10">
+        <div class="flex flex-col gap-5 pt-4">
             @if($this->step === 1)
                 <div class="text-right">
                     <x-filament::link :href="filament()->getRequestPasswordResetUrl()">
@@ -26,7 +26,44 @@
                         Didn't receive the code? Resend now
                     </x-filament::link>
                 </div>
+           <div class="text-center">
+                <x-filament::link :href="filament()->getLoginUrl()">
+                    Back to sign in
+                </x-filament::link>
+            </div>
             @endif
+   @if($this->step === 2)
+    <div
+        class="text-center mb-3 text-sm text-gray-500"
+        x-data="{
+            expiresAt: {{ $this->otpExpiresAt ?? 0 }},
+            timeLeft: '--:--',
+            timer: null,
+            start() {
+                clearInterval(this.timer);
+                this.tick();
+                this.timer = setInterval(() => this.tick(), 1000);
+            },
+            tick() {
+                const now  = Math.floor(Date.now() / 1000);
+                const left = this.expiresAt - now;
+                if (left <= 0) {
+                    this.timeLeft = 'Expired';
+                    clearInterval(this.timer);
+                    return;
+                }
+                const m = Math.floor(left / 60);
+                const s = left % 60;
+                this.timeLeft = m + ':' + (s < 10 ? '0' : '') + s;
+            }
+        }"
+        x-init="start()"
+        x-on:otp-resent.window="expiresAt = $event.detail.expiresAt; start()"
+    >
+        OTP expires in:
+        <span class="font-bold text-red-500" x-text="timeLeft"></span>
+    </div>
+@endif
         </div>
     </form>
 </x-auth-layout>
