@@ -35,6 +35,7 @@ class Login extends BaseLogin
                     ->placeholder('Enter your email')
                     ->required()
                     ->autocomplete()
+                    ->rule('regex:/^[^\s@]+@[^\s@]+\.[^\s@]+$/')
                     ->autofocus()
                     ->prefixIcon('heroicon-m-envelope')
                     ->visible(fn() => $this->step === 1),

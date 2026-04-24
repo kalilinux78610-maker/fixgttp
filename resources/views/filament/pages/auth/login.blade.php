@@ -4,7 +4,7 @@
         <!-- <p class="text-white/60 text-lg">Welcome back! Please sign in to access your portal.</p> -->
     </div>
 
-    <form wire:submit="authenticate" class="space-y-6">
+    <form wire:submit="authenticate" class="space-y-6" novalidate>
         {{ $this->form }}
 
         <div class="flex flex-col gap-5 pt-4">
