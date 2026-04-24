@@ -39,6 +39,16 @@ class DashboardController extends Controller
                     'total_syllabi'      => Syllabus::where('school_id', $schoolId)->count(),
                     'total_certificates' => Certificate::where('school_id', $schoolId)->count(),
                     'total_users'        => User::where('school_id', $schoolId)->count(),
+                     'total_principals' => User::where('school_id', $schoolId)
+                        ->role('Principal', 'web')
+                        ->count(),
+
+                    'total_faculties' => User::where('school_id', $schoolId)
+                        ->role('Faculty', 'web')
+                        ->count(),
+                    'total_coordinators' => User::where('school_id', $schoolId)
+                        ->role('Coordinator', 'web')
+                        ->count(),
                 ],
             ]);
 
