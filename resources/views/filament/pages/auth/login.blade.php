@@ -34,7 +34,7 @@
             @endif
    @if($this->step === 2)
     <div
-        class="text-center mb-3 text-sm text-gray-500"
+        class="text-center mb-3 text-sm text-gray-500 otp-timer-text"
         x-data="{
             expiresAt: {{ $this->otpExpiresAt ?? 0 }},
             timeLeft: '--:--',
@@ -61,7 +61,7 @@
         x-on:otp-resent.window="expiresAt = $event.detail.expiresAt; start()"
     >
         OTP expires in:
-        <span class="font-bold text-red-500" x-text="timeLeft"></span>
+        <span class="font-bold text-red-500 otp-timer-value" x-text="timeLeft"></span>
     </div>
 @endif
         </div>

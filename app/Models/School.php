@@ -6,7 +6,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-
+use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 class School extends Model
 {
     use HasFactory, SoftDeletes;
@@ -53,5 +54,12 @@ class School extends Model
     public function certificates(): HasMany
     {
         return $this->hasMany(Certificate::class);
+    }
+   public function principal(): HasOne
+    {
+        return $this->hasOne(User::class)
+            ->whereHas('roles', function ($query) {
+                $query->where('name', 'Principal');
+            });
     }
 }

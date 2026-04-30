@@ -23,6 +23,12 @@ class SchoolsTable
                     ->searchable()
                     ->sortable(),
 
+               TextColumn::make('phone'),
+               TextColumn::make('email'),
+                TextColumn::make('principal.name')
+                    ->label('Principal Name')
+                    ->searchable()
+                    ->sortable(),
 
 
                 TextColumn::make('created_at')

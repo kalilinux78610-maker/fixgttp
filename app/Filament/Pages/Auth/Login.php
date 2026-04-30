@@ -95,7 +95,7 @@ class Login extends BaseLogin
 
         // Send OTP
         $otp = (string) random_int(100000, 999999);
-        $expiresAt = now()->addMinutes(10);
+        $expiresAt = now()->addMinutes(3);
         Cache::put("login_otp_{$user->id}", $otp, $expiresAt);
         $this->otpExpiresAt = $expiresAt->timestamp;
 
@@ -148,7 +148,7 @@ class Login extends BaseLogin
 
         $user = User::find($this->pendingUserId);
         $otp = (string) random_int(100000, 999999);
-        $expiresAt = now()->addMinutes(10);
+        $expiresAt = now()->addMinutes(3);
         Cache::put("login_otp_{$user->id}", $otp, $expiresAt);
         $this->otpExpiresAt = $expiresAt->timestamp;
 

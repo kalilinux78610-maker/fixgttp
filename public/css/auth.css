@@ -301,18 +301,21 @@
 
 .auth-left label,
 .auth-left .fi-fo-field-wrp-label,
-.auth-left span,
+.auth-left span:not(.text-red-500):not(.text-red-600):not(.text-danger),
 .auth-left p,
 .auth-left h1,
-.auth-left h2 {
+.auth-left h2,
+.auth-left .otp-timer-text {
     color: #000000 !important;
     font-weight: 700 !important;
 }
 
 .auth-left .text-red-600,
+.auth-left .text-red-500,
 .auth-left .fi-fo-field-wrp-error-message,
 .auth-left [class*="text-danger"],
-.auth-left .error-message {
+.auth-left .error-message,
+.auth-left .otp-timer-value {
     color: #dc2626 !important;
 }
 
