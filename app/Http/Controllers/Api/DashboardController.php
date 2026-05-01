@@ -20,37 +20,55 @@ class DashboardController extends Controller
         try {
             $user = Auth::guard('api')->user();
 
-            if (!$user) {
-                return response()->json([
-                    'message' => 'Unauthenticated. Please login first.',
-                ], 401);
-            }
+       $user = Auth::guard('api')->user();
 
-            $schoolId = $user->school_id;
+if (!$user) {
+    return response()->json([
+        'message' => 'Unauthenticated. Please login first.',
+    ], 401);
+}
 
-            return response()->json([
-                'message' => 'Dashboard data',
-                'data'    => [
-                    'total_schools'      => School::count(),
-                    'total_students'     => Student::where('school_id', $schoolId)->count(),
-                    'total_classes'      => SchoolClass::where('school_id', $schoolId)->count(),
-                    'total_notices'      => Notice::where('school_id', $schoolId)->count(),
-                    'total_schedules'    => Schedule::where('school_id', $schoolId)->count(),
-                    'total_syllabi'      => Syllabus::where('school_id', $schoolId)->count(),
-                    'total_certificates' => Certificate::where('school_id', $schoolId)->count(),
-                    'total_users'        => User::where('school_id', $schoolId)->count(),
-                     'total_principals' => User::where('school_id', $schoolId)
-                        ->role('Principal', 'web')
-                        ->count(),
+    $isSuperAdmin = $user->hasRole('Super Admin', 'web');
 
-                    'total_faculties' => User::where('school_id', $schoolId)
-                        ->role('Faculty', 'web')
-                        ->count(),
-                    'total_coordinators' => User::where('school_id', $schoolId)
-                        ->role('Coordinator', 'web')
-                        ->count(),
-                ],
-            ]);
+    return response()->json([
+        'message' => 'Dashboard data',
+        'data'    => [
+            'total_schools' => School::count(),
+
+           
+            'total_students' => $isSuperAdmin
+                ? Student::count()
+                : Student::where('school_id', $user->school_id)->count(),
+
+            'total_classes' => $isSuperAdmin
+                ? SchoolClass::count()
+                : SchoolClass::where('school_id', $user->school_id)->count(),
+
+            'total_notices' => $isSuperAdmin
+                ? Notice::count()
+                : Notice::where('school_id', $user->school_id)->count(),
+
+            'total_schedules' => $isSuperAdmin
+                ? Schedule::count()
+                : Schedule::where('school_id', $user->school_id)->count(),
+
+            'total_syllabi' => $isSuperAdmin
+                ? Syllabus::count()
+                : Syllabus::where('school_id', $user->school_id)->count(),
+
+            'total_certificates' => $isSuperAdmin
+                ? Certificate::count()
+                : Certificate::where('school_id', $user->school_id)->count(),
+
+            'total_users' => $isSuperAdmin
+                ? User::count()
+                : User::where('school_id', $user->school_id)->count(),
+
+            'total_principals' => User::role('Principal')->count(),
+            'total_faculties' => User::role('Faculty')->count(),
+            'total_coordinators' => User::role('Coordinator')->count(),
+        ],
+    ]);
 
         } catch (\Exception $e) {
             return response()->json([

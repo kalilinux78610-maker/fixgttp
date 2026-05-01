@@ -30,7 +30,9 @@ Route::middleware('auth:api')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('me',      [AuthController::class, 'me']);
     });
-      Route::get('dashboard', [DashboardController::class, 'index']);
+   
+});
+    Route::get('dashboard', [DashboardController::class, 'index']);
     Route::get('certificates', [CertificateController::class, 'index']);
     Route::get('schedules',    [ScheduleController::class,    'index']);
     Route::get('subjects',     [SubjectController::class,     'index']);
@@ -41,5 +43,4 @@ Route::middleware('auth:api')->group(function () {
     Route::get('students',     [StudentController::class,     'index']);
     Route::get('classes',      [ClassController::class,       'index']);
 
-});
 
