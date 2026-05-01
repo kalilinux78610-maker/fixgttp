@@ -24,6 +24,9 @@ class Student extends Model
         'parent_mobile',
         'parent_user_id',
         'is_active',
+        'city',
+        'state',
+        'state_code',
     ];
 
     protected $casts = [

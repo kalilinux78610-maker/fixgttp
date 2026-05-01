@@ -81,7 +81,10 @@ class StudentForm
                     ->tel()
                     ->maxLength(255),
 
-               
+                TextInput::make('city')
+                ->required(),
+                TextInput::make('state'),
+
                 Toggle::make('is_active')
                     ->default(true),
                 Toggle::make('is_alumni')
