@@ -5,41 +5,62 @@ namespace App\Http\Controllers;
 use App\Models\Certificate;
 use Illuminate\Http\Request;
 
+use Barryvdh\DomPDF\Facade\Pdf;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
+use OpenSpout\Writer\CSV\Writer as CsvWriter;
+use OpenSpout\Common\Entity\Row;
+
 class CertificatesController extends Controller
 {
-    public function export()
+    public function export(Request $request)
     {
-        $fileName = 'certificates_export_' . date('Y-m-d') . '.csv';
-        $certificates = Certificate::with(['school', 'student',  'approvedBy'])->get();
+        $format = $request->get('format', 'csv');
+        $certificates = Certificate::with(['school', 'student', 'approvedBy'])->get();
+        $columns = ['Certificate Number', 'Student', 'School', 'Approved By', 'Issued At'];
 
-        $headers = array(
-            "Content-type"        => "text/csv",
-            "Content-Disposition" => "attachment; filename=$fileName",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
-        );
+        if ($format === 'pdf') {
+            $data = [
+                'title' => 'Certificates Export',
+                'headers' => $columns,
+                'records' => $certificates,
+                'rowCallback' => function($cert) {
+                    return [
+                        $cert->certificate_number,
+                        $cert->student ? $cert->student->name : '-',
+                        $cert->school ? $cert->school->name : '-',
+                        $cert->approvedBy ? $cert->approvedBy->name : '-',
+                        $cert->issued_at ? $cert->issued_at->format('Y-m-d H:i:s') : '-',
+                    ];
+                },
+            ];
+            $pdf = Pdf::loadView('exports.pdf', $data);
+            return $pdf->download('certificates_export_' . date('Y-m-d') . '.pdf');
+        }
 
-        $columns = array('Certificate Number', 'Student', 'School', 'Approved By', 'Issued At');
+        if ($format === 'xlsx') {
+            $writer = new XlsxWriter();
+            $fileName = 'certificates_export_' . date('Y-m-d') . '.xlsx';
+        } else {
+            $writer = new CsvWriter();
+            $fileName = 'certificates_export_' . date('Y-m-d') . '.csv';
+        }
 
-        $callback = function() use($certificates, $columns) {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, $columns);
+        $writer->openToBrowser($fileName);
+        
+        $columns = ['Certificate Number', 'Student', 'School', 'Approved By', 'Issued At'];
+        $writer->addRow(Row::fromValues($columns));
 
-            foreach ($certificates as $cert) {
-                fputcsv($file, [
-                    $cert->certificate_number,
-                    $cert->student ? $cert->student->name : '-',
-                    $cert->school ? $cert->school->name : '-',
-                    // $cert->project ? $cert->project->name : '-',
-                    $cert->approvedBy ? $cert->approvedBy->name : '-',
-                    $cert->issued_at ? $cert->issued_at->format('Y-m-d H:i:s') : '-',
-                ]);
-            }
+        foreach ($certificates as $cert) {
+            $writer->addRow(Row::fromValues([
+                $cert->certificate_number,
+                $cert->student ? $cert->student->name : '-',
+                $cert->school ? $cert->school->name : '-',
+                $cert->approvedBy ? $cert->approvedBy->name : '-',
+                $cert->issued_at ? $cert->issued_at->format('Y-m-d H:i:s') : '-',
+            ]));
+        }
 
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        $writer->close();
+        exit;
     }
 }

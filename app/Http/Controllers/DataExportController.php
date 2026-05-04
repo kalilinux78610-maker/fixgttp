@@ -12,36 +12,53 @@ use App\Models\School;
 use App\Models\Student;
 use Illuminate\Http\Request;
 
+use Barryvdh\DomPDF\Facade\Pdf;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
+use OpenSpout\Writer\CSV\Writer as CsvWriter;
+use OpenSpout\Common\Entity\Row;
+
 class DataExportController extends Controller
 {
-    private function streamCsv($fileName, $headers_cols, $records, $rowCallback)
+    private function exportData($fileNameBase, $headers_cols, $records, $rowCallback, $format = 'csv')
     {
-        $headers = array(
-            "Content-type"        => "text/csv",
-            "Content-Disposition" => "attachment; filename=$fileName",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
-        );
+        if ($format === 'pdf') {
+            $data = [
+                'title' => ucwords(str_replace('_', ' ', $fileNameBase)),
+                'headers' => $headers_cols,
+                'records' => $records,
+                'rowCallback' => $rowCallback,
+            ];
+            $pdf = Pdf::loadView('exports.pdf', $data);
+            return $pdf->download($fileNameBase . '.pdf');
+        }
 
-        $callback = function() use($records, $headers_cols, $rowCallback) {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, $headers_cols);
+        if ($format === 'xlsx') {
+            $writer = new XlsxWriter();
+            $fileName = $fileNameBase . '.xlsx';
+        } else {
+            $writer = new CsvWriter();
+            $fileName = $fileNameBase . '.csv';
+        }
 
-            foreach ($records as $record) {
-                fputcsv($file, $rowCallback($record));
-            }
+        $writer->openToBrowser($fileName);
+        
+        // Add headers
+        $writer->addRow(Row::fromValues($headers_cols));
 
-            fclose($file);
-        };
+        // Add records
+        foreach ($records as $record) {
+            $writer->addRow(Row::fromValues($rowCallback($record)));
+        }
 
-        return response()->stream($callback, 200, $headers);
+        $writer->close();
+        exit;
     }
 
-    public function exportSchedules()
+    public function exportSchedules(Request $request)
     {
+        $format = $request->get('format', 'csv');
         $records = Schedule::with(['school', 'faculty'])->get();
-        return $this->streamCsv('schedules_export.csv', ['School', 'Class', 'Subject', 'Faculty', 'Day', 'Start Time', 'End Time', 'Date'], $records, function($r) {
+        return $this->exportData('schedules_export', ['School', 'Class', 'Subject', 'Faculty', 'Day', 'Start Time', 'End Time', 'Date'], $records, function($r) {
             return [
                 $r->school ? $r->school->name : '-',
                 $r->class_name ?? '-',
@@ -52,37 +69,40 @@ class DataExportController extends Controller
                 $r->end_time ?? '-',
                 $r->schedule_date ?? '-'
             ];
-        });
+        }, $format);
     }
 
-    public function exportSubjects()
+    public function exportSubjects(Request $request)
     {
+        $format = $request->get('format', 'csv');
         $records = Subject::all();
-        return $this->streamCsv('subjects_export.csv', ['Name', 'Code', 'Class'], $records, function($r) {
+        return $this->exportData('subjects_export', ['Name', 'Code', 'Class'], $records, function($r) {
             return [
                 $r->name,
                 $r->code,
                 $r->schoolClass ? $r->schoolClass->name : '-'
             ];
-        });
+        }, $format);
     }
 
-    public function exportSyllabus()
+    public function exportSyllabus(Request $request)
     {
+        $format = $request->get('format', 'csv');
         $records = Syllabus::all();
-        return $this->streamCsv('syllabus_export.csv', ['Title', 'Class', 'Subject'], $records, function($r) {
+        return $this->exportData('syllabus_export', ['Title', 'Class', 'Subject'], $records, function($r) {
             return [
                 $r->title,
                 $r->schoolClass ? $r->schoolClass->name : '-',
                 $r->subject ? $r->subject->name : '-'
             ];
-        });
+        }, $format);
     }
 
-    public function exportTimeTable()
+    public function exportTimeTable(Request $request)
     {
+        $format = $request->get('format', 'csv');
         $records = TimetableItem::with(['schoolClass', 'subject', 'faculty'])->get();
-        return $this->streamCsv('timetable_export.csv', ['Class', 'Subject', 'Faculty', 'Day', 'Start Time', 'End Time'], $records, function($r) {
+        return $this->exportData('timetable_export', ['Class', 'Subject', 'Faculty', 'Day', 'Start Time', 'End Time'], $records, function($r) {
             return [
                 $r->schoolClass ? $r->schoolClass->name : '-',
                 $r->subject ? $r->subject->name : '-',
@@ -91,13 +111,14 @@ class DataExportController extends Controller
                 $r->start_time,
                 $r->end_time
             ];
-        });
+        }, $format);
     }
 
-    public function exportNotices()
+    public function exportNotices(Request $request)
     {
+        $format = $request->get('format', 'csv');
         $records = Notice::with(['author', 'school'])->get();
-        return $this->streamCsv('notices_export.csv', ['Title', 'Type', 'Author', 'School', 'Date'], $records, function($r) {
+        return $this->exportData('notices_export', ['Title', 'Type', 'Author', 'School', 'Date'], $records, function($r) {
             return [
                 $r->title,
                 $r->type ?? '-',
@@ -105,38 +126,41 @@ class DataExportController extends Controller
                 $r->school ? $r->school->name : '-',
                 $r->created_at ? $r->created_at->format('Y-m-d') : '-'
             ];
-        });
+        }, $format);
     }
 
-    public function exportClasses()
+    public function exportClasses(Request $request)
     {
+        $format = $request->get('format', 'csv');
         $records = SchoolClass::with(['school'])->get();
-        return $this->streamCsv('classes_export.csv', ['Name', 'Section', 'School'], $records, function($r) {
+        return $this->exportData('classes_export', ['Name', 'Section', 'School'], $records, function($r) {
             return [
                 $r->name,
                 $r->section ?? '-',
                 $r->school ? $r->school->name : '-'
             ];
-        });
+        }, $format);
     }
 
-    public function exportSchools()
+    public function exportSchools(Request $request)
     {
+        $format = $request->get('format', 'csv');
         $records = School::all();
-        return $this->streamCsv('schools_export.csv', ['Name', 'Email', 'Phone', 'Address'], $records, function($r) {
+        return $this->exportData('schools_export', ['Name', 'Email', 'Phone', 'Address'], $records, function($r) {
             return [
                 $r->name,
                 $r->email ?? '-',
                 $r->phone ?? '-',
                 $r->address ?? '-'
             ];
-        });
+        }, $format);
     }
 
-    public function exportStudents()
+    public function exportStudents(Request $request)
     {
+        $format = $request->get('format', 'csv');
         $records = Student::with(['user', 'school', 'schoolClass'])->get();
-        return $this->streamCsv('students_export.csv', ['Name', 'Admission Number', 'Roll Number', 'School', 'Class', 'Active'], $records, function($r) {
+        return $this->exportData('students_export', ['Name', 'Admission Number', 'Roll Number', 'School', 'Class', 'Active'], $records, function($r) {
             return [
                 $r->user ? $r->user->name : '-',
                 $r->admission_number ?? '-',
@@ -145,6 +169,6 @@ class DataExportController extends Controller
                 $r->schoolClass ? $r->schoolClass->name : '-',
                 $r->is_active ? 'Yes' : 'No'
             ];
-        });
+        }, $format);
     }
 }

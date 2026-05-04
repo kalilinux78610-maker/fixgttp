@@ -10,6 +10,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 
 class SubjectsTable
 {
@@ -48,12 +49,27 @@ class SubjectsTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-                Action::make('export_subjects')
-                    ->label('Download Excel')
-                    ->icon('heroicon-o-arrow-down-tray')
-                    ->color('primary')
-                    ->url(fn() => route('export.subjects'))
-                    ->openUrlInNewTab(),
+                ActionGroup::make([
+                    Action::make('export_csv')
+                        ->label('CSV')
+                        ->icon('heroicon-o-document-text')
+                        ->url(fn() => route('export.subjects', ['format' => 'csv']))
+                        ->openUrlInNewTab(),
+                    Action::make('export_excel')
+                        ->label('Excel')
+                        ->icon('heroicon-o-table-cells')
+                        ->url(fn() => route('export.subjects', ['format' => 'xlsx']))
+                        ->openUrlInNewTab(),
+                    Action::make('export_pdf')
+                        ->label('PDF')
+                        ->icon('heroicon-o-document-arrow-down')
+                        ->url(fn() => route('export.subjects', ['format' => 'pdf']))
+                        ->openUrlInNewTab(),
+                ])
+                ->label('Download')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->button()
+                ->color('primary'),
             ])
 
             ->defaultSort('name', 'asc');

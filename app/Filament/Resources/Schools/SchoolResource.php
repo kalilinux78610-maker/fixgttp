@@ -17,6 +17,7 @@ use Filament\Tables\Table;
 class SchoolResource extends Resource
 {
     protected static ?string $model = School::class;
+    protected static ?string $navigationLabel = 'Schools/Colleges';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 

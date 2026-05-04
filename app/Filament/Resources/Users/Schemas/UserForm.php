@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Filament\Forms\Components\DatePicker;
 use App\Models\School;
+use Filament\Schemas\Components\Utilities\Get;
 
 class UserForm
 {
@@ -24,7 +25,8 @@ class UserForm
                     ->relationship('school', 'name')
                     ->searchable()
                     ->preload()
-                    ->required(),
+                    ->hidden(fn (Get $get) => Role::whereIn('id', (array) $get('roles'))->whereIn('name', ['Super Admin', 'Coordinator'])->exists())
+                    ->required(fn (Get $get) => !Role::whereIn('id', (array) $get('roles'))->whereIn('name', ['Super Admin', 'Coordinator'])->exists()),
 
                 TextInput::make('name')
                     ->required()
@@ -79,6 +81,7 @@ class UserForm
                 )
                 ->preload()
                 ->searchable()
+                ->live()
                 ->required(),
                Toggle::make('is_active')
                     ->default(true),
