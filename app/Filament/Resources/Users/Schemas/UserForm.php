@@ -25,8 +25,8 @@ class UserForm
                     ->relationship('school', 'name')
                     ->searchable()
                     ->preload()
-                    ->hidden(fn (Get $get) => Role::whereIn('id', (array) $get('roles'))->whereIn('name', ['Super Admin', 'Coordinator'])->exists())
-                    ->required(fn (Get $get) => !Role::whereIn('id', (array) $get('roles'))->whereIn('name', ['Super Admin', 'Coordinator'])->exists()),
+                    ->hidden(fn (Get $get) => Role::whereIn('id', (array) $get('roles'))->whereIn('name', ['Super Admin', 'Super Coordinator'])->exists())
+                    ->required(fn (Get $get) => !Role::whereIn('id', (array) $get('roles'))->whereIn('name', ['Super Admin', 'Super Coordinator'])->exists()),
 
                 TextInput::make('name')
                     ->required()

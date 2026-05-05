@@ -32,7 +32,7 @@ class NoticeResource extends Resource
     protected static array $roleToAudience = [
         'Faculty'     => 'faculty',
         'Student'     => 'students',
-        'Coordinator' => 'coordinators',
+        'Super Coordinator' => 'coordinators',
     ];
 
     public static function getEloquentQuery(): Builder

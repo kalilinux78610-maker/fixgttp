@@ -13,20 +13,19 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use App\Models\School;
+use App\Models\Course;
 class DashboardController extends Controller
 {
    public function index(): JsonResponse
     {
         try {
-            $user = Auth::guard('api')->user();
+        $user = Auth::guard('api')->user();
 
-       $user = Auth::guard('api')->user();
-
-if (!$user) {
-    return response()->json([
-        'message' => 'Unauthenticated. Please login first.',
-    ], 401);
-}
+    if (!$user) {
+        return response()->json([
+            'message' => 'Unauthenticated. Please login first.',
+        ], 401);
+    }
 
     $isSuperAdmin = $user->hasRole('Super Admin', 'web');
 
@@ -39,6 +38,11 @@ if (!$user) {
             'total_students' => $isSuperAdmin
                 ? Student::count()
                 : Student::where('school_id', $user->school_id)->count(),
+            'average_students' => $isSuperAdmin
+                ? (School::count() > 0 
+                    ? round(Student::count() / School::count()) 
+                    : 0)
+                : 0,    
 
             'total_classes' => $isSuperAdmin
                 ? SchoolClass::count()
@@ -66,7 +70,8 @@ if (!$user) {
 
             'total_principals' => User::role('Principal')->count(),
             'total_faculties' => User::role('Faculty')->count(),
-            'total_coordinators' => User::role('Coordinator')->count(),
+            // 'total_coordinators' => User::role('Super Coordinator')->count(),
+            'total_courses' => Course::count(),
         ],
     ]);
 

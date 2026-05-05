@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class McqAttempt extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'module_id',
+        'score',
+        'total_points',
+        'percentage',
+        'passed',
+        'attempt_number',
+        'started_at',
+        'completed_at',
+    ];
+
+    public $timestamps = false;
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function module()
+    {
+        return $this->belongsTo(Module::class);
+    }
+
+    public function answers()
+    {
+        return $this->hasMany(McqAnswer::class, 'attempt_id');
+    }
+}

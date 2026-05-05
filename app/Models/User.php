@@ -116,6 +116,16 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
         return $this->hasMany(Certificate::class, 'approved_by');
     }
 
+    public function studentProgress(): HasMany
+    {
+        return $this->hasMany(StudentProgress::class);
+    }
+
+    public function mcqAttempts(): HasMany
+    {
+        return $this->hasMany(McqAttempt::class);
+    }
+
     /**
      * Get the identifier that will be stored in the subject claim of the JWT.
      *
