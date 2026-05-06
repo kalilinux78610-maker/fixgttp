@@ -12,7 +12,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('student_attendance', function (Blueprint $table) {
-            $table->unique(['student_id', 'date', 'subject_id', 'teacher_id'], 'student_date_subject_teacher_unique');
         });
     }
 

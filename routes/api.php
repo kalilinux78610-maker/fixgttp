@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\SchoolController;
 use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\ClassController;
+use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\EventController;
 
 // ─── Public Auth Routes ───────────────────────────────────────────────────────
 Route::prefix('auth')->group(function () {
@@ -42,5 +44,10 @@ Route::middleware('auth:api')->group(function () {
     Route::get('schools',      [SchoolController::class,      'index']);
     Route::get('students',     [StudentController::class,     'index']);
     Route::get('classes',      [ClassController::class,       'index']);
+    Route::get('courses',      [CourseController::class,      'index']);
+    Route::get('courses/{id}', [CourseController::class,      'show']);
+    Route::get('events',       [EventController::class,       'index']);
+    Route::get('events/{id}',  [EventController::class,       'show']);
+
 
 

@@ -55,13 +55,19 @@ class CourseResource extends Resource
                             ->columnSpanFull(),
                         FileUpload::make('cover_image')
                             ->image()
-                            ->directory('courses'),
+                            ->directory('courses')
+                            ->helperText('Max 2 mb image size')
+                            ->maxSize(20000),
                     ])->columns(2),
 
                 Section::make('Settings')
                     ->schema([
-                        DatePicker::make('start_date'),
-                        DatePicker::make('end_date'),
+                        DatePicker::make('start_date')
+                            ->required()
+                            ->live(),
+                        DatePicker::make('end_date')
+                            ->required()
+                            ->afterOrEqual('start_date'),
                         TextInput::make('total_hours')
                             ->numeric(),
                         Select::make('enrollment_type')

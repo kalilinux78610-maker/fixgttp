@@ -5,7 +5,10 @@ namespace App\Filament\Resources\Events\Tables;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
 use Filament\Tables\Table;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ImageColumn;
 
 class EventsTable
 {
@@ -13,27 +16,26 @@ class EventsTable
     {
         return $table
             ->columns([
-                \Filament\Tables\Columns\ImageColumn::make('cover_image'),
-                \Filament\Tables\Columns\TextColumn::make('school.name')
+                ImageColumn::make('image')
+                    ->circular()
+                    ->stacked()
+                    ->limit(3),
+                TextColumn::make('title')
                     ->sortable()
-                    ->searchable()
+                    ->searchable(),
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                \Filament\Tables\Columns\TextColumn::make('title')
-                    ->sortable()
-                    ->searchable(),
-                \Filament\Tables\Columns\TextColumn::make('date')
-                    ->date()
-                    ->sortable(),
-                \Filament\Tables\Columns\TextColumn::make('location')
-                    ->searchable(),
             ])
             ->filters([
                 //
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->toolbarActions([
+            ->bulkActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),

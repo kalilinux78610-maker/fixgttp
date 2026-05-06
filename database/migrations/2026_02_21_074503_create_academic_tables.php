@@ -85,60 +85,11 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
-         Schema::create('student_attendance', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('school_id')->constrained('schools')->cascadeOnDelete();
-            $table->foreignId('student_id')->constrained('students')->cascadeOnDelete();
-            $table->foreignId('class_id')->constrained('classes')->cascadeOnDelete();
-            $table->foreignId('subject_id')->nullable()->constrained('subjects')->nullOnDelete();
-            $table->foreignId('teacher_id')->constrained('users')->cascadeOnDelete(); 
-            $table->date('date');
-            $table->enum('status', ['present', 'absent', 'late', 'half_day']);
-            $table->text('remarks')->nullable();
-            $table->boolean('is_synced')->default(true);
-            $table->timestamp('device_marked_at')->nullable();
-            $table->timestamps();
+       
 
-            $table->unique(['student_id', 'date', 'subject_id']); 
-        });
-        Schema::create('attendances', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('school_id')->constrained()->onDelete('cascade');
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->date('date');
-            $table->enum('status', ['present', 'absent', 'late', 'half_day']);
-            $table->text('remarks')->nullable();
-            $table->time('check_in')->nullable();
-            $table->time('check_out')->nullable();
-            $table->boolean('is_synced')->default(true);
-            $table->timestamp('device_marked_at')->nullable();
-            $table->timestamps();
-            $table->unique(['user_id', 'date']);
+      
 
-        });
 
-        Schema::create('events', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('school_id')->constrained()->onDelete('cascade');
-            $table->foreignId('created_by')->constrained('users')->cascadeOnDelete();
-            $table->string('title');
-            $table->text('description')->nullable();
-            $table->date('date');
-            $table->string('location')->nullable();
-            $table->string('cover_image')->nullable();
-            $table->boolean('is_trust_wide')->default(false);
-            $table->timestamps();
-        });
-
-        Schema::create('event_media', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('event_id')->constrained()->onDelete('cascade');
-            $table->string('file_path');
-            $table->string('type')->default('image'); // image, video
-            $table->string('caption')->nullable();
-            $table->boolean('is_featured')->default(false);
-            $table->timestamps();
-        });
           Schema::create('notices', function (Blueprint $table) {
             $table->id();
             $table->foreignId('school_id')->nullable()->constrained()->nullOnDelete()
@@ -159,26 +110,13 @@ return new class extends Migration
             $table->index(['school_id', 'type', 'publish_at']);
         });
 
-        Schema::create('homeworks', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('school_id')->constrained()->onDelete('cascade');
-            $table->foreignId('teacher_id')->constrained('users')->onDelete('cascade');
-            $table->foreignId('class_id')->constrained()->onDelete('cascade');
-            $table->foreignId('subject_id')->constrained()->onDelete('cascade');
-            $table->string('title');
-            $table->text('description');
-            $table->date('due_date');
-            $table->json('attachments')->nullable();
-            $table->timestamps();
-        });
+       
 
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('homeworks');
-        Schema::dropIfExists('event_media');
-        Schema::dropIfExists('events');
+   
         Schema::dropIfExists('attendances');
         Schema::dropIfExists('timetable_items');
         Schema::dropIfExists('subjects');
