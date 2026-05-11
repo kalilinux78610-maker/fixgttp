@@ -55,6 +55,7 @@ class CourseResource extends Resource
                             ->columnSpanFull(),
                         FileUpload::make('cover_image')
                             ->image()
+                            ->disk('public')
                             ->directory('courses')
                             ->helperText('Max 2 mb image size')
                             ->maxSize(20000),
@@ -159,6 +160,7 @@ class CourseResource extends Resource
                                         default => 'Upload PDF',
                                     })
                                     ->acceptedFileTypes(['application/pdf'])
+                                    ->disk('public')
                                     ->required()
                                     ->visible(fn ($get) => in_array($get('type'), ['report_upload', 'test_case', 'assignment']))
                                     ->columnSpanFull(),
@@ -166,6 +168,7 @@ class CourseResource extends Resource
                                 FileUpload::make('file_path')
                                     ->label('Upload Image')
                                     ->image()
+                                    ->disk('public')
                                     ->required()
                                     ->visible(fn ($get) => $get('type') === 'industry_visit')
                                     ->columnSpanFull(),
@@ -206,6 +209,7 @@ class CourseResource extends Resource
                                                     ->columnSpanFull(),
                                                 FileUpload::make('question_image')
                                                     ->image()
+                                                    ->disk('public')
                                                     ->directory('mcq-questions'),
                                                 TextInput::make('points')
                                                     ->numeric()

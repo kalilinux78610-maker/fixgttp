@@ -47,6 +47,7 @@ class SchoolForm
             FileUpload::make('logo')
                 ->label('Logo')
                 ->image()
+                ->disk('public')
                 ->directory('school-logos')
                 ->visibility('public'),
 

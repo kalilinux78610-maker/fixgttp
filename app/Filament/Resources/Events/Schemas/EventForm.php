@@ -27,6 +27,7 @@ class EventForm
                             ->helperText('Max 2 mb each image, upload 20 images in total')
                             ->maxSize(20000)
                             ->directory('events')
+                            ->disk('public')
                             ->required(),
                     ])
                     ->columnSpanFull(),

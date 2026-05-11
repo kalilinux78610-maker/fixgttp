@@ -13,14 +13,19 @@ class CourseController extends Controller
      */
     public function index()
     {
-        $query = Course::query();
-        $query->where('status', 'published');
-        $courses = $query->get();
+        $courses = Course::where('status', 'published')->get();
+        
+        $courses->transform(function ($course) {
+            if ($course->cover_image) {
+                $course->cover_image = asset('storage/' . $course->cover_image);
+            }
+            return $course;
+        });
+
         return response()->json([
             'success' => true,
             'data' => $courses
         ]);
-
     }
 
     /**
