@@ -6,6 +6,7 @@ use Filament\Schemas\Schema;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 
 class SchoolForm
 {
@@ -13,14 +14,26 @@ class SchoolForm
 {
     return $schema
         ->components([
+            Select::make('institute')
+                ->label('Institute')
+                ->options([
+                    'school' => 'School',
+                    'college' => 'College',
+                ])
+                ->required()
+                ->live(),
+                
             TextInput::make('name')
-                ->label('School Name')
+                ->label(fn ($get) => $get('institute') === 'college'
+                    ? 'College Name'
+                    : 'School Name')
                 ->required()
                 ->maxLength(255),
 
             TextInput::make('code')
                 ->label('School Code')
-                ->required()
+                ->required(fn ($get) => $get('institute') !== 'college')
+                ->hidden(fn ($get) => $get('institute') === 'college')
                 ->unique(ignoreRecord: true)
                 ->maxLength(50),
 

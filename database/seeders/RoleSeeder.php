@@ -12,7 +12,7 @@ class RoleSeeder extends Seeder
         $roles = [
             'Super Admin',
             'Principal',
-            'Super Coordinator',
+            'National Coordinator',
             'Faculty',
             'Student',
         ];

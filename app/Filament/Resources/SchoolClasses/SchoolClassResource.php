@@ -18,10 +18,12 @@ class SchoolClassResource extends Resource
 {
     protected static ?string $model = SchoolClass::class;
     protected static ?string $pluralModelLabel = 'Classes'; 
+    protected static ?string $modelLabel = 'Class';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'School Management';
+    protected static string|\UnitEnum|null $navigationGroup = 'Institute Management';
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $recordTitleAttribute = 'name';
 

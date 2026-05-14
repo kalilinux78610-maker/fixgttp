@@ -22,13 +22,13 @@ class NoticeForm
             ->components([
                 Select::make('school_id')
                     ->label('School')
-                    ->options(fn () => $isSuperAdmin
-                        ? School::pluck('name', 'id') 
-                        : School::where('id', $user->school_id)->pluck('name', 'id')) 
+                    ->options(fn() => $isSuperAdmin
+                        ? School::pluck('name', 'id')
+                        : School::where('id', $user->school_id)->pluck('name', 'id'))
                     ->searchable()
                     ->required()
                     ->preload(),
-                    // ->helperText('Leave empty for global/trust-wide broadcast'),
+                // ->helperText('Leave empty for global/trust-wide broadcast'),
 
                 TextInput::make('title')
                     ->required()

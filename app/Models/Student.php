@@ -27,6 +27,12 @@ class Student extends Model
         'city',
         'state',
         'state_code',
+        'institute',
+        'department',
+        'semester',
+        'program',
+        'image',
+        'section',
     ];
 
     protected $casts = [

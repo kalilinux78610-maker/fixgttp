@@ -72,10 +72,10 @@ class SchoolClassesTable
                         ->url(fn() => route('export.classes', ['format' => 'pdf']))
                         ->openUrlInNewTab(),
                 ])
-                ->label('Download')
-                ->icon('heroicon-o-arrow-down-tray')
-                ->button()
-                ->color('primary'),
+                    ->label('Download')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->button()
+                    ->color('primary'),
             ])
 
             ->defaultSort('name', 'asc');

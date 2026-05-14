@@ -25,13 +25,22 @@ class EditStudent extends EditRecord
     protected function handleRecordUpdate(\Illuminate\Database\Eloquent\Model $record, array $data): \Illuminate\Database\Eloquent\Model
     {
         if ($record->user) {
-            $record->user->update([
-                'name' => array_key_exists('name', $data) ? $data['name'] : $record->user->name,
-                'email' => array_key_exists('email', $data) ? $data['email'] : $record->user->email,
-                'passport_number' => array_key_exists('passport_number', $data) ? $data['passport_number'] : $record->user->passport_number,
-                'passport_expiry' => array_key_exists('passport_expiry', $data) ? $data['passport_expiry'] : $record->user->passport_expiry,
-                'is_alumni' => array_key_exists('is_alumni', $data) ? $data['is_alumni'] : $record->user->is_alumni,
-            ]);
+            $userPayload = [
+                'name'            => $data['name']           ?? $record->user->name,
+                'email'           => $data['email']          ?? $record->user->email,
+                'passport_expiry' => $data['passport_expiry'] ?? $record->user->passport_expiry,
+                'is_alumni'       => $data['is_alumni']      ?? $record->user->is_alumni,
+                'institute'       => $data['institute']      ?? $record->user->institute,
+                'school_id'       => $data['school_id']      ?? $record->user->school_id,
+            ];
+
+            // Only update passport_number if it actually changed to avoid unique constraint error
+            $newPassport = $data['passport_number'] ?? null;
+            if ($newPassport && $newPassport !== $record->user->passport_number) {
+                $userPayload['passport_number'] = $newPassport;
+            }
+
+            $record->user->update($userPayload);
         }
 
         unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry'], $data['is_alumni']);

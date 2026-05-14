@@ -24,6 +24,8 @@ class CertificateResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'certificate_number';
 
+    protected static ?int $navigationSort = 5;
+
     public static function form(Schema $schema): Schema
     {
         return CertificateForm::configure($schema);

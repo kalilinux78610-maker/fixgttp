@@ -20,7 +20,8 @@ class StudentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'School Management';
+    protected static string|\UnitEnum|null $navigationGroup = 'Institute Management';
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'admission_number';
 

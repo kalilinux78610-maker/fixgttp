@@ -21,7 +21,7 @@ class CertificateForm
 
         return $schema
             ->components([
-               Select::make('school_id')
+                Select::make('school_id')
                     ->label('School')
                     ->options(function () use ($user, $isSuperAdmin) {
                         return $isSuperAdmin
@@ -30,7 +30,7 @@ class CertificateForm
                     })
                     ->required()
                     ->searchable()
-                    ->reactive() 
+                    ->reactive()
                     ->afterStateUpdated(function (callable $set, $state) {
                         $set('student_id', null);
                         $set('project_id', null);
@@ -43,7 +43,7 @@ class CertificateForm
                     ->options(function (callable $get) use ($user, $isSuperAdmin) {
                         $schoolId = $get('school_id');
                         if (!$schoolId) {
-                            return []; 
+                            return [];
                         }
 
                         return $isSuperAdmin
@@ -76,7 +76,7 @@ class CertificateForm
                     ->directory('certificates')
                     ->acceptedFileTypes(['application/pdf', 'image/*']),
 
-               DateTimePicker::make('issued_at')
+                DateTimePicker::make('issued_at')
                     ->label('Issued At')
                     ->default(now())
                     ->required()

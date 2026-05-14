@@ -10,6 +10,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\ViewAction;
 
 class SchoolsTable
 {
@@ -17,6 +18,18 @@ class SchoolsTable
     {
         return $table
             ->columns([
+                TextColumn::make('institute')
+                        ->label('Institute')
+                        ->formatStateUsing(fn (string $state): string => ucfirst($state))
+                        ->badge()
+                        ->color(fn (string $state): string => match ($state) {
+                            'school' => 'primary',
+                            'college' => 'success',
+                            default => 'gray',
+                        })
+                        ->searchable()
+                        ->sortable(), 
+
                 TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
@@ -29,6 +42,11 @@ class SchoolsTable
                TextColumn::make('email'),
                 TextColumn::make('principal.name')
                     ->label('Principal Name')
+                    ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('nationalCoordinator.name')
+                    ->label('National Coordinator')
                     ->searchable()
                     ->sortable(),
 
@@ -47,6 +65,7 @@ class SchoolsTable
                 //
             ])
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make()
             ])

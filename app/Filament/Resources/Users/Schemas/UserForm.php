@@ -12,6 +12,7 @@ use Spatie\Permission\Models\Role;
 use Filament\Forms\Components\DatePicker;
 use App\Models\School;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 
 class UserForm
 {
@@ -19,14 +20,57 @@ class UserForm
     {
         return $schema
             ->components([
+                Select::make('institute')
+                    ->options([
+                        'school' => 'School',
+                        'college' => 'College',
+                    ])
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(fn (Set $set) => $set('school_id', null)),
+               Select::make('school_id')
+                    ->label(fn (Get $get) => $get('institute') === 'college'
+                        ? 'College'
+                        : 'School')
+                    ->options(function (Get $get) {
 
-                Select::make('school_id')
-                    ->label('School')
-                    ->relationship('school', 'name')
+                        $query = School::query();
+
+                        // Institute wise filter
+                        if ($get('institute')) {
+                            $query->where('institute', $get('institute'));
+                        }
+
+                        return $query
+                            ->whereNotNull('name')
+                            ->pluck('name', 'id')
+                            ->toArray();
+                    })
                     ->searchable()
                     ->preload()
-                    ->hidden(fn (Get $get) => Role::whereIn('id', (array) $get('roles'))->whereIn('name', ['Super Admin', 'Super Coordinator'])->exists())
-                    ->required(fn (Get $get) => !Role::whereIn('id', (array) $get('roles'))->whereIn('name', ['Super Admin', 'Super Coordinator'])->exists()),
+                    ->live()
+                    ->hidden(fn (Get $get) =>
+                        Role::whereIn('id', (array) $get('roles'))
+                            ->whereIn('name', ['Super Admin', 'National Coordinator'])
+                            ->exists()
+                    )
+                    ->required(fn (Get $get) =>
+                        ! Role::whereIn('id', (array) $get('roles'))
+                            ->whereIn('name', ['Super Admin', 'National Coordinator'])
+                            ->exists()
+                    ),
+
+                Select::make('coordinatedSchools')
+                    ->relationship(
+                        name: 'coordinatedSchools', 
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn (\Illuminate\Database\Eloquent\Builder $query, Get $get) => $query->when($get('institute'), fn($q) => $q->where('institute', $get('institute')))
+                    )
+                    ->label('Assigned Schools (For National Coordinator)')
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->visible(fn (Get $get) => Role::whereIn('id', (array) $get('roles'))->where('name', 'National Coordinator')->exists()),
 
                 TextInput::make('name')
                     ->required()

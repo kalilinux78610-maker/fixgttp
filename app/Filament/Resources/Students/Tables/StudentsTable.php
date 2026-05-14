@@ -38,9 +38,15 @@ class StudentsTable
             ])
             ->filters([
                 SelectFilter::make('school_id')
-                    ->relationship('school', 'name'),
+                    ->label('School')
+                    ->relationship('school', 'name', fn ($query) => $query->whereNotNull('name')),
                 SelectFilter::make('class_id')
-                    ->relationship('schoolClass', 'name'),
+                    ->label('Class / Program')
+                    ->options(function () {
+                        return \App\Models\SchoolClass::all()->mapWithKeys(function ($schoolClass) {
+                            return [$schoolClass->id => $schoolClass->name ?? $schoolClass->program ?? 'Unknown'];
+                        })->toArray();
+                    }),
             ])
             ->recordActions([
                 EditAction::make(),

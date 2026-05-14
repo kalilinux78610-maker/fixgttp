@@ -18,23 +18,50 @@ class SchoolClassForm
         return $schema
             ->components([
 
-                Select::make('school_id')
-                    ->label('School')
-                    ->options(fn () => $isSuperAdmin
-                        ? School::pluck('name', 'id')          
-                        : School::where('id', $user->school_id)->pluck('name', 'id')) 
+                Select::make('institute')
+                    ->label('Institute')
+                    ->options([
+                        'school' => 'School',
+                        'college' => 'College',
+                    ])
                     ->required()
+                    ->default('school')
+                    ->live()
                     ->searchable()
                     ->preload(),
 
+                Select::make('school_id')
+                    ->label(fn($get) => $get('institute') === 'college'
+                        ? 'College'
+                        : 'School')
+                    ->options(function ($get) use ($isSuperAdmin, $user) {
+
+                        $query = School::query();
+
+                        if ($get('institute')) {
+                            $query->where('institute', $get('institute'));
+                        }
+                        if (!$isSuperAdmin) {
+                            $query->where('id', $user->school_id);
+                        }
+
+                        return $query->pluck('name', 'id');
+                    })
+                    ->required()
+                    ->searchable()
+                    ->preload()
+                    ->live(),
+
                 TextInput::make('name')
                     ->label('Class Name')
-                    ->required()
+                    ->required(fn($get) => $get('institute') === 'school')
+                    ->hidden(fn($get) => $get('institute') === 'college')
                     ->maxLength(255)
                     ->placeholder('e.g. Grade 10'),
 
                 TextInput::make('section')
                     ->label('Section')
+                    ->hidden(fn($get) => $get('institute') === 'college')
                     ->maxLength(255)
                     ->placeholder('e.g. A'),
 
@@ -44,12 +71,27 @@ class SchoolClassForm
                     ->maxLength(20)
                     ->placeholder('e.g. 2025-2026'),
 
-                TextInput::make('capacity')
-                    ->label('Class Capacity')
-                    ->numeric()
-                    ->required()
-                    ->minValue(1)
-                    ->placeholder('e.g. 40'),
+
+                TextInput::make('department')
+                    ->label('Department')
+                    ->required(fn($get) => $get('institute') === 'college')
+                    ->hidden(fn($get) => $get('institute') === 'school')
+                    ->maxLength(255)
+                    ->placeholder('e.g. Computer Science'),
+
+                TextInput::make('semester')
+                    ->label('Semester')
+                    ->required(fn($get) => $get('institute') === 'college')
+                    ->hidden(fn($get) => $get('institute') === 'school')
+                    ->maxLength(255)
+                    ->placeholder('e.g. First Semester'),
+
+                TextInput::make('program')
+                    ->label('Program')
+                    ->required(fn($get) => $get('institute') === 'college')
+                    ->hidden(fn($get) => $get('institute') === 'school')
+                    ->maxLength(255)
+                    ->placeholder('e.g. BS Computer Science'),
             ]);
     }
 }

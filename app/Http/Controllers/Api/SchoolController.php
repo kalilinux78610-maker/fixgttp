@@ -38,7 +38,7 @@ class SchoolController extends Controller
                         ->count();
 
                     $coordinatorCount = User::where('school_id', $school->id)
-                        ->role('Super Coordinator', 'web')
+                        ->role('National Coordinator', 'web')
                         ->count();
 
                     $studentCount = Student::where('school_id', $school->id)
@@ -48,7 +48,7 @@ class SchoolController extends Controller
                         ->pluck('name');
 
                     $coordinators = User::where('school_id', $school->id)
-                        ->role('Super Coordinator', 'web')
+                        ->role('National Coordinator', 'web')
                         ->pluck('name');
                     return [
                         'id'                 => $school->id,

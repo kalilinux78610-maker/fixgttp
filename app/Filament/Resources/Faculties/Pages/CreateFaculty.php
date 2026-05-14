@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Filament\Resources\Faculties\Pages;
+
+use App\Filament\Resources\Faculties\FacultyResource;
+use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Support\Facades\Hash;
+use App\Models\User;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\NewUserCreatedMail;
+
+class CreateFaculty extends CreateRecord
+{
+    protected static string $resource = FacultyResource::class;
+    protected $createdUser;
+    protected $temporaryPassword;
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $password = bin2hex(random_bytes(5));
+
+        $user = User::create([
+            'school_id' => $data['school_id'],
+            'institute' => $data['institute'] ?? 'school',
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'passport_number' => $data['passport_number'] ?? null,
+            'passport_expiry' => $data['passport_expiry'] ?? null,
+            'password' => Hash::make($password),
+            'is_active' => true,
+        ]);
+
+        $role = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Faculty']);
+        $user->assignRole($role);
+
+        $this->createdUser = $user; 
+        $this->temporaryPassword = $password;
+
+        $data['user_id'] = $user->id;
+
+        unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry']);
+
+        return $data;
+    }
+
+    protected function afterCreate(): void
+    {
+        Mail::to($this->createdUser->email)
+            ->send(new NewUserCreatedMail(
+                $this->createdUser,
+                $this->temporaryPassword
+            ));
+    }    
+    
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
+}

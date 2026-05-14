@@ -22,6 +22,7 @@ class CreateStudent extends CreateRecord
 
         $user = User::create([
             'school_id' => $data['school_id'],
+            'institute' => $data['institute'] ?? 'school',
             'name' => $data['name'],
             'email' => $data['email'],
             'passport_number' => $data['passport_number'] ?? null,

@@ -12,7 +12,12 @@ class SchoolClass extends Model
         'name',
         'section',
         'academic_year',
-        'capacity'
+        'institute',
+        'program',
+        'department',
+        'semester',
+        
+        
     ];
 
     public function school()

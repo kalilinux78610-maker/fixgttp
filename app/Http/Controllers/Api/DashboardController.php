@@ -70,7 +70,7 @@ class DashboardController extends Controller
 
             'total_principals' => User::role('Principal')->count(),
             'total_faculties' => User::role('Faculty')->count(),
-            // 'total_coordinators' => User::role('Super Coordinator')->count(),
+            // 'total_coordinators' => User::role('National Coordinator')->count(),
             'total_courses' => Course::count(),
         ],
     ]);

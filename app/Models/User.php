@@ -57,6 +57,8 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
         'passport_expiry',
         'role_level',
         'is_alumni',
+        'institute',
+        
     ];
 
     protected $hidden = [
@@ -77,6 +79,21 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);
+    }
+
+    public function coordinatedSchools(): HasMany
+    {
+        return $this->hasMany(School::class, 'national_coordinator_id');
+    }
+
+    public function student(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(\App\Models\Student::class, 'user_id');
+    }
+
+    public function faculty(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(\App\Models\Faculty::class, 'user_id');
     }
 
     public function assignedProjects(): BelongsToMany

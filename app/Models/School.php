@@ -20,10 +20,12 @@ class School extends Model
         'email',
         'logo',
         'is_active',
+        'institute',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'institute' => 'string',
     ];
 
     public function users(): HasMany
@@ -61,5 +63,10 @@ class School extends Model
             ->whereHas('roles', function ($query) {
                 $query->where('name', 'Principal');
             });
+    }
+
+    public function nationalCoordinator(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'national_coordinator_id');
     }
 }
