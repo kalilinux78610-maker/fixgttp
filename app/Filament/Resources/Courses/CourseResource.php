@@ -33,6 +33,8 @@ use Filament\Forms\Components\Repeater;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Filament\Forms\Components\Textarea;
+use PhpParser\Node\Stmt\Label;
+use App\Models\School;
 
 class CourseResource extends Resource
 {
@@ -50,9 +52,16 @@ class CourseResource extends Resource
                     ->schema([
                         TextInput::make('title')
                             ->required()
+                            ->label('Course Title')
                             ->maxLength(255),
                         RichEditor::make('description')
+                            ->label('Course details')
                             ->columnSpanFull(),
+                        FileUpload::make('course_details_pdf')
+                            ->label('Course details (PDF)')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->disk('public')
+                            ->directory('courses/details'),
                         FileUpload::make('cover_image')
                             ->image()
                             ->disk('public')
@@ -69,30 +78,28 @@ class CourseResource extends Resource
                         DatePicker::make('end_date')
                             ->required()
                             ->afterOrEqual('start_date'),
-                        TextInput::make('total_hours')
-                            ->numeric(),
                         Select::make('enrollment_type')
                             ->options([
                                 'open' => 'Open',
                                 'invite' => 'Invite Only',
-                                'batch' => 'Batch Based',
                             ])
                             ->required()
+                            ->live()
                             ->default('open'),
+                        Select::make('school_id')
+                            ->label('Select Institute')
+                            ->options(School::all()->pluck('name', 'id'))
+                            ->visible(fn ($get) => $get('enrollment_type') === 'invite')
+                            ->required(fn ($get) => $get('enrollment_type') === 'invite'),
                         Select::make('status')
                             ->options([
                                 'draft' => 'Draft',
                                 'published' => 'Published',
-                                'archived' => 'Archived',
                             ])
                             ->required()
                             ->default('draft'),
-                        TextInput::make('pass_percentage')
-                            ->numeric()
-                            ->default(70)
-                            ->suffix('%'),
                     ])->columns(3),
-                Section::make('Course Models (Modules)')
+                Section::make('Course Unit (Modules)')
                     ->columnSpanFull()
                     ->schema([
                         Repeater::make('modules')
@@ -113,13 +120,12 @@ class CourseResource extends Resource
                                         'video' => 'Video',
                                         'assignment' => 'Assignment',
                                         'live_session' => 'Live Session',
+                                        'mcq_test' => 'MCQ Test',
                                     ])
                                     ->required()
                                     ->live()
                                     ->columnSpan(1),
                                 
-                 
-
                                 TextInput::make('order')
                                     ->numeric()
                                     ->default(1)
@@ -143,13 +149,23 @@ class CourseResource extends Resource
 
                                 TextInput::make('external_url')
                                     ->label(fn ($get) => match ($get('type')) {
-                                        'video' => 'Video URL',
+                                        'video' => 'Video URL(Youtube)',
                                         'live_session' => 'Live Session Link',
                                         default => 'External URL',
                                     })
                                     ->url()
-                                    ->required()
+                                    ->required(fn ($get) => $get('type') !== 'live_session')
                                     ->visible(fn ($get) => in_array($get('type'), ['external_course', 'video', 'live_session']))
+                                    ->columnSpanFull(),
+
+                                TextInput::make('link_visible_time')
+                                    ->label('Link Visible Time')
+                                    ->visible(fn ($get) => $get('type') === 'live_session')
+                                    ->columnSpanFull(),
+                                
+                                Toggle::make('requires_proof_upload')
+                                    ->label('Upload proof for completion (Student Side)')
+                                    ->visible(fn ($get) => $get('type') === 'external_course')
                                     ->columnSpanFull(),
 
                                 FileUpload::make('file_path')
@@ -177,7 +193,8 @@ class CourseResource extends Resource
                                     ->schema([
                                         Toggle::make('mcq_enabled')
                                             ->label('Enable MCQ')
-                                            ->live(),
+                                            ->live()
+                                            ->hidden(fn ($get) => $get('type') === 'mcq_test'),
                                         TextInput::make('mcq_pass_percent')
                                             ->label('Pass %')
                                             ->numeric()
@@ -241,7 +258,7 @@ class CourseResource extends Resource
                                                     ->columnSpanFull()
                                                     ->reorderable('order'),
                                             ])
-                                            ->visible(fn ($get) => $get('mcq_enabled'))
+                                            ->visible(fn ($get) => $get('mcq_enabled') || $get('type') === 'mcq_test')
                                             ->columnSpanFull()
                                             ->collapsed()
                                             ->collapsible()
@@ -249,6 +266,43 @@ class CourseResource extends Resource
                                     ])
                                     ->columns(3)
                                     ->collapsed()
+                                    ->columnSpanFull(),
+                                
+                                Section::make('Certificates')
+                                    ->schema([
+                                        Toggle::make('provide_participation_certificate')
+                                            ->label('Provide Participation Certificate after complete this module')
+                                            ->live()
+                                            ->hidden(function ($get) {
+                                                $allModules = $get('../../modules') ?? [];
+                                                $anybodyHasIt = collect($allModules)->contains('provide_participation_certificate', true);
+                                                return $anybodyHasIt && !($get('provide_participation_certificate'));
+                                            }),
+                                        Toggle::make('provide_completion_certificate')
+                                            ->label('Provide Completion Certificate after complete this module')
+                                            ->live()
+                                            ->hidden(function ($get) {
+                                                $allModules = $get('../../modules') ?? [];
+                                                $anybodyHasIt = collect($allModules)->contains('provide_completion_certificate', true);
+                                                return $anybodyHasIt && !($get('provide_completion_certificate'));
+                                            }),
+                                        
+                                        Select::make('certificate_issue_condition')
+                                            ->label('Issue Certificate')
+                                            ->options([
+                                                'immediate' => 'Immediately after approval',
+                                                'completion' => 'After completion of module',
+                                                'specific_date' => 'On specific date',
+                                            ])
+                                            ->visible(fn ($get) => $get('provide_participation_certificate') || $get('provide_completion_certificate'))
+                                            ->required(fn ($get) => $get('provide_participation_certificate') || $get('provide_completion_certificate')),
+                                        
+                                        DatePicker::make('certificate_issue_date')
+                                            ->label('Specific Issue Date')
+                                            ->visible(fn ($get) => $get('certificate_issue_condition') === 'specific_date')
+                                            ->required(fn ($get) => $get('certificate_issue_condition') === 'specific_date'),
+                                    ])
+                                    ->columns(2)
                                     ->columnSpanFull(),
                             ])
                             ->columns(3)
@@ -264,25 +318,25 @@ class CourseResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('cover_image'),
+                ImageColumn::make('cover_image')
+                ->disk('public'),
                 TextColumn::make('title')
+                    ->label('Course Title')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('enrollment_type')
+                    ->label('Enrollment Type')
                     ->badge(),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'published' => 'success',
                         'draft' => 'warning',
-                        'archived' => 'danger',
+                        default => 'gray',
                     }),
                 TextColumn::make('start_date')
                     ->date()
                     ->sortable(),
-                TextColumn::make('pass_percentage')
-                    ->numeric()
-                    ->suffix('%'),
             ])
             ->filters([
                 TrashedFilter::make(),
@@ -290,7 +344,6 @@ class CourseResource extends Resource
                     ->options([
                         'draft' => 'Draft',
                         'published' => 'Published',
-                        'archived' => 'Archived',
                     ]),
             ])
             ->recordActions([

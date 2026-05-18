@@ -16,18 +16,16 @@ class CertificatesExport extends Exporter
         return [
             ExportColumn::make('id')
                 ->label('ID'),
-            ExportColumn::make('certificate_number')
-                ->label('Certificate Number'),
-            ExportColumn::make('student.name')
-                ->label('Student Name'),
-            ExportColumn::make('school.name')
-                ->label('School Name'),
-            ExportColumn::make('project.title')
-                ->label('Project Title'),
-            ExportColumn::make('issued_at')
-                ->label('Issued At'),
-            ExportColumn::make('approvedBy.name')
-                ->label('Approved By'),
+            ExportColumn::make('background')
+                ->label('Background'),
+            ExportColumn::make('title')
+                ->label('Title'),
+            ExportColumn::make('sub_title')
+                ->label('Sub Title'),
+            ExportColumn::make('signature')
+                ->label('Signature'),
+            ExportColumn::make('description')
+                ->label('Description'),
             ExportColumn::make('created_at')
                 ->label('Created At'),
         ];

@@ -12,19 +12,26 @@ class Notice extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'institute',
         'school_id',
+        'school_ids',
         'created_by',
         'title',
         'body',
         'type',
         'target_audience',
         'target_class',
+        'target_section',
+        'target_program',
+        'target_department',
+        'target_semester',
         'send_push',
         'publish_at',
         'expires_at',
     ];
 
     protected $casts = [
+        'school_ids' => 'array',
         'send_push'  => 'boolean',
         'publish_at' => 'datetime',
         'expires_at' => 'datetime',
@@ -38,16 +45,55 @@ class Notice extends Model
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
     }
 
-    public function scopeVisibleTo($query, int $schoolId)
+    public function scopeVisibleTo($query, $schoolId)
     {
-        return $query->where(fn ($q) =>
-            $q->where('school_id', $schoolId)->orWhereNull('school_id')
-        );
+        return $query->where(function ($q) use ($schoolId) {
+            $q->where('school_id', $schoolId)
+              ->orWhereJsonContains('school_ids', (string) $schoolId)
+              ->orWhere(function($sq) {
+                  $sq->whereNull('school_id')->whereNull('school_ids');
+              });
+        });
+    }
+
+    public function scopeForStudent($query, $student)
+    {
+        return $query->where(function($q) use ($student) {
+            // Institute/School check
+            $q->where(function($sq) use ($student) {
+                $sq->where('school_id', $student->school_id)
+                  ->orWhereJsonContains('school_ids', (string) $student->school_id)
+                  ->orWhere(fn($ssq) => $ssq->whereNull('school_id')->whereNull('school_ids'));
+            });
+            
+            // Audience check
+            $q->where(function ($sq) {
+                $sq->where('target_audience', 'all')
+                  ->orWhere('target_audience', 'students');
+            });
+
+            // Academic targeting
+            if ($student->institute === 'School') {
+                $q->where(function($sq) use ($student) {
+                    $sq->whereNull('target_class')->orWhere('target_class', $student->schoolClass?->name);
+                })->where(function($sq) use ($student) {
+                    $sq->whereNull('target_section')->orWhere('target_section', $student->section);
+                });
+            } else {
+                $q->where(function($sq) use ($student) {
+                    $sq->whereNull('target_program')->orWhere('target_program', $student->program);
+                })->where(function($sq) use ($student) {
+                    $sq->whereNull('target_department')->orWhere('target_department', $student->department);
+                })->where(function($sq) use ($student) {
+                    $sq->whereNull('target_semester')->orWhere('target_semester', $student->semester);
+                });
+            }
+        });
     }
 
     public function scopeGlobal($query)
     {
-        return $query->whereNull('school_id');
+        return $query->where(fn($q) => $q->whereNull('school_id')->whereNull('school_ids'));
     }
 
 

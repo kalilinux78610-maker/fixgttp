@@ -16,7 +16,7 @@ class CertificatesController extends Controller
     {
         $format = $request->get('format', 'csv');
         $certificates = Certificate::with(['school', 'student', 'approvedBy'])->get();
-        $columns = ['Certificate Number', 'Student', 'School', 'Approved By', 'Issued At'];
+        $columns = ['background','title','sub_title','signature','description'];
 
         if ($format === 'pdf') {
             $data = [
@@ -25,11 +25,11 @@ class CertificatesController extends Controller
                 'records' => $certificates,
                 'rowCallback' => function($cert) {
                     return [
-                        $cert->certificate_number,
-                        $cert->student ? $cert->student->name : '-',
-                        $cert->school ? $cert->school->name : '-',
-                        $cert->approvedBy ? $cert->approvedBy->name : '-',
-                        $cert->issued_at ? $cert->issued_at->format('Y-m-d H:i:s') : '-',
+                        $cert->background,
+                        $cert->title,
+                        $cert->sub_title,
+                        $cert->signature,
+                        $cert->description,
                     ];
                 },
             ];
@@ -47,16 +47,16 @@ class CertificatesController extends Controller
 
         $writer->openToBrowser($fileName);
         
-        $columns = ['Certificate Number', 'Student', 'School', 'Approved By', 'Issued At'];
+        $columns = ['background','title','sub_title','signature','description'];
         $writer->addRow(Row::fromValues($columns));
 
         foreach ($certificates as $cert) {
             $writer->addRow(Row::fromValues([
-                $cert->certificate_number,
-                $cert->student ? $cert->student->name : '-',
-                $cert->school ? $cert->school->name : '-',
-                $cert->approvedBy ? $cert->approvedBy->name : '-',
-                $cert->issued_at ? $cert->issued_at->format('Y-m-d H:i:s') : '-',
+                $cert->background,
+                $cert->title,
+                $cert->sub_title,
+                $cert->signature,
+                $cert->description,
             ]));
         }
 

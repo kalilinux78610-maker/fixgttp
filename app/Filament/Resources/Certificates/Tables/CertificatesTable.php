@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Certificates\Tables;
 
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Tables\Filters\SelectFilter;
@@ -18,26 +19,34 @@ class CertificatesTable
     {
         return $table
             ->columns([
-                TextColumn::make('certificate_number')
+                 ImageColumn::make('background')
+                    ->label('Background')
+                     ->disk('public')
+                     
+                    ->toggleable(),
+
+                TextColumn::make('title')
+                    ->label('Title')
                     ->searchable()
-                    ->sortable(),
-                TextColumn::make('student.name')
-                    ->label('Student')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('school.name')
-                    ->label('School')
-                    ->sortable(),
-                // TextColumn::make('project.title')
-                //     ->label('Project')
-                //     ->sortable(),
-                TextColumn::make('issued_at')
-                    ->date()
-                    ->sortable(),
-                TextColumn::make('approvedBy.name')
-                    ->label('Approved By')
                     ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(),
+
+                TextColumn::make('sub_title')
+                    ->label('Sub Title')
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(),
+
+                ImageColumn::make('signature')
+                     ->disk('public')
+                    ->label('Signature')
+                    ->toggleable(),
+
+                TextColumn::make('description')
+                    ->label('Description')
+                    ->limit(50)
+                    ->tooltip(fn($state) => $state)
+                    ->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('school_id')

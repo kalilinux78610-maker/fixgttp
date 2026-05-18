@@ -16,82 +16,33 @@ class CertificateForm
 {
     public static function configure(Schema $schema): Schema
     {
-        $user = Auth::user();
-        $isSuperAdmin = $user->hasRole('Super Admin');
-
+      
         return $schema
             ->components([
-                Select::make('school_id')
-                    ->label('School')
-                    ->options(function () use ($user, $isSuperAdmin) {
-                        return $isSuperAdmin
-                            ? School::pluck('name', 'id')
-                            : School::where('id', $user->school_id)->pluck('name', 'id');
-                    })
-                    ->required()
-                    ->searchable()
-                    ->reactive()
-                    ->afterStateUpdated(function (callable $set, $state) {
-                        $set('student_id', null);
-                        $set('project_id', null);
-                    }),
+                FileUpload::make('background')
+                    ->label('Background Image')
+                    ->disk('public')
+                    ->directory('certificate-background')
+                    ->image(),
 
-                Select::make('student_id')
-                    ->label('Student')
-                    ->required()
-                    ->searchable()
-                    ->options(function (callable $get) use ($user, $isSuperAdmin) {
-                        $schoolId = $get('school_id');
-                        if (!$schoolId) {
-                            return [];
-                        }
-
-                        return $isSuperAdmin
-                            ? User::role('Student')->where('school_id', $schoolId)->pluck('name', 'id')
-                            : User::role('Student')->where('school_id', $schoolId)->pluck('name', 'id');
-                    }),
-
-                // Select::make('project_id')
-                //     ->label('Project / Submission')
-                //     ->required()
-                //     ->searchable()
-                //     ->options(function (callable $get) use ($user, $isSuperAdmin) {
-                //         $schoolId = $get('school_id');
-                //         if (!$schoolId) {
-                //             return [];
-                //         }
-
-                //         return $isSuperAdmin
-                //             ? Project::where('school_id', $schoolId)->pluck('title', 'id')
-                //             : Project::where('school_id', $schoolId)->pluck('title', 'id');
-                //     }),
-
-                TextInput::make('certificate_number')
-                    ->placeholder('Auto-generated on save')
+                TextInput::make('title')
+                    ->label('Title')
                     ->maxLength(255),
 
-                FileUpload::make('file_path')
-                    ->label('Certificate File')
+                TextInput::make('sub_title')
+                    ->label('Sub Title')
+                    ->maxLength(255),
+
+                FileUpload::make('signature')
+                    ->label('Signature Image')
                     ->disk('public')
-                    ->directory('certificates')
-                    ->acceptedFileTypes(['application/pdf', 'image/*']),
+                    ->directory('certificate-signature')
+                    ->image(),
 
-                DateTimePicker::make('issued_at')
-                    ->label('Issued At')
-                    ->default(now())
-                    ->required()
-                    ->helperText('Cannot select past date/time'),
-
-                Select::make('approved_by')
-                    ->label('Approved By')
-                    ->options(function () use ($user, $isSuperAdmin) {
-                        return $isSuperAdmin
-                            ? User::pluck('name', 'id')
-                            : User::where('school_id', $user->school_id)->pluck('name', 'id');
-                    })
-                    ->default($user->id)
-                    ->required()
-                    ->searchable(),
+                TextInput::make('description')
+                    ->label('Description')
+                    ->type('textarea')
+                    ->maxLength(65535),
             ]);
     }
 }

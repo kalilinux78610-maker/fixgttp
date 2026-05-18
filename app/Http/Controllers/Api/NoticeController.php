@@ -13,11 +13,15 @@ class NoticeController extends Controller
     {
         try {
             $user     = Auth::guard('api')->user();
-            $schoolId = $user->school_id;
+            $student  = \App\Models\Student::where('user_id', $user->id)->first();
+
+            if (!$student) {
+                return response()->json(['error' => 'Student record not found'], 404);
+            }
 
             $notices = Notice::with('createdBy:id,name')
                 ->published()
-                ->visibleTo($schoolId)
+                ->forStudent($student)
                 ->latest('publish_at')
                 ->get()
                 ->map(fn ($n) => [

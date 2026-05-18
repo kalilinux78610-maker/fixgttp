@@ -100,6 +100,7 @@ class FacultyForm
 
                 TextInput::make('passport_number')
                     ->label('Passport Number')
+                    ->required()
                     ->maxLength(30)
                     ->unique(
                         table: 'users',

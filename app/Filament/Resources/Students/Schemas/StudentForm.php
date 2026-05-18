@@ -40,12 +40,11 @@ class StudentForm
                         $query = School::query()
                             ->whereNotNull('name');
 
-                        // Institute filter
                         if ($get('institute')) {
                             $query->where('institute', $get('institute'));
                         }
 
-                        // Non super admin
+                       
                         if (!$isSuperAdmin) {
                             $query->where('id', $user->school_id);
                         }
@@ -109,10 +108,11 @@ class StudentForm
                 TextInput::make('passport_number')
                     ->label('Passport Number')
                     ->maxLength(30)
+                    ->required()
                     ->unique(
                         table: 'users',
                         column: 'passport_number',
-                        ignoreRecord: true
+                        ignorable: fn($record) => $record?->user
                     ),
 
                 DatePicker::make('passport_expiry')
@@ -121,6 +121,11 @@ class StudentForm
               
 
                 TextInput::make('roll_number')
+                 ->label(fn($get) => $get('institute') === 'college'
+                        ? 'Enrolment Number'
+                        : 'Roll Number')
+                    
+                    ->live()
                     ->maxLength(255),
 
                 DatePicker::make('date_of_birth')

@@ -35,11 +35,8 @@ class SubmissionResource extends Resource
     protected static ?string $navigationLabel = 'Reports/Submissions';
 
     protected static ?string $pluralModelLabel = 'Submissions';
-
-    public static function shouldRegisterNavigation(): bool
-    {
-        return Auth::user()?->hasRole('Super Admin') ?? false;
-    }
+    
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function form(Schema $schema): Schema
     {
@@ -167,4 +164,5 @@ class SubmissionResource extends Resource
             'index' => Pages\ListSubmissions::route('/'),
         ];
     }
+    
 }

@@ -18,7 +18,11 @@ class EventResource extends Resource
 {
     protected static ?string $model = Event::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCamera;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
+    
+    protected static ?string $navigationLabel = 'Gallery';
+    protected static ?string $pluralModelLabel = 'Gallery';
+    protected static ?string $modelLabel = 'Gallery Item';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Communications';
 

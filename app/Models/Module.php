@@ -27,6 +27,12 @@ class Module extends Model
         'mcq_shuffle',
         'mcq_time_limit_minutes',
         'mcq_show_answers',
+        'link_visible_time',
+        'requires_proof_upload',
+        'provide_participation_certificate',
+        'provide_completion_certificate',
+        'certificate_issue_condition',
+        'certificate_issue_date',
     ];
 
     public function course()
@@ -52,5 +58,30 @@ class Module extends Model
     public function mcqAttempts()
     {
         return $this->hasMany(McqAttempt::class);
+    }
+
+    public function isCompletedByUser($userId)
+    {
+        if ($this->type === 'mcq_test' || ($this->mcq_enabled)) {
+            return $this->mcqAttempts()
+                ->where('user_id', $userId)
+                ->where('passed', true)
+                ->exists();
+        }
+
+        $totalCriteria = $this->criterias()->count();
+        if ($totalCriteria === 0) {
+            return $this->studentProgress()
+                ->where('user_id', $userId)
+                ->where('status', 'approved')
+                ->exists();
+        }
+
+        $approvedCriteria = $this->studentProgress()
+            ->where('user_id', $userId)
+            ->where('status', 'approved')
+            ->count();
+
+        return $approvedCriteria >= $totalCriteria;
     }
 }

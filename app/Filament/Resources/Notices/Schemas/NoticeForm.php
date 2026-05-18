@@ -20,15 +20,33 @@ class NoticeForm
 
         return $schema
             ->components([
-                Select::make('school_id')
-                    ->label('School')
-                    ->options(fn() => $isSuperAdmin
-                        ? School::pluck('name', 'id')
-                        : School::where('id', $user->school_id)->pluck('name', 'id'))
-                    ->searchable()
+                Select::make('institute')
+                    ->label('Institute Type')
+                    ->options([
+                        'school' => 'School',
+                        'college' => 'College',
+                    ])
+                    ->default('school')
                     ->required()
-                    ->preload(),
-                // ->helperText('Leave empty for global/trust-wide broadcast'),
+                    ->live(),
+
+                Select::make('school_ids')
+                    ->label('Select Schools')
+                    ->options(fn() => School::where('institute', 'school')->pluck('name', 'id'))
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->required()
+                    ->visible(fn($get) => $get('institute') === 'school'),
+
+                Select::make('school_ids')
+                    ->label('Select Colleges')
+                    ->options(fn() => School::where('institute', 'college')->pluck('name', 'id'))
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->required()
+                    ->visible(fn($get) => $get('institute') === 'college'),
 
                 TextInput::make('title')
                     ->required()
@@ -58,9 +76,37 @@ class NoticeForm
                     ->default('all')
                     ->required(),
 
-                TextInput::make('target_class')
-                    ->maxLength(255)
-                    ->placeholder('e.g. Class 10A'),
+                // School Specific Fields
+                Select::make('target_class')
+                    ->label('Target Class')
+                    ->options(\App\Models\SchoolClass::where('institute', 'school')->pluck('name', 'name')->unique())
+                    ->searchable()
+                    ->visible(fn($get) => $get('institute') === 'school'),
+
+                Select::make('target_section')
+                    ->label('Target Section')
+                    ->options(\App\Models\SchoolClass::where('institute', 'school')->whereNotNull('section')->pluck('section', 'section')->unique())
+                    ->searchable()
+                    ->visible(fn($get) => $get('institute') === 'school'),
+
+                // College Specific Fields
+                Select::make('target_program')
+                    ->label('Target Program')
+                    ->options(\App\Models\SchoolClass::where('institute', 'college')->whereNotNull('program')->pluck('program', 'program')->unique())
+                    ->searchable()
+                    ->visible(fn($get) => $get('institute') === 'college'),
+
+                Select::make('target_department')
+                    ->label('Target Department')
+                    ->options(\App\Models\SchoolClass::where('institute', 'college')->whereNotNull('department')->pluck('department', 'department')->unique())
+                    ->searchable()
+                    ->visible(fn($get) => $get('institute') === 'college'),
+
+                Select::make('target_semester')
+                    ->label('Target Semester')
+                    ->options(\App\Models\SchoolClass::where('institute', 'college')->whereNotNull('semester')->pluck('semester', 'semester')->unique())
+                    ->searchable()
+                    ->visible(fn($get) => $get('institute') === 'college'),
 
                 Toggle::make('send_push')
                     ->label('Send Push Notification')

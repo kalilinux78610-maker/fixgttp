@@ -28,15 +28,62 @@ class CertificateController extends Controller
                 ], 403);
             }
 
-            $certificates = Certificate::where('school_id', $user->school_id)->get();
+            // Fetch the default certificate template
+            $template = Certificate::first();
 
-           
+            if (!$template) {
+                return response()->json([
+                    'message' => 'No certificate templates available in the system.',
+                    'total'   => 0,
+                    'data'    => [],   
+                ], 200);
+            }
+
+            // Find all modules that provide a certificate
+            $modules = \App\Models\Module::with('course')
+                ->where(function ($query) {
+                    $query->where('provide_participation_certificate', true)
+                          ->orWhere('provide_completion_certificate', true);
+                })->get();
+
+            $earnedCertificates = [];
+
+            foreach ($modules as $module) {
+                if ($module->isCompletedByUser($user->id)) {
+                    // Decide the sub title based on which toggle is on (optional, if you want dynamic sub title)
+                    $certType = $module->provide_completion_certificate ? 'Completion Certificate' : 'Participation Certificate';
+                    
+                    // Replace placeholders
+                    $title = str_replace('[student_name]', $user->name, $template->title);
+                    $subTitle = str_replace('[course]', $module->course->title ?? 'the course', $template->sub_title);
+                    
+                    $description = str_replace(
+                        ['[course]', '[student_name]'], 
+                        [$module->course->title ?? 'the course', $user->name], 
+                        $template->description
+                    );
+
+                    $earnedCertificates[] = [
+                        'id' => $template->id . '-' . $module->id, // Fake unique ID
+                        'background' => $template->background,
+                        'signature' => $template->signature,
+                        'title' => $title,
+                        'sub_title' => $subTitle,
+                        'description' => $description,
+                        'course_id' => $module->course_id,
+                        'module_id' => $module->id,
+                        'certificate_type' => $certType,
+                        'issued_at' => now()->toDateTimeString(),
+                    ];
+                }
+            }
+
             return response()->json([
-                'message' => $certificates->isEmpty()
-                                ? 'No certificates found'
+                'message' => count($earnedCertificates) === 0
+                                ? 'No certificates earned yet.'
                                 : 'Certificates fetched successfully',
-                'total'   => $certificates->count(),
-                'data'    => $certificates,   
+                'total'   => count($earnedCertificates),
+                'data'    => $earnedCertificates,   
             ], 200);
 
         } catch (\Exception $e) {

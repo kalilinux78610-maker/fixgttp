@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\ClassController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\ReportController;
 
 // ─── Public Auth Routes ───────────────────────────────────────────────────────
 Route::prefix('auth')->group(function () {
@@ -48,6 +49,12 @@ Route::middleware('auth:api')->group(function () {
     Route::get('courses/{id}', [CourseController::class,      'show']);
     Route::get('events',       [EventController::class,       'index']);
     Route::get('events/{id}',  [EventController::class,       'show']);
+
+    // Reports
+    Route::get('reports/progress', [ReportController::class, 'getStudentProgress']);
+    Route::get('reports/progress/{studentId}', [ReportController::class, 'getStudentProgress']);
+    Route::post('reports/approve/{submissionId}', [ReportController::class, 'approveSubmission']);
+    Route::post('reports/reject/{submissionId}', [ReportController::class, 'rejectSubmission']);
 
 
 

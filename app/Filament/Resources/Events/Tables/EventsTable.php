@@ -29,7 +29,16 @@ class EventsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                \Filament\Tables\Filters\SelectFilter::make('year')
+                    ->options(function () {
+                        $years = \App\Models\Event::selectRaw('YEAR(created_at) as year')
+                            ->distinct()
+                            ->orderBy('year', 'desc')
+                            ->pluck('year', 'year')
+                            ->toArray();
+                        return $years ?: [date('Y') => date('Y')];
+                    })
+                    ->query(fn ($query, $data) => $query->when($data['value'], fn($q) => $q->whereYear('created_at', $data['value']))),
             ])
             ->recordActions([
                 EditAction::make(),

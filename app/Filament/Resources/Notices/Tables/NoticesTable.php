@@ -12,6 +12,10 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Tables\Filters\Filter;
+use Filament\Forms\Components\Select;
+use Illuminate\Database\Eloquent\Builder;
+use App\Models\School;
 class NoticesTable
 {
     public static function configure(Table $table): Table
@@ -21,10 +25,28 @@ class NoticesTable
                 TextColumn::make('title')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('school.name')
-                    ->label('School')
-                    ->placeholder('Global')
+                TextColumn::make('institute')
+                    ->badge()
+                    ->label('Institute Type')
+                    ->color(fn(string $state): string => $state === 'school' ? 'info' : 'warning')
                     ->sortable(),
+                TextColumn::make('school_ids')
+                    ->label('Institutes')
+                    ->badge()
+                    ->state(function ($record) {
+                        if (empty($record->school_ids)) return 'Global';
+                        
+                        // Cache school names for the request to prevent N+1 queries
+                        static $schoolNames = null;
+                        if ($schoolNames === null) {
+                            $schoolNames = \App\Models\School::pluck('name', 'id');
+                        }
+                        
+                        return collect($record->school_ids)
+                            ->map(fn($id) => $schoolNames[$id] ?? null)
+                            ->filter()
+                            ->toArray();
+                    }),
                 TextColumn::make('type')
                     ->badge()
                     ->color(fn(string $state): string => match ($state) {
@@ -60,6 +82,32 @@ class NoticesTable
                         'announcement' => 'Announcement',
                         'alert' => 'Alert',
                     ]),
+            Filter::make('institute_filter')
+                    ->form([
+                        Select::make('type')
+                            ->label('Institute Type')
+                            ->options([
+                                'school' => 'School',
+                                'college' => 'College',
+                            ])
+                            ->live(),
+                        Select::make('school_id')
+                            ->label('Select School')
+                            ->options(School::where('institute', 'school')->pluck('name', 'id'))
+                            ->visible(fn ($get) => $get('type') === 'school')
+                            ->searchable(),
+                        Select::make('college_id')
+                            ->label('Select College Name')
+                            ->options(School::where('institute', 'college')->pluck('name', 'id'))
+                            ->visible(fn ($get) => $get('type') === 'college')
+                            ->searchable(),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when($data['type'], fn ($q) => $q->where('institute', $data['type']))
+                            ->when($data['school_id'], fn ($q) => $q->where('school_id', $data['school_id']))
+                            ->when($data['college_id'], fn ($q) => $q->where('school_id', $data['college_id']));
+                    }),
                 SelectFilter::make('target_audience')
                     ->options([
                         'all' => 'All',

@@ -12,13 +12,11 @@ class Certificate extends Model
     use HasFactory;
 
     protected $fillable = [
-        'school_id',
-        'student_id',
-        'project_id',
-        'approved_by',
-        'certificate_number',
-        'file_path',
-        'issued_at',
+        'background',
+        'title',
+        'sub_title',
+        'description',
+        'signature',
     ];
 
     protected $casts = [
@@ -57,12 +55,12 @@ class Certificate extends Model
         return filled($this->file_path);
     }
 
-    protected static function booted(): void
-    {
-        static::creating(function (Certificate $cert) {
-            if (empty($cert->certificate_number)) {
-                $cert->certificate_number = 'CERT-' . strtoupper(uniqid());
-            }
-        });
-    }
+    // protected static function booted(): void
+    // {
+    //     static::creating(function (Certificate $cert) {
+    //         if (empty($cert->certificate_number)) {
+    //             $cert->certificate_number = 'CERT-' . strtoupper(uniqid());
+    //         }
+    //     });
+    // }
 }

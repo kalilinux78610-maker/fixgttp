@@ -9,9 +9,15 @@ use Illuminate\Support\Facades\Storage;
 
 class EventController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $events = Event::orderBy('created_at', 'desc')->get();
+        $query = Event::orderBy('created_at', 'desc');
+
+        if ($request->has('year')) {
+            $query->whereYear('created_at', $request->year);
+        }
+
+        $events = $query->get();
         
         $events->transform(function ($event) {
             if ($event->image && is_array($event->image)) {
