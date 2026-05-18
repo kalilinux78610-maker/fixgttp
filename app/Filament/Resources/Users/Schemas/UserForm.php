@@ -20,12 +20,33 @@ class UserForm
     {
         return $schema
             ->components([
+                 Select::make('roles')       
+                ->label('Roles')
+                ->relationship(
+                    name: 'roles',
+                    titleAttribute: 'name',
+                    modifyQueryUsing: function ($query) {
+                        if (! auth()->user()?->hasRole('Super Admin')) {
+                            $query->where('name', '!=', 'Super Admin');
+                        }
+                        $query->where('name', '!=', 'Student');
+                    },
+                )
+                ->preload()
+                ->searchable()
+                ->live()
+                ->required(),
                 Select::make('institute')
                     ->options([
                         'school' => 'School',
                         'college' => 'College',
                     ])
                     ->required()
+                     ->hidden(fn (Get $get) =>
+                        Role::whereIn('id', (array) $get('roles'))
+                            ->whereIn('name', ['Super Admin'])
+                            ->exists()
+                    )
                     ->live()
                     ->afterStateUpdated(fn (Set $set) => $set('school_id', null)),
                Select::make('school_id')
@@ -113,22 +134,22 @@ class UserForm
                 DatePicker::make('passport_expiry')
                     ->label('Passport Expiry Date'),
 
-           Select::make('roles')       
-                ->label('Roles')
-                ->relationship(
-                    name: 'roles',
-                    titleAttribute: 'name',
-                    modifyQueryUsing: function ($query) {
-                        if (! auth()->user()?->hasRole('Super Admin')) {
-                            $query->where('name', '!=', 'Super Admin');
-                        }
-                        $query->where('name', '!=', 'Student');
-                    },
-                )
-                ->preload()
-                ->searchable()
-                ->live()
-                ->required(),
+        //    Select::make('roles')       
+        //         ->label('Roles')
+        //         ->relationship(
+        //             name: 'roles',
+        //             titleAttribute: 'name',
+        //             modifyQueryUsing: function ($query) {
+        //                 if (! auth()->user()?->hasRole('Super Admin')) {
+        //                     $query->where('name', '!=', 'Super Admin');
+        //                 }
+        //                 $query->where('name', '!=', 'Student');
+        //             },
+        //         )
+        //         ->preload()
+        //         ->searchable()
+        //         ->live()
+        //         ->required(),
                Toggle::make('is_active')
                     ->default(true),
                 Toggle::make('is_alumni')
