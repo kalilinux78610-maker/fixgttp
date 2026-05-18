@@ -16,6 +16,7 @@ class PermissionSeeder extends Seeder
         $files = File::allFiles($resourcePath);
 
         $actions = ['view', 'create', 'edit', 'delete'];
+        $activePermissions = [];
 
         foreach ($files as $file) {
 
@@ -23,6 +24,11 @@ class PermissionSeeder extends Seeder
 
             // Only Resource files
             if (!Str::endsWith($fileName, 'Resource')) {
+                continue;
+            }
+
+            // Skip empty files (if user emptied it or deleted content)
+            if ($file->getSize() === 0) {
                 continue;
             }
 
@@ -35,12 +41,27 @@ class PermissionSeeder extends Seeder
                 ->toString();
 
             foreach ($actions as $action) {
-
+                $permName = "{$action}_{$module}";
                 Permission::firstOrCreate([
-                    'name' => "{$action}_{$module}",
+                    'name' => $permName,
                     'guard_name' => 'web',
                 ]);
+                $activePermissions[] = $permName;
             }
         }
+
+        // Seed Dashboard permission
+        $dashboardPerm = 'view_dashboard';
+        Permission::firstOrCreate([
+            'name' => $dashboardPerm,
+            'guard_name' => 'web',
+        ]);
+        $activePermissions[] = $dashboardPerm;
+
+        // Delete any permissions from database that are no longer associated with an active resource/page
+        Permission::whereNotIn('name', $activePermissions)->delete();
+
+        // Clear Spatie cached permissions to ensure they register immediately
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

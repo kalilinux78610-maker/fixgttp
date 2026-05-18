@@ -66,7 +66,9 @@ class UserForm
                         titleAttribute: 'name',
                         modifyQueryUsing: fn (\Illuminate\Database\Eloquent\Builder $query, Get $get) => $query->when($get('institute'), fn($q) => $q->where('institute', $get('institute')))
                     )
-                    ->label('Assigned Schools (For National Coordinator)')
+                    ->label(fn (Get $get) => $get('institute') === 'college'
+                        ? 'Assigned Colleges (For National Coordinator)'
+                        : 'Assigned Schools (For National Coordinator)')
                     ->multiple()
                     ->searchable()
                     ->preload()

@@ -13,7 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-
+use Illuminate\Database\Eloquent\Builder;
 class FacultyResource extends Resource
 {
     protected static ?string $model = Faculty::class;
@@ -49,5 +49,35 @@ class FacultyResource extends Resource
             'create' => CreateFaculty::route('/create'),
             'edit' => EditFaculty::route('/{record}/edit'),
         ];
+    }
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+
+        if (auth()->user()->hasRole('Super Admin')) {
+            return $query;
+        }
+
+        return $query->where('school_id', auth()->user()->school_id);
+    }
+
+    public static function canViewAny(): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('view_faculties');
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('create_faculties');
+    }
+
+    public static function canEdit($record): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('edit_faculties');
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('delete_faculties');
     }
 }

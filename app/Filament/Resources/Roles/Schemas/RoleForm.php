@@ -55,16 +55,41 @@ class RoleForm
             ];
         }
 
-        $sections = [];
+        $modulesWithLabels = [];
         foreach ($grouped as $module => $perms) {
+            $modulesWithLabels[] = [
+                'module' => $module,
+                'perms' => $perms,
+                'label' => static::getModuleLabel($module),
+            ];
+        }
+
+        usort($modulesWithLabels, function ($a, $b) {
+            return strcasecmp($a['label'], $b['label']);
+        });
+
+        $sections = [];
+        foreach ($modulesWithLabels as $item) {
+            $module = $item['module'];
+            $perms = $item['perms'];
             $sections[] = Grid::make(1)
                 ->schema([
                     CheckboxList::make('permissions_' . $module)
-                        ->label(\Str::headline($module))
+                        ->label($item['label'])
                         ->options(collect($perms)->pluck('action', 'id')->toArray())
                         ->bulkToggleable()
                         ->columns(4)
                         ->dehydrated(true)
+                        ->live()
+                        ->afterStateUpdated(function (CheckboxList $component, $state) use ($perms) {
+                            $viewPerm = collect($perms)->first(fn($p) => strtolower($p['action']) === 'view');
+                            if ($viewPerm) {
+                                $viewId = $viewPerm['id'];
+                                if (!in_array($viewId, $state)) {
+                                    $component->state([]);
+                                }
+                            }
+                        })
                         ->afterStateHydrated(function (CheckboxList $component, ?Model $record) use ($perms) {
                             if (!$record) return;
                             
@@ -80,5 +105,41 @@ class RoleForm
         }
 
         return $sections;
+    }
+
+    public static function getModuleLabel(string $module): string
+    {
+        if ($module === 'dashboard') {
+            return 'Dashboard';
+        }
+
+        try {
+            $resources = \Filament\Facades\Filament::getResources();
+            
+            foreach ($resources as $resource) {
+                $className = class_basename($resource);
+                
+                // Example: StudentReportResource => student_reports
+                $resourceModule = \Illuminate\Support\Str::of($className)
+                    ->before('Resource')
+                    ->plural()
+                    ->snake()
+                    ->toString();
+
+                if ($resourceModule === $module) {
+                    // Try plural model label first, then navigation label
+                    if (method_exists($resource, 'getPluralModelLabel') && !empty($resource::getPluralModelLabel())) {
+                        return ucfirst($resource::getPluralModelLabel());
+                    }
+                    if (method_exists($resource, 'getNavigationLabel') && !empty($resource::getNavigationLabel())) {
+                        return ucfirst($resource::getNavigationLabel());
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback in case Filament is not initialized or throws exception
+        }
+
+        return \Illuminate\Support\Str::headline($module);
     }
 }

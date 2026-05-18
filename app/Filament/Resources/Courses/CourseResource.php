@@ -377,6 +377,26 @@ class CourseResource extends Resource
         ];
     }
 
+    public static function canViewAny(): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('view_courses');
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('create_courses');
+    }
+
+    public static function canEdit($record): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('edit_courses');
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('delete_courses');
+    }
+
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()

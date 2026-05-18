@@ -26,23 +26,40 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
             return false;
         }
 
-        // Allow Super Admin to always access the panel
-        if ($this->hasRole('Super Admin')) {
+      
+        if ($this->hasRole(['Super Admin', 'National Coordinator', 'Principal','Faculty','Student'])) {
             return true;
         }
 
-        // Check for specific dashboard permission
+       
         return $this->can('view_dashboard');
     }
 
     public function hasEmailAuthentication(): bool
     {
-        return true; // Always enable for all users
+        return true; 
     }
 
     public function toggleEmailAuthentication(bool $condition): void
     {
-        // No-op since it's mandatory
+    }
+
+    protected static function booted()
+    {
+        static::updated(function (User $user) {
+            if ($user->wasChanged('institute') && $user->hasRole('National Coordinator|| Principal')) {
+                // Automatically update all coordinated schools' institute type to match the Coordinator's institute type
+                $user->coordinatedSchools()->update(['institute' => $user->institute]);
+            }
+        });
+
+        static::deleting(function (User $user) {
+            // Automatically delete corresponding Student record if it exists
+            $user->student()->delete();
+
+            // Automatically delete corresponding Faculty record if it exists
+            $user->faculty()->delete();
+        });
     }
 
     protected $fillable = [

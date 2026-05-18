@@ -18,4 +18,8 @@ class EditCourse extends EditRecord
             Actions\ForceDeleteAction::make(),
         ];
     }
+     protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

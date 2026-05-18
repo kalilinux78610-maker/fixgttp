@@ -102,8 +102,23 @@ class AuditLogResource extends Resource
         ];
     }
     
+    public static function canViewAny(): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('view_audit_logs');
+    }
+
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('edit_audit_logs');
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('delete_audit_logs');
     }
 }

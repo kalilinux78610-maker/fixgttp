@@ -12,6 +12,18 @@ class School extends Model
 {
     use HasFactory, SoftDeletes;
 
+    protected static function booted()
+    {
+        static::updated(function (School $school) {
+            if ($school->wasChanged('institute') && $school->national_coordinator_id || $school->wasChanged('institute') && $school->principal_id) {
+                $coordinator = $school->nationalCoordinator;
+                if ($coordinator) {
+                    $coordinator->update(['institute' => $school->institute]);
+                }
+            }
+        });
+    }
+
     protected $fillable = [
         'name',
         'code',

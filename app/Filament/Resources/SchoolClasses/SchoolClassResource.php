@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class SchoolClassResource extends Resource
 {
@@ -42,6 +43,16 @@ class SchoolClassResource extends Resource
         return [
             //
         ];
+    }
+    public static function getEloquentQuery(): Builder
+    {
+    $query = parent::getEloquentQuery();
+
+    if (auth()->user()->hasRole('Super Admin')) {
+        return $query;
+    }
+
+    return $query->where('school_id', auth()->user()->school_id);
     }
 
     public static function getPages(): array

@@ -21,7 +21,25 @@ class SchoolForm
                     'college' => 'College',
                 ])
                 ->required()
-                ->live(),
+                ->live()
+                ->rules([
+                    fn ($record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                        if (!$record) {
+                            return;
+                        }
+
+                        if ($record->institute === $value) {
+                            return;
+                        }
+
+                        $hasStudents = \App\Models\Student::where('school_id', $record->id)->exists();
+                        $hasFaculties = \App\Models\Faculty::where('school_id', $record->id)->exists();
+
+                        if ($hasStudents || $hasFaculties) {
+                            $fail('Sorry, these institutes are linked with students or faculties, so they cannot be changed.');
+                        }
+                    }
+                ]),
                 
             TextInput::make('name')
                 ->label(fn ($get) => $get('institute') === 'college'

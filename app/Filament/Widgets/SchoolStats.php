@@ -13,7 +13,7 @@ class SchoolStats extends BaseWidget
     {
         $user = auth()->user();
 
-        if ($user->hasRole('Super Admin')) {
+        if ($user->hasRole('Super Admin') || $user->hasRole('National Coordinator')) {
 
             $schoolCount = School::count();
             $principalCount = User::role('Principal')->count();
@@ -21,7 +21,7 @@ class SchoolStats extends BaseWidget
             $studentCount = User::role('Student')->count();
 
             return [
-                Stat::make('Total Schools', $schoolCount)
+                Stat::make('Total Institutes', $schoolCount)
                     ->icon('heroicon-o-building-library'),
 
                 Stat::make('Total Principals', $principalCount)
@@ -48,7 +48,7 @@ class SchoolStats extends BaseWidget
                 ->count();
 
             return [
-                Stat::make('Total School', $schoolCount)
+                Stat::make('Total Institute', $schoolCount)
                     ->icon('heroicon-o-building-library'),
 
                 Stat::make('Total Faculty', $facultyCount)
