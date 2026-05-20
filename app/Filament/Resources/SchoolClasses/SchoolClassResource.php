@@ -46,13 +46,19 @@ class SchoolClassResource extends Resource
     }
     public static function getEloquentQuery(): Builder
     {
-    $query = parent::getEloquentQuery();
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
 
-    if (auth()->user()->hasRole('Super Admin')) {
-        return $query;
-    }
+        if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+            return $query;
+        }
 
-    return $query->where('school_id', auth()->user()->school_id);
+        if ($user->hasRole('National Coordinator')) {
+            $schoolIds = \App\Models\School::where('national_coordinator_id', $user->id)->pluck('id')->toArray();
+            return $query->whereIn('school_id', $schoolIds);
+        }
+
+        return $query->where('school_id', $user->school_id);
     }
 
     public static function getPages(): array

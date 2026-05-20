@@ -25,13 +25,27 @@ class CreateUser extends CreateRecord
 
     protected function afterCreate(): void
     {
-        $this->record->load('school');
-        Mail::to($this->record->email)
-            ->send(new NewUserCreatedMail($this->record, $this->temporaryPassword));
+        $user = $this->record;
+
+        if ($user->hasRole('National Coordinator')) {
+            $data = $this->form->getRawState();
+            $selectedSchools = $data['coordinated_schools'] ?? [];
+            $selectedColleges = $data['coordinated_colleges'] ?? [];
+            $allSelectedIds = array_filter(array_merge($selectedSchools, $selectedColleges));
+
+            if (!empty($allSelectedIds)) {
+                \App\Models\School::whereIn('id', $allSelectedIds)
+                    ->update(['national_coordinator_id' => $user->id]);
+            }
+        }
+
+        $user->load('school');
+        Mail::to($user->email)
+            ->send(new NewUserCreatedMail($user, $this->temporaryPassword));
 
         Notification::make()
             ->title('New User Created')
-            ->body("User {$this->record->name} has been added and an email has been sent.")
+            ->body("User {$user->name} has been added and an email has been sent.")
             ->success()
             ->send();
     }

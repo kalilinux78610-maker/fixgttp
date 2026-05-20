@@ -4,6 +4,12 @@
         <!-- <p class="text-white/60 text-lg">Welcome back! Please sign in to access your portal.</p> -->
     </div>
 
+    @if(session()->has('error'))
+        <div style="color: #ef4444; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); padding: 12px; border-radius: 8px; text-align: center; margin-bottom: 16px; font-size: 0.875rem;" role="alert">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <form wire:submit="authenticate" class="space-y-6" novalidate>
         {{ $this->form }}
 

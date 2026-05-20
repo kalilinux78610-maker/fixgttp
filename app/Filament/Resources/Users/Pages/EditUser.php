@@ -51,13 +51,41 @@ class EditUser extends EditRecord
         return $record;
     }
 
+    protected function afterSave(): void
+    {
+        $user = $this->record;
+
+        if ($user->hasRole('National Coordinator')) {
+            $data = $this->form->getRawState();
+            $selectedSchools = $data['coordinated_schools'] ?? [];
+            $selectedColleges = $data['coordinated_colleges'] ?? [];
+            $allSelectedIds = array_filter(array_merge($selectedSchools, $selectedColleges));
+
+            // Disassociate schools that are no longer coordinated by this user
+            \App\Models\School::where('national_coordinator_id', $user->id)
+                ->whereNotIn('id', $allSelectedIds)
+                ->update(['national_coordinator_id' => null]);
+
+            // Associate newly selected schools/colleges
+            if (!empty($allSelectedIds)) {
+                \App\Models\School::whereIn('id', $allSelectedIds)
+                    ->update(['national_coordinator_id' => $user->id]);
+            }
+        } else {
+            // If they are no longer a coordinator, remove all associations
+            \App\Models\School::where('national_coordinator_id', $user->id)
+                ->update(['national_coordinator_id' => null]);
+        }
+    }
+
     protected function getHeaderActions(): array
     {
         return [
             DeleteAction::make(),
         ];
     }
-     protected function getRedirectUrl(): string
+
+    protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }

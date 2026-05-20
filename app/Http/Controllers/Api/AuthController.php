@@ -33,6 +33,12 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if (!$user->is_active) {
+            return response()->json([
+                'error' => 'Your account is inactive. Please contact Super Admin.'
+            ], 403);
+        }
+
         // Generate OTP
         $otp = (string) random_int(100000, 999999);
 

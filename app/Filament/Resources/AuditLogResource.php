@@ -114,11 +114,11 @@ class AuditLogResource extends Resource
 
     public static function canEdit($record): bool
     {
-        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('edit_audit_logs');
+        return false;
     }
 
     public static function canDelete($record): bool
     {
-        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('delete_audit_logs');
+        return false;
     }
 }

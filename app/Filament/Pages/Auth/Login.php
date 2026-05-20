@@ -91,6 +91,12 @@ class Login extends BaseLogin
         }
 
         $user = User::where('email', $credentials['email'])->first();
+
+        if ($user && !$user->is_active) {
+            $this->addError('data.email', 'Your account is inactive. Please contact Super Admin.');
+            return;
+        }
+
         $this->pendingUserId = $user->id;
 
         // Send OTP

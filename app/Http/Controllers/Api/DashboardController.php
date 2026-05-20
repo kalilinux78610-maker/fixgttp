@@ -52,13 +52,13 @@ class DashboardController extends Controller
                 ? Notice::count()
                 : Notice::where('school_id', $user->school_id)->count(),
 
-            'total_schedules' => $isSuperAdmin
-                ? Schedule::count()
-                : Schedule::where('school_id', $user->school_id)->count(),
+            // 'total_schedules' => $isSuperAdmin
+            //     ? Schedule::count()
+            //     : Schedule::where('school_id', $user->school_id)->count(),
 
-            'total_syllabi' => $isSuperAdmin
-                ? Syllabus::count()
-                : Syllabus::where('school_id', $user->school_id)->count(),
+            // 'total_syllabi' => $isSuperAdmin
+            //     ? Syllabus::count()
+            //     : Syllabus::where('school_id', $user->school_id)->count(),
 
             'total_certificates' => $isSuperAdmin
                 ? Certificate::count()

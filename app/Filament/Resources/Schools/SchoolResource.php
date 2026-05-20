@@ -44,12 +44,17 @@ class SchoolResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery();
+        $user = auth()->user();
 
-        if (auth()->user()->hasRole('Super Admin')) {
+        if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
             return $query;
         }
 
-        return $query->where('id', auth()->user()->school_id);
+        if ($user->hasRole('National Coordinator')) {
+            return $query->where('national_coordinator_id', $user->id);
+        }
+
+        return $query->where('id', $user->school_id);
     }
 
     public static function getPages(): array

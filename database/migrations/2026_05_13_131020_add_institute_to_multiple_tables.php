@@ -33,7 +33,7 @@ return new class extends Migration
 
         // users table
         Schema::table('users', function (Blueprint $table) {
-            $table->enum('institute', ['school', 'college'])
+            $table->string('institute')
                 ->default('school')
                 ->after('school_id');
         });

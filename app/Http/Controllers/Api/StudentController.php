@@ -44,7 +44,8 @@ class StudentController extends Controller
 
                     // 👇 School info added
                     'school_id'        => $s->school_id,
-                    'school_name'      => $s->school?->name,
+                  'institute_name' => $s->school?->name,
+                'institute_type' => $s->institute,
 
                     'gender'           => $s->gender,
                     'blood_group'      => $s->blood_group,

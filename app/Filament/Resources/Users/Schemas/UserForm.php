@@ -30,6 +30,7 @@ class UserForm
                             $query->where('name', '!=', 'Super Admin');
                         }
                         $query->where('name', '!=', 'Student');
+                        $query->orderBy('name', 'asc');
                     },
                 )
                 ->preload()
@@ -37,28 +38,46 @@ class UserForm
                 ->live()
                 ->required(),
                 Select::make('institute')
-                    ->options([
-                        'school' => 'School',
-                        'college' => 'College',
-                    ])
+                    ->options(function (Get $get) {
+                        $isCoordinator = Role::whereIn('id', (array) $get('roles'))
+                            ->where('name', 'National Coordinator')
+                            ->exists();
+
+                        if ($isCoordinator) {
+                            return [
+                                'school' => 'School',
+                                'college' => 'College',
+                                'both' => 'School & College',
+                            ];
+                        }
+
+                        return [
+                            'school' => 'School',
+                            'college' => 'College',
+                        ];
+                    })
                     ->required()
-                     ->hidden(fn (Get $get) =>
+                    ->hidden(fn (Get $get) =>
                         Role::whereIn('id', (array) $get('roles'))
-                            ->whereIn('name', ['Super Admin'])
+                            ->whereIn('name', ['Super Admin','Admin'])
                             ->exists()
                     )
                     ->live()
-                    ->afterStateUpdated(fn (Set $set) => $set('school_id', null)),
+                    ->afterStateUpdated(function (Set $set) {
+                        $set('school_id', null);
+                        $set('coordinated_schools', []);
+                        $set('coordinated_colleges', []);
+                    }),
+
                Select::make('school_id')
                     ->label(fn (Get $get) => $get('institute') === 'college'
                         ? 'College'
                         : 'School')
                     ->options(function (Get $get) {
-
                         $query = School::query();
 
-                        // Institute wise filter
-                        if ($get('institute')) {
+                        // Institute wise filter (if not 'both')
+                        if ($get('institute') && $get('institute') !== 'both') {
                             $query->where('institute', $get('institute'));
                         }
 
@@ -72,28 +91,46 @@ class UserForm
                     ->live()
                     ->hidden(fn (Get $get) =>
                         Role::whereIn('id', (array) $get('roles'))
-                            ->whereIn('name', ['Super Admin', 'National Coordinator'])
+                            ->whereIn('name', ['Super Admin', 'National Coordinator','Admin'])
                             ->exists()
                     )
                     ->required(fn (Get $get) =>
                         ! Role::whereIn('id', (array) $get('roles'))
-                            ->whereIn('name', ['Super Admin', 'National Coordinator'])
+                            ->whereIn('name', ['Super Admin', 'National Coordinator','Admin'])
                             ->exists()
                     ),
 
-                Select::make('coordinatedSchools')
-                    ->relationship(
-                        name: 'coordinatedSchools', 
-                        titleAttribute: 'name',
-                        modifyQueryUsing: fn (\Illuminate\Database\Eloquent\Builder $query, Get $get) => $query->when($get('institute'), fn($q) => $q->where('institute', $get('institute')))
-                    )
-                    ->label(fn (Get $get) => $get('institute') === 'college'
-                        ? 'Assigned Colleges (For National Coordinator)'
-                        : 'Assigned Schools (For National Coordinator)')
+                Select::make('coordinated_schools')
+                    ->label('Assigned Schools (For National Coordinator)')
                     ->multiple()
                     ->searchable()
                     ->preload()
-                    ->visible(fn (Get $get) => Role::whereIn('id', (array) $get('roles'))->where('name', 'National Coordinator')->exists()),
+                    ->options(fn () => School::where('institute', 'school')->pluck('name', 'id')->toArray())
+                    ->visible(fn (Get $get) => 
+                        Role::whereIn('id', (array) $get('roles'))->where('name', 'National Coordinator')->exists()
+                        && in_array($get('institute'), ['school', 'both'])
+                    )
+                    ->afterStateHydrated(function (Select $component, ?\Illuminate\Database\Eloquent\Model $record) {
+                        if (!$record) return;
+                        $component->state($record->coordinatedSchools()->where('institute', 'school')->pluck('id')->toArray());
+                    })
+                    ->dehydrated(false),
+
+                Select::make('coordinated_colleges')
+                    ->label('Assigned Colleges (For National Coordinator)')
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->options(fn () => School::where('institute', 'college')->pluck('name', 'id')->toArray())
+                    ->visible(fn (Get $get) => 
+                        Role::whereIn('id', (array) $get('roles'))->where('name', 'National Coordinator')->exists()
+                        && in_array($get('institute'), ['college', 'both'])
+                    )
+                    ->afterStateHydrated(function (Select $component, ?\Illuminate\Database\Eloquent\Model $record) {
+                        if (!$record) return;
+                        $component->state($record->coordinatedSchools()->where('institute', 'college')->pluck('id')->toArray());
+                    })
+                    ->dehydrated(false),
 
                 TextInput::make('name')
                     ->required()
@@ -152,9 +189,9 @@ class UserForm
         //         ->required(),
                Toggle::make('is_active')
                     ->default(true),
-                Toggle::make('is_alumni')
-                    ->label('Alumni Status')
-                    ->default(false),
+                // Toggle::make('is_alumni')
+                //     ->label('Alumni Status')
+                //     ->default(false),
             ]);  
              
     }

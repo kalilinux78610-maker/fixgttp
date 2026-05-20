@@ -15,5 +15,17 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->respond(function ($response, $e, $request) {
+            $user = \Illuminate\Support\Facades\Auth::user();
+            if ($user && !$user->is_active) {
+                \Illuminate\Support\Facades\Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()->to('/admin/login')
+                    ->with('error', 'Your account is inactive. Please contact Super Admin.');
+            }
+
+            return $response;
+        });
     })->create();

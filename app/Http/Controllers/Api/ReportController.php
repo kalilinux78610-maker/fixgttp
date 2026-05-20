@@ -29,7 +29,7 @@ class ReportController extends Controller
         } else {
             // Check if user has permission to view other students
             // For now, allow Super Admin or based on role
-            $student = Student::with('user')->find($studentId);
+            $student = Student::with('user')->find($studentId);     
         }
 
         if (!$student) {

@@ -13,7 +13,7 @@
             {{ $slot }}
 
             <div class="footer-text">
-                <p>© {{ date('Y') }} GTTP India <a style="color: var(--primary-gold-light);" href="https://gttpindia.org/">gttpindia.org</a> Surat Gujarat</p>
+                <p>© {{ date('Y') }} GTTP India  </p>
             </div>
         </div>
     </div>

@@ -44,6 +44,11 @@ class RoleForm
             $action = array_shift($parts);
             $module = implode('_', $parts);
 
+            // Hide Create, Edit, Delete for Audit Logs module as it is read-only
+            if ($module === 'audit_logs' && in_array($action, ['create', 'edit', 'delete'])) {
+                continue;
+            }
+
             if (!isset($grouped[$module])) {
                 $grouped[$module] = [];
             }

@@ -26,12 +26,10 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
             return false;
         }
 
-      
-        if ($this->hasRole(['Super Admin', 'National Coordinator', 'Principal','Faculty','Student'])) {
+        if ($this->roles()->exists()) {
             return true;
         }
 
-       
         return $this->can('view_dashboard');
     }
 
@@ -47,9 +45,11 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
     protected static function booted()
     {
         static::updated(function (User $user) {
-            if ($user->wasChanged('institute') && $user->hasRole('National Coordinator|| Principal')) {
-                // Automatically update all coordinated schools' institute type to match the Coordinator's institute type
-                $user->coordinatedSchools()->update(['institute' => $user->institute]);
+            if ($user->wasChanged('institute') && $user->hasRole(['National Coordinator', 'Principal'])) {
+                if ($user->institute !== 'both') {
+                    // Automatically update all coordinated schools' institute type to match the Coordinator's institute type
+                    $user->coordinatedSchools()->update(['institute' => $user->institute]);
+                }
             }
         });
 

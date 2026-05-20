@@ -392,7 +392,7 @@
   </div>
 
   <div class="footer-note">
-    © 2026 GTTP India · <a href="https://gttpindia.org" target="_blank">gttpindia.org</a> · Surat, Gujarat
+    © 2026 GTTP India ·
   </div>
 </div>
 

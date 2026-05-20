@@ -15,6 +15,7 @@ class RoleSeeder extends Seeder
             'National Coordinator',
             'Faculty',
             'Student',
+            'Admin'
         ];
 
         foreach ($roles as $role) {
