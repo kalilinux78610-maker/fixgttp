@@ -48,5 +48,17 @@ class DatabaseSeeder extends Seeder
         );
 
         $superAdmin2->assignRole('Super Admin');
+
+        // Third Super Admin
+        $superAdmin3 = User::firstOrCreate(
+            ['email' => 'ayushprajapati@efsouls.com'],
+            [
+                'name' => 'SuperAdmin 3',
+                'password' => Hash::make('password'),
+                'is_active' => true,
+            ]
+        );
+
+        $superAdmin3->assignRole('Super Admin');
     }
 }

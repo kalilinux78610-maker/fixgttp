@@ -33,9 +33,9 @@ Route::middleware('auth:api')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('me',      [AuthController::class, 'me']);
     });
-   
-});
-    Route::get('dashboard', [DashboardController::class, 'index']);
+
+    // Dashboard & Resources
+    Route::get('dashboard',    [DashboardController::class, 'index']);
     Route::get('certificates', [CertificateController::class, 'index']);
     Route::get('schedules',    [ScheduleController::class,    'index']);
     Route::get('subjects',     [SubjectController::class,     'index']);
@@ -51,10 +51,8 @@ Route::middleware('auth:api')->group(function () {
     Route::get('events/{id}',  [EventController::class,       'show']);
 
     // Reports
-    Route::get('reports/progress', [ReportController::class, 'getStudentProgress']);
-    Route::get('reports/progress/{studentId}', [ReportController::class, 'getStudentProgress']);
-    Route::post('reports/approve/{submissionId}', [ReportController::class, 'approveSubmission']);
-    Route::post('reports/reject/{submissionId}', [ReportController::class, 'rejectSubmission']);
-
-
-
+    Route::get('reports/progress',                 [ReportController::class, 'getStudentProgress']);
+    Route::get('reports/progress/{studentId}',     [ReportController::class, 'getStudentProgress']);
+    Route::post('reports/approve/{submissionId}',  [ReportController::class, 'approveSubmission']);
+    Route::post('reports/reject/{submissionId}',   [ReportController::class, 'rejectSubmission']);
+});

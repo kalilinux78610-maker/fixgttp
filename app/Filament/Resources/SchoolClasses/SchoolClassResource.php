@@ -53,8 +53,8 @@ class SchoolClassResource extends Resource
             return $query;
         }
 
-        if ($user->hasRole('National Coordinator')) {
-            $schoolIds = \App\Models\School::where('national_coordinator_id', $user->id)->pluck('id')->toArray();
+        if ($user->coordinatedSchools()->exists()) {
+            $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
             return $query->whereIn('school_id', $schoolIds);
         }
 

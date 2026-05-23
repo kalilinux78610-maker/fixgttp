@@ -15,7 +15,10 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
 use Filament\Auth\MultiFactor\Email\Contracts\HasEmailAuthentication;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use App\Observers\UserObserver;
 
+#[ObservedBy(UserObserver::class)]
 class User extends Authenticatable implements HasEmailAuthentication, JWTSubject, FilamentUser
 {
     use HasFactory, Notifiable, SoftDeletes,HasRoles;
@@ -42,25 +45,8 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
     {
     }
 
-    protected static function booted()
-    {
-        static::updated(function (User $user) {
-            if ($user->wasChanged('institute') && $user->hasRole(['National Coordinator', 'Principal'])) {
-                if ($user->institute !== 'both') {
-                    // Automatically update all coordinated schools' institute type to match the Coordinator's institute type
-                    $user->coordinatedSchools()->update(['institute' => $user->institute]);
-                }
-            }
-        });
-
-        static::deleting(function (User $user) {
-            // Automatically delete corresponding Student record if it exists
-            $user->student()->delete();
-
-            // Automatically delete corresponding Faculty record if it exists
-            $user->faculty()->delete();
-        });
-    }
+    // Lifecycle hooks extracted to App\Observers\UserObserver
+    // Registered via #[ObservedBy] attribute on this class
 
     protected $fillable = [
         'school_id',
@@ -113,6 +99,13 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
         return $this->hasOne(\App\Models\Faculty::class, 'user_id');
     }
 
+    /**
+     * Projects assigned to this user as a student.
+     *
+     * NOTE: The pivot column is named 'student_id' but it references 'users.id'
+     * (confirmed in migration: foreignId('student_id')->constrained('users')).
+     * This is a naming inconsistency in the DB schema — the column stores user IDs.
+     */
     public function assignedProjects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'project_student', 'student_id', 'project_id')

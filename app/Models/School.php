@@ -8,21 +8,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use App\Observers\SchoolObserver;
+
+#[ObservedBy(SchoolObserver::class)]
 class School extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected static function booted()
-    {
-        static::updated(function (School $school) {
-            if ($school->wasChanged('institute') && $school->national_coordinator_id || $school->wasChanged('institute') && $school->principal_id) {
-                $coordinator = $school->nationalCoordinator;
-                if ($coordinator) {
-                    $coordinator->update(['institute' => $school->institute]);
-                }
-            }
-        });
-    }
+    // Lifecycle hooks extracted to App\Observers\SchoolObserver
+    // Registered via #[ObservedBy] attribute on this class
 
     protected $fillable = [
         'name',
@@ -69,6 +64,12 @@ class School extends Model
     {
         return $this->hasMany(Certificate::class);
     }
+
+    public function students(): HasMany
+    {
+        return $this->hasMany(Student::class);
+    }
+
    public function principal(): HasOne
     {
         return $this->hasOne(User::class)

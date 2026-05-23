@@ -43,13 +43,17 @@ class CreateStudent extends CreateRecord
 
         return $data;
     }
-        protected function afterCreate(): void
+    protected function afterCreate(): void
     {
         Mail::to($this->createdUser->email)
             ->send(new NewUserCreatedMail(
                 $this->createdUser,
                 $this->temporaryPassword
             ));
+
+        if ($this->record->image && str_starts_with($this->record->image, 'temp-uploads/')) {
+            dispatch(new \App\Jobs\ProcessImageUpload($this->record, 'image', $this->record->image, 'public', 'student-images', 'public'))->afterResponse();
+        }
     }    
     
     protected function getRedirectUrl(): string

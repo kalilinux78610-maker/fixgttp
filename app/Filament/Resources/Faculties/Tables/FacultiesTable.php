@@ -51,12 +51,34 @@ class FacultiesTable
                             ->live(),
                         Select::make('school_id')
                             ->label('Select School')
-                            ->options(School::where('institute', 'school')->pluck('name', 'id'))
+                            ->options(function () {
+                                $user = auth()->user();
+                                $query = School::where('institute', 'school');
+                                if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+                                    // No restriction
+                                } elseif ($user->coordinatedSchools()->exists()) {
+                                    $query->where('national_coordinator_id', $user->id);
+                                } elseif ($user->school_id) {
+                                    $query->where('id', $user->school_id);
+                                }
+                                return $query->pluck('name', 'id')->toArray();
+                            })
                             ->visible(fn ($get) => $get('type') === 'school')
                             ->searchable(),
                         Select::make('college_id')
                             ->label('Select College Name')
-                            ->options(School::where('institute', 'college')->pluck('name', 'id'))
+                            ->options(function () {
+                                $user = auth()->user();
+                                $query = School::where('institute', 'college');
+                                if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+                                    // No restriction
+                                } elseif ($user->coordinatedSchools()->exists()) {
+                                    $query->where('national_coordinator_id', $user->id);
+                                } elseif ($user->school_id) {
+                                    $query->where('id', $user->school_id);
+                                }
+                                return $query->pluck('name', 'id')->toArray();
+                            })
                             ->visible(fn ($get) => $get('type') === 'college')
                             ->searchable(),
                     ])

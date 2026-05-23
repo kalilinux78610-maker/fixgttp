@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
-use Spatie\Permission\Models\Permission;
 
 class BasePolicy
 {
@@ -21,11 +20,14 @@ class BasePolicy
     {
         $permission = "{$action}_{$this->module}";
 
-        if (! Permission::where('name', $permission)->where('guard_name', 'web')->exists()) {
+        // Spatie's hasPermissionTo() returns false if the permission
+        // doesn't exist (catches PermissionDoesNotExist internally).
+        // No need for a separate DB query to verify existence.
+        try {
+            return $user->hasPermissionTo($permission);
+        } catch (\Spatie\Permission\Exceptions\PermissionDoesNotExist $e) {
             return false;
         }
-
-        return $user->hasPermissionTo($permission);
     }
 
     public function viewAny(User $user): bool

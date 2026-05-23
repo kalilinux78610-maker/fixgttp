@@ -10,6 +10,8 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use App\Models\School;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 
 class StudentForm
 {
@@ -27,15 +29,37 @@ class StudentForm
                         'school' => 'School',
                         'college' => 'College',
                     ])
-                    ->default('school')
+                    ->default(function () {
+                        $user = auth()->user();
+                        if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+                            return 'school';
+                        }
+                        if ($user->coordinatedSchools()->exists()) {
+                            $hasSchools = $user->coordinatedSchools()->where('institute', 'school')->exists();
+                            $hasColleges = $user->coordinatedSchools()->where('institute', 'college')->exists();
+                            if ($hasColleges && !$hasSchools) {
+                                return 'college';
+                            }
+                            return 'school';
+                        }
+                        return $user->school?->institute ?? 'school';
+                    })
                     ->required()
-                    ->live(),
+                    ->live()
+                    ->afterStateUpdated(function (Set $set) {
+                        $set('school_id', null);
+                        $set('class_id', null);
+                        $set('section', null);
+                        $set('department', null);
+                        $set('program', null);
+                        $set('semester', null);
+                    }),
 
                 Select::make('school_id')
-                    ->label(fn($get) => $get('institute') === 'college'
+                    ->label(fn(Get $get) => $get('institute') === 'college'
                         ? 'College'
                         : 'School')
-                    ->options(function ($get) use ($isSuperAdmin, $user) {
+                    ->options(function (Get $get) use ($user) {
 
                         $query = School::query()
                             ->whereNotNull('name');
@@ -44,36 +68,58 @@ class StudentForm
                             $query->where('institute', $get('institute'));
                         }
 
-                       
-                        if (!$isSuperAdmin) {
+                        if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+                            // No restriction
+                        } elseif ($user->coordinatedSchools()->exists()) {
+                            $query->where('national_coordinator_id', $user->id);
+                        } else {
                             $query->where('id', $user->school_id);
                         }
 
                         return $query->pluck('name', 'id')->toArray();
                     })
+                    ->default(function () {
+                        $user = auth()->user();
+                        if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+                            return null;
+                        }
+                        if ($user->coordinatedSchools()->count() === 1) {
+                            return $user->coordinatedSchools()->first()->id;
+                        }
+                        return $user->school_id;
+                    })
                     ->required()
                     ->searchable()
                     ->preload()
-                    ->live(),
+                    ->live()
+                    ->afterStateUpdated(function (Set $set) {
+                        $set('class_id', null);
+                        $set('section', null);
+                        $set('department', null);
+                        $set('program', null);
+                        $set('semester', null);
+                    }),
 
                 // Only for School
                 Select::make('class_id')
                     ->label('Class')
-                    ->options(function () {
+                    ->options(function (Get $get) {
                         return \App\Models\SchoolClass::where('institute', 'school')
+                            ->where('school_id', $get('school_id'))
                             ->pluck('name', 'id')
                             ->filter()
                             ->toArray();
                     })
                     ->live()
-                    ->required(fn($get) => $get('institute') === 'school')
-                    ->hidden(fn($get) => $get('institute') === 'college')
+                    ->afterStateUpdated(fn (Set $set) => $set('section', null))
+                    ->required(fn(Get $get) => $get('institute') === 'school')
+                    ->hidden(fn(Get $get) => $get('institute') === 'college')
                     ->searchable()
                     ->preload(),
 
                Select::make('section')
                     ->label('Section')
-                    ->options(function ($get) {
+                    ->options(function (Get $get) {
 
                         if (blank($get('class_id'))) {
                             return [];
@@ -84,15 +130,71 @@ class StudentForm
                             ->pluck('section', 'section')
                             ->toArray();
                     })
-                    ->required(fn ($get) =>
+                    ->required(fn (Get $get) =>
                         $get('institute') === 'school'
                     )
-                    ->hidden(fn ($get) =>
+                    ->hidden(fn (Get $get) =>
                         $get('institute') === 'college' || blank($get('class_id'))
                     )
                     ->searchable()
                     ->preload()
                     ->live(),
+
+                // Only for College
+                Select::make('program')
+                    ->label('Program')
+                    ->options(function (Get $get) {
+                        return \App\Models\SchoolClass::where('institute', 'college')
+                            ->where('school_id', $get('school_id'))
+                            ->whereNotNull('program')
+                            ->pluck('program', 'program')
+                            ->unique()
+                            ->toArray();
+                    })
+                    ->live()
+                    ->afterStateUpdated(function (Set $set) {
+                        $set('department', null);
+                        $set('semester', null);
+                    })
+                    ->required(fn (Get $get) => $get('institute') === 'college')
+                    ->hidden(fn (Get $get) => $get('institute') === 'school'),
+
+                Select::make('department')
+                    ->label('Department')
+                    ->options(function (Get $get) {
+                        if (! $get('program')) {
+                            return [];
+                        }
+                        return \App\Models\SchoolClass::where('institute', 'college')
+                            ->where('school_id', $get('school_id'))
+                            ->where('program', $get('program'))
+                            ->whereNotNull('department')
+                            ->pluck('department', 'department')
+                            ->unique()
+                            ->toArray();
+                    })
+                    ->live()
+                    ->afterStateUpdated(fn (Set $set) => $set('semester', null))
+                    ->required(fn (Get $get) => $get('institute') === 'college')
+                    ->hidden(fn (Get $get) => $get('institute') === 'school'),
+
+                Select::make('semester')
+                    ->label('Semester')
+                    ->options(function (Get $get) {
+                        if (! $get('program') || ! $get('department')) {
+                            return [];
+                        }
+                        return \App\Models\SchoolClass::where('institute', 'college')
+                            ->where('school_id', $get('school_id'))
+                            ->where('program', $get('program'))
+                            ->where('department', $get('department'))
+                            ->whereNotNull('semester')
+                            ->pluck('semester', 'semester')
+                            ->unique()
+                            ->toArray();
+                    })
+                    ->required(fn (Get $get) => $get('institute') === 'college')
+                    ->hidden(fn (Get $get) => $get('institute') === 'school'),
                 TextInput::make('name')
                     ->required(),
 
@@ -160,56 +262,8 @@ class StudentForm
                     ->label('Image')
                     ->image()
                     ->disk('public')
-                    ->directory('student-images')
-                    ->visibility('public'),
-
-                // Only for College
-                Select::make('department')
-                    ->label('Department')
-                    ->options(function () {
-                        return \App\Models\SchoolClass::where('institute', 'college')
-                            ->whereNotNull('department')
-                            ->pluck('department', 'department')
-                            ->unique()
-                            ->toArray();
-                    })
-                    ->live()
-                    ->required(fn ($get) => $get('institute') === 'college')
-                    ->hidden(fn ($get) => $get('institute') === 'school'),
-
-                Select::make('program')
-                    ->label('Program')
-                    ->options(function ($get) {
-                        if (! $get('department')) {
-                            return [];
-                        }
-                        return \App\Models\SchoolClass::where('institute', 'college')
-                            ->where('department', $get('department'))
-                            ->whereNotNull('program')
-                            ->pluck('program', 'program')
-                            ->unique()
-                            ->toArray();
-                    })
-                    ->live()
-                    ->required(fn ($get) => $get('institute') === 'college')
-                    ->hidden(fn ($get) => $get('institute') === 'school'),
-
-                Select::make('semester')
-                    ->label('Semester')
-                    ->options(function ($get) {
-                        if (! $get('program')) {
-                            return [];
-                        }
-                        return \App\Models\SchoolClass::where('institute', 'college')
-                            ->where('department', $get('department'))
-                            ->where('program', $get('program'))
-                            ->whereNotNull('semester')
-                            ->pluck('semester', 'semester')
-                            ->unique()
-                            ->toArray();
-                    })
-                    ->required(fn ($get) => $get('institute') === 'college')
-                    ->hidden(fn ($get) => $get('institute') === 'school'),
+                    ->directory('temp-uploads')
+                    ->visibility('private'),
 
                 Toggle::make('is_active')
                     ->default(true),
