@@ -32,6 +32,23 @@ class SchoolClassesTable
                     ->sortable()
                     ->searchable(),
 
+                TextColumn::make('department')
+                        ->label('Department')
+                        ->sortable()
+                        ->searchable(),
+
+                TextColumn::make('semester')
+                        ->label('Semester')
+                        ->sortable()
+                        ->searchable(),
+
+                 TextColumn::make('program')
+                        ->label('Program')
+                        ->sortable()
+                        ->searchable(),
+                
+
+
                 TextColumn::make('section')
                     ->label('Section')
                     ->sortable()

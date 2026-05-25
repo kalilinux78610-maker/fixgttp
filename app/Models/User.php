@@ -41,6 +41,13 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
         return true; 
     }
 
+    protected $appends = ['role'];
+
+    public function getRoleAttribute(): string
+    {
+        return $this->getRoleNames()->first() ?? 'N/A';
+    }
+
     public function toggleEmailAuthentication(bool $condition): void
     {
     }
