@@ -64,8 +64,8 @@ class DashboardController extends Controller
                         ? User::count()
                         : User::where('school_id', $schoolId)->count(),
 
-                    'total_principals'   => User::role('Principal')->count(),
-                    'total_faculties'    => User::role('Faculty')->count(),
+                    'total_principals' => User::role('Principal', 'web')->count(),
+                     'total_faculties'  => User::role('Faculty', 'web')->count(),
                     'total_courses'      => Course::count(),
                 ];
             });
