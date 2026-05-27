@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Traits\Auditable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,7 +21,7 @@ use App\Observers\UserObserver;
 #[ObservedBy(UserObserver::class)]
 class User extends Authenticatable implements HasEmailAuthentication, JWTSubject, FilamentUser
 {
-    use HasFactory, Notifiable, SoftDeletes,HasRoles;
+    use HasFactory, Notifiable, HasRoles, Auditable;
 
     public function canAccessPanel(Panel $panel): bool
     {
