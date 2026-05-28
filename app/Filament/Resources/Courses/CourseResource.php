@@ -52,6 +52,7 @@ class CourseResource extends Resource
                     ->schema([
                         TextInput::make('title')
                             ->required()
+                            ->extraInputAttributes(['required' => false])
                             ->label('Course Title')
                             ->maxLength(255),
                         RichEditor::make('description')
@@ -74,29 +75,34 @@ class CourseResource extends Resource
                     ->schema([
                         DatePicker::make('start_date')
                             ->required()
+                            ->extraInputAttributes(['required' => false])
                             ->live(),
                         DatePicker::make('end_date')
                             ->required()
+                            ->extraInputAttributes(['required' => false])
                             ->afterOrEqual('start_date'),
                         Select::make('enrollment_type')
                             ->options([
                                 'open' => 'Open',
                                 'invite' => 'Invite Only',
                             ])
-                            ->required()
+                            ->required()    
+                            ->extraInputAttributes(['required' => false])
                             ->live()
                             ->default('open'),
                         Select::make('school_id')
                             ->label('Select Institute')
                             ->options(School::all()->pluck('name', 'id'))
                             ->visible(fn ($get) => $get('enrollment_type') === 'invite')
-                            ->required(fn ($get) => $get('enrollment_type') === 'invite'),
+                            ->required(fn ($get) => $get('enrollment_type') === 'invite')
+                            ->extraInputAttributes(['required' => false]),
                         Select::make('status')
                             ->options([
                                 'draft' => 'Draft',
                                 'published' => 'Published',
                             ])
                             ->required()
+                            ->extraInputAttributes(['required' => false])
                             ->default('draft'),
                     ])->columns(3),
                 Section::make('Course Unit (Modules)')
@@ -109,6 +115,7 @@ class CourseResource extends Resource
                             ->schema([
                                 TextInput::make('title')
                                     ->required()
+                                    ->extraInputAttributes(['required' => false])
                                     ->maxLength(255)
                                     ->columnSpan(2),
                                 Select::make('type')
@@ -123,6 +130,7 @@ class CourseResource extends Resource
                                         'mcq_test' => 'MCQ Test',
                                     ])
                                     ->required()
+                                    ->extraInputAttributes(['required'=> false])
                                     ->live()
                                     ->columnSpan(1),
                                 
@@ -155,6 +163,7 @@ class CourseResource extends Resource
                                     })
                                     ->url()
                                     ->required(fn ($get) => $get('type') !== 'live_session')
+                                    ->extraInputAttributes(['required' => false])
                                     ->visible(fn ($get) => in_array($get('type'), ['external_course', 'video', 'live_session']))
                                     ->columnSpanFull(),
 
@@ -178,6 +187,7 @@ class CourseResource extends Resource
                                     ->acceptedFileTypes(['application/pdf'])
                                     ->disk('public')
                                     ->required()
+                                    ->extraInputAttributes(['required' => false])
                                     ->visible(fn ($get) => in_array($get('type'), ['report_upload', 'test_case', 'assignment']))
                                     ->columnSpanFull(),
 
@@ -186,6 +196,7 @@ class CourseResource extends Resource
                                     ->image()
                                     ->disk('public')
                                     ->required()
+                                    ->extraInputAttributes(['required' => false])
                                     ->visible(fn ($get) => $get('type') === 'industry_visit')
                                     ->columnSpanFull(),
                                 
@@ -223,6 +234,7 @@ class CourseResource extends Resource
                                             ->schema([
                                                 Textarea::make('question_text')
                                                     ->required()
+                                                    ->extraInputAttributes(['required' => false])
                                                     ->columnSpanFull(),
                                                 FileUpload::make('question_image')
                                                     ->image()
@@ -244,6 +256,7 @@ class CourseResource extends Resource
                                                     ->schema([
                                                         TextInput::make('option_text')
                                                             ->required()
+                                                            ->extraInputAttributes(['required' => false])
                                                             ->columnSpan(3),
                                                         Toggle::make('is_correct')
                                                             ->label('Correct?')
@@ -295,12 +308,14 @@ class CourseResource extends Resource
                                                 'specific_date' => 'On specific date',
                                             ])
                                             ->visible(fn ($get) => $get('provide_participation_certificate') || $get('provide_completion_certificate'))
-                                            ->required(fn ($get) => $get('provide_participation_certificate') || $get('provide_completion_certificate')),
+                                            ->required(fn ($get) => $get('provide_participation_certificate') || $get('provide_completion_certificate'))
+                                              ->extraInputAttributes(['required' => false]),
                                         
                                         DatePicker::make('certificate_issue_date')
                                             ->label('Specific Issue Date')
                                             ->visible(fn ($get) => $get('certificate_issue_condition') === 'specific_date')
-                                            ->required(fn ($get) => $get('certificate_issue_condition') === 'specific_date'),
+                                            ->required(fn ($get) => $get('certificate_issue_condition') === 'specific_date')
+                                              ->extraInputAttributes(['required' => false]),
                                     ])
                                     ->columns(2)
                                     ->columnSpanFull(),

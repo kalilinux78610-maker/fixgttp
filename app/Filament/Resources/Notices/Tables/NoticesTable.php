@@ -24,12 +24,14 @@ class NoticesTable
             ->columns([
                 TextColumn::make('title')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('institute')
                     ->badge()
                     ->label('Institute Type')
                     ->color(fn(string $state): string => $state === 'school' ? 'info' : 'warning')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('school_ids')
                     ->label('Institutes')
                     ->badge()
@@ -46,7 +48,8 @@ class NoticesTable
                             ->map(fn($id) => $schoolNames[$id] ?? null)
                             ->filter()
                             ->toArray();
-                    }),
+                    })
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('type')
                     ->badge()
                     ->color(fn(string $state): string => match ($state) {
@@ -55,16 +58,19 @@ class NoticesTable
                         'announcement' => 'success',
                         'alert' => 'danger',
                         default => 'gray',
-                    }),
+                    })
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('target_audience')
                     ->badge()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
                 // IconColumn::make('send_push')
                 //     ->boolean()
                 //     ->label('Push'),
                 TextColumn::make('publish_at')
                     ->dateTime()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('expires_at')
                     ->dateTime()
                     ->sortable()
@@ -72,7 +78,7 @@ class NoticesTable
                 TextColumn::make('createdBy.name')
                     ->label('Author')
                     ->sortable()
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: false),
             ])
             ->filters([
                 SelectFilter::make('type')
@@ -151,17 +157,86 @@ class NoticesTable
                     Action::make('export_csv')
                         ->label('CSV')
                         ->icon('heroicon-o-document-text')
-                        ->url(fn() => route('export.notices', ['format' => 'csv']))
+                        ->url(fn($livewire) => route('export.notices', array_filter([
+                            'format'  => 'csv',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['title', 'institute', 'school_ids', 'type', 'target_audience', 'publish_at', 'createdBy.name'];
+                                $allCols = ['title', 'institute', 'school_ids', 'type', 'target_audience', 'publish_at', 'expires_at', 'createdBy.name'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page' => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
                         ->openUrlInNewTab(),
                     Action::make('export_excel')
                         ->label('Excel')
                         ->icon('heroicon-o-table-cells')
-                        ->url(fn() => route('export.notices', ['format' => 'xlsx']))
+                        ->url(fn($livewire) => route('export.notices', array_filter([
+                            'format'  => 'xlsx',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['title', 'institute', 'school_ids', 'type', 'target_audience', 'publish_at', 'createdBy.name'];
+                                $allCols = ['title', 'institute', 'school_ids', 'type', 'target_audience', 'publish_at', 'expires_at', 'createdBy.name'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page' => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
                         ->openUrlInNewTab(),
                     Action::make('export_pdf')
                         ->label('PDF')
                         ->icon('heroicon-o-document-arrow-down')
-                        ->url(fn() => route('export.notices', ['format' => 'pdf']))
+                        ->url(fn($livewire) => route('export.notices', array_filter([
+                            'format'  => 'pdf',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['title', 'institute', 'school_ids', 'type', 'target_audience', 'publish_at', 'createdBy.name'];
+                                $allCols = ['title', 'institute', 'school_ids', 'type', 'target_audience', 'publish_at', 'expires_at', 'createdBy.name'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page' => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
                         ->openUrlInNewTab(),
                 ])
                 ->label('Download')

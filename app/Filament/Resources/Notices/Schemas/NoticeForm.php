@@ -44,6 +44,7 @@ class NoticeForm
                         return $user->school?->institute ?? 'school';
                     })
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->live()
                     ->afterStateUpdated(function (Set $set) {
                         $set('school_ids', []);
@@ -88,6 +89,7 @@ class NoticeForm
                     ->searchable()
                     ->preload()
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->live()
                     ->afterStateUpdated(function (Set $set) {
                         $set('target_class', null);
@@ -99,10 +101,12 @@ class NoticeForm
 
                 TextInput::make('title')
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->maxLength(255),
 
                 Textarea::make('body')
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->columnSpanFull(),
 
                 Select::make('type')
@@ -113,7 +117,8 @@ class NoticeForm
                         'alert' => 'Alert',
                     ])
                     ->default('announcement')
-                    ->required(),
+                    ->required()
+                    ->extraInputAttributes(['required' => false]),
 
                 Select::make('target_audience')
                     ->options([
@@ -123,7 +128,8 @@ class NoticeForm
                         'coordinators' => 'Coordinators',
                     ])
                     ->default('all')
-                    ->required(),
+                    ->required()
+                    ->extraInputAttributes(['required' => false]),
 
                 // School Specific Fields
                 Select::make('target_class')
@@ -229,6 +235,7 @@ class NoticeForm
                     ->default($user->id)
                     ->disabled()
                     ->dehydrated()
+                    ->extraInputAttributes(['required' => false])
                     ->required(),
             ]);
     }

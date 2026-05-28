@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
+use App\Models\SchoolClass;
+use App\Observers\SchoolClassObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,5 +27,7 @@ class AppServiceProvider extends ServiceProvider
        });
 
        Gate::policy(\Spatie\Permission\Models\Role::class, \App\Policies\RolePolicy::class);
+           SchoolClass::observe(SchoolClassObserver::class);
+
     }
 }

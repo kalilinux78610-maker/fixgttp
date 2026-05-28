@@ -28,27 +28,40 @@ class SchoolsTable
                             default => 'gray',
                         })
                         ->searchable()
-                        ->sortable(), 
+                        ->sortable()
+                        ->toggleable(isToggledHiddenByDefault: false), 
 
                 TextColumn::make('name')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
 
                 TextColumn::make('address')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->limit(40)
+                    ->tooltip(fn ($record) => $record->address)
+                    ->wrap()
+                    ->toggleable(isToggledHiddenByDefault: false),
 
-               TextColumn::make('phone'),
-               TextColumn::make('email'),
+
+               TextColumn::make('phone')
+                    ->toggleable(isToggledHiddenByDefault: false),
+               TextColumn::make('email')
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('principal.name')
                     ->label('Principal Name')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+
 
                 TextColumn::make('nationalCoordinator.name')
                     ->label('National Coordinator')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+
 
 
                 TextColumn::make('created_at')
@@ -77,17 +90,86 @@ class SchoolsTable
                     Action::make('export_csv')
                         ->label('CSV')
                         ->icon('heroicon-o-document-text')
-                        ->url(fn() => route('export.schools', ['format' => 'csv']))
+                        ->url(fn($livewire) => route('export.schools', array_filter([
+                            'format'  => 'csv',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name'];
+                                $allCols = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name','created_at','updated_at'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page' => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
                         ->openUrlInNewTab(),
                     Action::make('export_excel')
                         ->label('Excel')
                         ->icon('heroicon-o-table-cells')
-                        ->url(fn() => route('export.schools', ['format' => 'xlsx']))
+                        ->url(fn($livewire) => route('export.schools', array_filter([
+                            'format'  => 'xlsx',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name'];
+                                $allCols = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name','created_at','updated_at'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page' => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
                         ->openUrlInNewTab(),
                     Action::make('export_pdf')
                         ->label('PDF')
                         ->icon('heroicon-o-document-arrow-down')
-                        ->url(fn() => route('export.schools', ['format' => 'pdf']))
+                        ->url(fn($livewire) => route('export.schools', array_filter([
+                            'format'  => 'pdf',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name'];
+                                $allCols = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name','created_at','updated_at'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                           'page' => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
                         ->openUrlInNewTab(),
                 ])
                 ->label('Download')

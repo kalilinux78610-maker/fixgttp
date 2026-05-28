@@ -44,6 +44,7 @@ class FacultyForm
                         return $user->school?->institute ?? 'school';
                     })
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->live()
                     ->afterStateUpdated(function (Set $set) {
                         $set('school_id', null);
@@ -86,6 +87,7 @@ class FacultyForm
                         return $user->school_id;
                     })
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->searchable()
                     ->preload()
                     ->live()
@@ -110,6 +112,7 @@ class FacultyForm
                     ->live()
                     ->afterStateUpdated(fn (Set $set) => $set('section', []))
                     ->hidden(fn (Get $get) => $get('institute') === 'college')
+                    ->required()
                     ->searchable()
                     ->preload(),
 
@@ -152,6 +155,7 @@ class FacultyForm
                         $set('semester', []);
                     })
                     ->required(fn (Get $get) => $get('institute') === 'college')
+                    ->extraInputAttributes(['required' => false])
                     ->hidden(fn (Get $get) => $get('institute') === 'school'),
 
                 Select::make('department')
@@ -172,6 +176,7 @@ class FacultyForm
                     ->live()
                     ->afterStateUpdated(fn (Set $set) => $set('semester', []))
                     ->required(fn (Get $get) => $get('institute') === 'college')
+                    ->extraInputAttributes(['required' => false])
                     ->hidden(fn (Get $get) => $get('institute') === 'school'),
 
                 Select::make('semester')
@@ -191,16 +196,26 @@ class FacultyForm
                             ->toArray();
                     })
                     ->required(fn (Get $get) => $get('institute') === 'college')
+                    ->extraInputAttributes(['required' => false])
                     ->hidden(fn (Get $get) => $get('institute') === 'school'),
 
-                TextInput::make('academic_year')
-                    ->label('Academic Year'),
+               TextInput::make('academic_year')
+                        ->label('Academic Year')
+                        ->required()
+                        ->maxLength(20)
+                        ->placeholder('e.g. 2025-2026')
+                        ->rule('regex:/^\d{4}-\d{4}$/')
+                        ->validationMessages([
+                            'regex' => 'Academic Year format must be like 2025-2026',
+                        ]),
                 TextInput::make('name')
-                    ->required(),
+                    ->required()
+                    ->extraInputAttributes(['required' => false]),
 
                 TextInput::make('email')
                     ->email()
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->unique(
                         table: 'users',
                         column: 'email',
@@ -210,6 +225,7 @@ class FacultyForm
                 TextInput::make('passport_number')
                     ->label('Passport Number')
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->maxLength(30)
                     ->unique(
                         table: 'users',
@@ -224,26 +240,42 @@ class FacultyForm
                     ->maxLength(255),
 
                 DatePicker::make('date_of_birth')
-                    ->required(),
+                    ->required()
+                    ->extraInputAttributes(['required' => false]),
 
                 Select::make('gender')
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->options([
                         'male' => 'Male',
                         'female' => 'Female',
                         'other' => 'Other',
                     ]),
 
-                TextInput::make('blood_group')
-                    ->maxLength(10),
+               Select::make('blood_group')
+                    ->label('Blood Group')
+                    ->options([
+                        'A+' => 'A+',
+                        'A-' => 'A-',
+                        'B+' => 'B+',
+                        'B-' => 'B-',
+                        'AB+' => 'AB+',
+                        'AB-' => 'AB-',
+                        'O+' => 'O+',
+                        'O-' => 'O-',
+                    ])
+                    ->searchable()
+                    ->placeholder('Select Blood Group'),
 
                 TextInput::make('address')
                     ->maxLength(255),
 
                 TextInput::make('city')
-                    ->required(),
+                    ->required()
+                    ->extraInputAttributes(['required' => false]),
 
                 TextInput::make('state'),
+                
 
 
                 FileUpload::make('image')

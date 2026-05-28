@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -14,7 +15,7 @@ use App\Observers\SchoolObserver;
 #[ObservedBy(SchoolObserver::class)]
 class School extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, Auditable;
 
     // Lifecycle hooks extracted to App\Observers\SchoolObserver
     // Registered via #[ObservedBy] attribute on this class
@@ -82,4 +83,5 @@ class School extends Model
     {
         return $this->belongsTo(User::class, 'national_coordinator_id');
     }
+    
 }

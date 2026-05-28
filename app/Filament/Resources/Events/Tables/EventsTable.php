@@ -19,10 +19,12 @@ class EventsTable
                 ImageColumn::make('image')
                     ->circular()
                     ->stacked()
+                    ->toggleable()
                     ->limit(3),
                 TextColumn::make('title')
                     ->sortable()
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

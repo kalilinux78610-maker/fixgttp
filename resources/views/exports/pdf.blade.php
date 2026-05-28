@@ -24,7 +24,15 @@
             @foreach($records as $record)
                 <tr>
                     @foreach($rowCallback($record) as $cell)
-                        <td>{{ $cell }}</td>
+                        <td>
+                            @if(is_bool($cell))
+                                {{ $cell ? 'Yes' : 'No' }}
+                            @elseif(is_array($cell) || is_object($cell))
+                                {{ json_encode($cell) }}
+                            @else
+                                {{ $cell ?? '-' }}
+                            @endif
+                        </td>
                     @endforeach
                 </tr>
             @endforeach

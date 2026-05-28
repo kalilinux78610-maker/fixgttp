@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SchoolClasses\Tables;
 
+use Filament\Actions\ViewAction;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -22,37 +23,57 @@ class SchoolClassesTable
     {
         return $table
             ->columns([
+                TextColumn::make('institute')
+                        ->label('Institute')
+                        ->formatStateUsing(fn (string $state): string => ucfirst($state))
+                        ->badge()
+                        ->color(fn (string $state): string => match ($state) {
+                            'school' => 'primary',
+                            'college' => 'success',
+                            default => 'gray',
+                        })
+                        ->searchable()
+                        ->sortable()
+                        ->toggleable(isToggledHiddenByDefault: false), 
                 TextColumn::make('school.name')
-                    ->label('School')
+                    ->label('Name ')
                     ->sortable()
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: false),
 
                 TextColumn::make('name')
                     ->label('Class Name')
                     ->sortable()
-                    ->searchable(),
-
-                TextColumn::make('department')
-                        ->label('Department')
-                        ->sortable()
-                        ->searchable(),
-
-                TextColumn::make('semester')
-                        ->label('Semester')
-                        ->sortable()
-                        ->searchable(),
-
-                 TextColumn::make('program')
-                        ->label('Program')
-                        ->sortable()
-                        ->searchable(),
-                
-
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: false),
 
                 TextColumn::make('section')
                     ->label('Section')
                     ->sortable()
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+
+                TextColumn::make('program')
+                    ->label('Program')
+                    ->sortable()
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+
+                TextColumn::make('department')
+                    ->label('Department')
+                    ->sortable()
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+
+                TextColumn::make('semester')
+                    ->label('Semester')
+                    ->sortable()
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+
+              
+
+                
 
                 TextColumn::make('created_at')
                     ->label('Created At')
@@ -113,6 +134,7 @@ class SchoolClassesTable
             ])
 
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
             ])
@@ -125,23 +147,92 @@ class SchoolClassesTable
                     Action::make('export_csv')
                         ->label('CSV')
                         ->icon('heroicon-o-document-text')
-                        ->url(fn() => route('export.classes', ['format' => 'csv']))
+                        ->url(fn($livewire) => route('export.classes', array_filter([
+                            'format'  => 'csv',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['institute', 'school.name', 'name', 'department', 'semester', 'program', 'section'];
+                                $allCols = ['institute', 'school.name', 'name', 'department', 'semester', 'program', 'section', 'created_at'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page' => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
                         ->openUrlInNewTab(),
                     Action::make('export_excel')
                         ->label('Excel')
                         ->icon('heroicon-o-table-cells')
-                        ->url(fn() => route('export.classes', ['format' => 'xlsx']))
+                        ->url(fn($livewire) => route('export.classes', array_filter([
+                            'format'  => 'xlsx',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['institute', 'school.name', 'name', 'department', 'semester', 'program', 'section'];
+                                $allCols = ['institute', 'school.name', 'name', 'department', 'semester', 'program', 'section', 'created_at'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page' => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
                         ->openUrlInNewTab(),
                     Action::make('export_pdf')
                         ->label('PDF')
                         ->icon('heroicon-o-document-arrow-down')
-                        ->url(fn() => route('export.classes', ['format' => 'pdf']))
+                        ->url(fn($livewire) => route('export.classes', array_filter([
+                            'format'  => 'pdf',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['institute', 'school.name', 'name', 'department', 'semester', 'program', 'section'];
+                                $allCols = ['institute', 'school.name', 'name', 'department', 'semester', 'program', 'section', 'created_at'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page' => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
                         ->openUrlInNewTab(),
                 ])
-                    ->label('Download')
-                    ->icon('heroicon-o-arrow-down-tray')
-                    ->button()
-                    ->color('primary'),
+                ->label('Download')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->button()
+                ->color('primary'),
             ])
 
             ->defaultSort('name', 'asc');

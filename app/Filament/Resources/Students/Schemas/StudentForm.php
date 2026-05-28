@@ -45,6 +45,7 @@ class StudentForm
                         return $user->school?->institute ?? 'school';
                     })
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->live()
                     ->afterStateUpdated(function (Set $set) {
                         $set('school_id', null);
@@ -89,6 +90,7 @@ class StudentForm
                         return $user->school_id;
                     })
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->searchable()
                     ->preload()
                     ->live()
@@ -111,6 +113,7 @@ class StudentForm
                             ->toArray();
                     })
                     ->live()
+                    ->extraInputAttributes(['required' => false])
                     ->afterStateUpdated(fn (Set $set) => $set('section', null))
                     ->required(fn(Get $get) => $get('institute') === 'school')
                     ->hidden(fn(Get $get) => $get('institute') === 'college')
@@ -119,6 +122,7 @@ class StudentForm
 
                Select::make('section')
                     ->label('Section')
+                    ->extraInputAttributes(['required' => false])
                     ->options(function (Get $get) {
 
                         if (blank($get('class_id'))) {
@@ -143,6 +147,7 @@ class StudentForm
                 // Only for College
                 Select::make('program')
                     ->label('Program')
+                    ->extraInputAttributes(['required' => false])
                     ->options(function (Get $get) {
                         return \App\Models\SchoolClass::where('institute', 'college')
                             ->where('school_id', $get('school_id'))
@@ -176,10 +181,12 @@ class StudentForm
                     ->live()
                     ->afterStateUpdated(fn (Set $set) => $set('semester', null))
                     ->required(fn (Get $get) => $get('institute') === 'college')
+                    ->extraInputAttributes(['required' => false])
                     ->hidden(fn (Get $get) => $get('institute') === 'school'),
 
                 Select::make('semester')
                     ->label('Semester')
+                    ->extraInputAttributes(['required' => false])
                     ->options(function (Get $get) {
                         if (! $get('program') || ! $get('department')) {
                             return [];
@@ -196,11 +203,13 @@ class StudentForm
                     ->required(fn (Get $get) => $get('institute') === 'college')
                     ->hidden(fn (Get $get) => $get('institute') === 'school'),
                 TextInput::make('name')
-                    ->required(),
+                    ->required()
+                    ->extraInputAttributes(['required' => false]),
 
                 TextInput::make('email')
                     ->email()
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->unique(
                         table: 'users',
                         column: 'email',
@@ -210,7 +219,10 @@ class StudentForm
                 TextInput::make('passport_number')
                     ->label('Passport Number')
                     ->maxLength(30)
-                    ->required()
+                    ->rule('regex:/^[A-Za-z0-9]+$/')
+                    ->validationMessages([
+                        'regex' => 'PLEASE ENTER A VALID PASSPORT NUMBER.',
+                    ])
                     ->unique(
                         table: 'users',
                         column: 'passport_number',
@@ -218,31 +230,52 @@ class StudentForm
                     ),
 
                 DatePicker::make('passport_expiry')
-                    ->label('Passport Expiry Date'),
+                    ->label('Passport Expiry Date')
+                    ->minDate(now())
+                    ->validationMessages([
+                        'min_date' => 'Passport expiry date must be today or a future date.',
+                    ]),
 
               
 
-                TextInput::make('roll_number')
-                 ->label(fn($get) => $get('institute') === 'college'
+               TextInput::make('roll_number')
+                    ->label(fn($get) => $get('institute') === 'college'
                         ? 'Enrolment Number'
                         : 'Roll Number')
-                    
                     ->live()
-                    ->maxLength(255),
+                    ->maxLength(255)
+                    ->rule('regex:/^[A-Za-z0-9\/]+$/')
+                    ->validationMessages([
+                        'regex' => 'PLEASE ENTER A VALID ROLL NUMBER.',
+                    ]),
 
                 DatePicker::make('date_of_birth')
-                    ->required(),
+                    ->required()
+                    ->extraInputAttributes(['required'=> false]),
 
                 Select::make('gender')
                     ->required()
+                    ->extraInputAttributes(['required'=> false])
                     ->options([
                         'male' => 'Male',
                         'female' => 'Female',
                         'other' => 'Other',
                     ]),
 
-                TextInput::make('blood_group')
-                    ->maxLength(10),
+                Select::make('blood_group')
+                    ->label('Blood Group')
+                    ->options([
+                        'A+' => 'A+',
+                        'A-' => 'A-',
+                        'B+' => 'B+',
+                        'B-' => 'B-',
+                        'AB+' => 'AB+',
+                        'AB-' => 'AB-',
+                        'O+' => 'O+',
+                        'O-' => 'O-',
+                    ])
+                    ->searchable()
+                    ->placeholder('Select Blood Group'),
 
                 TextInput::make('parent_name')
                     ->label('Parents Name')
@@ -254,7 +287,8 @@ class StudentForm
                     ->maxLength(255),
 
                 TextInput::make('city')
-                    ->required(),
+                    ->required()
+                    ->extraInputAttributes(['required'=> false]),
 
                 TextInput::make('state'),
 
@@ -263,7 +297,9 @@ class StudentForm
                     ->image()
                     ->disk('public')
                     ->directory('temp-uploads')
-                    ->visibility('private'),
+                    ->visibility('private')
+                    ->maxSize(2048)
+                    ->helperText('Maximum  size: 2 MB'),
 
                 Toggle::make('is_active')
                     ->default(true),

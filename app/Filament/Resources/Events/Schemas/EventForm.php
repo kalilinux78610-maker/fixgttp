@@ -17,6 +17,7 @@ class EventForm
                     ->schema([
                         TextInput::make('title')
                             ->required()
+                            ->extraInputAttributes(['required' => false]) 
                             ->maxLength(255),
 
                         FileUpload::make('image')
@@ -28,6 +29,7 @@ class EventForm
                             ->maxSize(20000)
                             ->directory('events')
                             ->disk('public')
+                            ->extraInputAttributes(['required' => false])
                             ->required(),
                     ])
                     ->columnSpanFull(),

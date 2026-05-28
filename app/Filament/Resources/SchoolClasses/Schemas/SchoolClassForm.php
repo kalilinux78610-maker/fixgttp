@@ -26,6 +26,7 @@ class SchoolClassForm
                         'college' => 'College',
                     ])
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->default(function () {
                         $user = auth()->user();
                         if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
@@ -79,6 +80,7 @@ class SchoolClassForm
                         return $user->school_id;
                     })
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->searchable()
                     ->preload()
                     ->live(),
@@ -87,11 +89,14 @@ class SchoolClassForm
                     ->label('Class Name')
                     ->required(fn(Get $get) => $get('institute') === 'school')
                     ->hidden(fn(Get $get) => $get('institute') === 'college')
+                    ->extraInputAttributes(['required' => false])
                     ->maxLength(255)
                     ->placeholder('e.g. Grade 10'),
  
                 TextInput::make('section')
                     ->label('Section')
+                    ->required(fn(Get $get) => $get('institute') === 'school')
+                    ->extraInputAttributes(['required' => false])
                     ->hidden(fn(Get $get) => $get('institute') === 'college')
                     ->maxLength(255)
                     ->placeholder('e.g. A'),
@@ -99,29 +104,45 @@ class SchoolClassForm
                 TextInput::make('program')
                     ->label('Program')
                     ->required(fn(Get $get) => $get('institute') === 'college')
+                     ->extraInputAttributes(['required' => false])
                     ->hidden(fn(Get $get) => $get('institute') === 'school')
                     ->maxLength(255)
-                    ->placeholder('e.g. BS Computer Science'),
+                    ->placeholder('e.g. B.Tech '),
  
                 TextInput::make('department')
                     ->label('Department')
                     ->required(fn(Get $get) => $get('institute') === 'college')
+                    ->extraInputAttributes(['required'=> false])
                     ->hidden(fn(Get $get) => $get('institute') === 'school')
                     ->maxLength(255)
                     ->placeholder('e.g. Computer Science'),
  
-                TextInput::make('semester')
+               Select::make('semester')
                     ->label('Semester')
+                    ->options([
+                        '1' => 'Semester 1',
+                        '2' => 'Semester 2',
+                        '3' => 'Semester 3',
+                        '4' => 'Semester 4',
+                        '5' => 'Semester 5',
+                        '6' => 'Semester 6',
+                        '7' => 'Semester 7',
+                        '8' => 'Semester 8',
+                    ])
                     ->required(fn(Get $get) => $get('institute') === 'college')
-                    ->hidden(fn(Get $get) => $get('institute') === 'school')
-                    ->maxLength(255)
-                    ->placeholder('e.g. First Semester'),
+                    ->extraInputAttributes(['required'=> false])
+                    ->hidden(fn(Get $get) => $get('institute') === 'school'),
  
-                TextInput::make('academic_year')
+               TextInput::make('academic_year')
                     ->label('Academic Year')
                     ->required()
+                    ->extraInputAttributes(['required'=> false])
                     ->maxLength(20)
-                    ->placeholder('e.g. 2025-2026'),
+                    ->placeholder('e.g. 2025-2026')
+                    ->rule('regex:/^\d{4}-\d{4}$/')
+                    ->validationMessages([
+                        'regex' => 'Academic Year format must be like 2025-2026',
+                    ]),
             ]);
     }
 }

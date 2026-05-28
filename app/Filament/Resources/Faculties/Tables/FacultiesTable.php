@@ -14,6 +14,8 @@ use Filament\Tables\Filters\Filter;
 use Filament\Forms\Components\Select;
 use Illuminate\Database\Eloquent\Builder;
 use App\Models\School;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\Action;
 
 class FacultiesTable
 {
@@ -21,23 +23,41 @@ class FacultiesTable
     {
         return $table
             ->columns([
+                TextColumn::make('institute')
+                        ->label('Institute')
+                        ->formatStateUsing(fn (string $state): string => ucfirst($state))
+                        ->badge()
+                        ->color(fn (string $state): string => match ($state) {
+                            'school' => 'primary',
+                            'college' => 'success',
+                            default => 'gray',
+                        })
+                        ->searchable()
+                        ->sortable()
+                        ->toggleable(isToggledHiddenByDefault: false), 
+                TextColumn::make('school.name')
+                ->label('Institute Name')
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('user.name')
                     ->label('Name')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('user.email')
                     ->label('Email')
                     ->searchable()
-                    ->sortable(),
-                TextColumn::make('school.name')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
+               
                 TextColumn::make('department')
                     ->sortable()
                     ->searchable()
                     ->toggleable(),
                 IconColumn::make('is_active')
                     ->boolean()
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(),
             ])
             ->filters([
                 Filter::make('institute_filter')
@@ -104,6 +124,96 @@ class FacultiesTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
+                 ActionGroup::make([
+                    Action::make('export_csv')
+                        ->label('CSV')
+                        ->icon('heroicon-o-document-text')
+                        ->url(fn($livewire) => route('export.faculties', array_filter([
+                            'format'  => 'csv',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
+                                $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page'     => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
+                        ->openUrlInNewTab(),
+                    Action::make('export_excel')
+                        ->label('Excel')
+                        ->icon('heroicon-o-table-cells')
+                        ->url(fn($livewire) => route('export.faculties', array_filter([
+                            'format'  => 'xlsx',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
+                                $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page'     => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
+                        ->openUrlInNewTab(),
+                    Action::make('export_pdf')
+                        ->label('PDF')
+                        ->icon('heroicon-o-document-arrow-down')
+                        ->url(fn($livewire) => route('export.faculties', array_filter([
+                            'format'  => 'pdf',
+                            'search'  => $livewire->tableSearch ?? null,
+                            'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
+                            'columns' => (function($livewire) {
+                                $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
+                                $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
+                                $tableColumns = $livewire->tableColumns ?? [];
+                                if (!empty($tableColumns)) {
+                                    $visible = [];
+                                    foreach ($tableColumns as $item) {
+                                        if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
+                                            $visible[] = $item['name'];
+                                        }
+                                    }
+                                    $visible = array_intersect($allCols, $visible);
+                                } else {
+                                    $visible = $defaultVisible;
+                                }
+                                return implode(',', $visible);
+                            })($livewire),
+                            'page'     => $livewire->getTablePage(),
+                            'per_page' => $livewire->tableRecordsPerPage ?? 10,
+                        ])))
+                        ->openUrlInNewTab(),
+                ])
+                ->label('Download')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->button()
+                ->color('primary'),
             ]);
     }
 }

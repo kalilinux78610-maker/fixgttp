@@ -20,7 +20,8 @@ class SchoolForm
                     'school' => 'School',
                     'college' => 'College',
                 ])
-                ->required()
+               ->required()
+               ->extraInputAttributes(['required' => false])
                 ->live()
                 ->rules([
                     fn ($record) => function (string $attribute, $value, \Closure $fail) use ($record) {
@@ -46,23 +47,32 @@ class SchoolForm
                     ? 'College Name'
                     : 'School Name')
                 ->required()
+                ->extraInputAttributes(['required' => false])
                 ->maxLength(255),
 
-            TextInput::make('code')
-                ->label('School Code')
-                ->required(fn ($get) => $get('institute') !== 'college')
-                ->hidden(fn ($get) => $get('institute') === 'college')
+           TextInput::make('code')
+                ->label(fn ($get) => $get('institute') === 'college'
+                    ? 'College Code'
+                    : 'School Code')
+                ->required()
+                ->extraInputAttributes(['required' => false])
                 ->unique(ignoreRecord: true)
-                ->maxLength(50),
+                ->maxLength(50)
+                ->rule('regex:/^[A-Za-z0-9]+$/')
+                ->validationMessages([
+                    'regex' => 'Only letters and numbers are allowed.',
+                ]),
 
             TextInput::make('address')
                 ->label('Address')
+                ->extraInputAttributes(['required' => false])
                 ->required()
                 ->maxLength(255),
 
             TextInput::make('phone')
                 ->label('Phone')
                     ->tel()
+                    ->extraInputAttributes(['required' => false])
                     ->required()
                     ->unique(ignoreRecord: true)
                     ->minLength(10)
@@ -75,12 +85,14 @@ class SchoolForm
                 ->email()
                 ->maxLength(255),
 
-            FileUpload::make('logo')
+        FileUpload::make('logo')
                 ->label('Logo')
                 ->image()
                 ->disk('public')
                 ->directory('school-logos')
-                ->visibility('public'),
+                ->visibility('public')
+                ->maxSize(2048)
+                ->helperText('Maximum  size: 2 MB'),
 
             Toggle::make('is_active')
                 ->label('Active')

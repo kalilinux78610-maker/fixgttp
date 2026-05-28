@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\Auditable;
+use App\Observers\SchoolClassObserver;
 use Illuminate\Database\Eloquent\Model;
 
 class SchoolClass extends Model
 {
+    use Auditable;
+
     protected $table = 'classes'; 
     protected $fillable = [
         'school_id',
@@ -16,9 +20,13 @@ class SchoolClass extends Model
         'program',
         'department',
         'semester',
-        
-        
     ];
+
+    protected static function boot(): void
+    {
+        parent::boot();
+        static::observe(SchoolClassObserver::class);
+    }
 
     public function school()
     {

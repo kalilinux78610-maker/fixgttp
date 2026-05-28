@@ -16,3 +16,4 @@ Route::get('/export/notices', [DataExportController::class, 'exportNotices'])->n
 Route::get('/export/classes', [DataExportController::class, 'exportClasses'])->name('export.classes');
 Route::get('/export/schools', [DataExportController::class, 'exportSchools'])->name('export.schools');
 Route::get('/export/students', [DataExportController::class, 'exportStudents'])->name('export.students');
+Route::get('/export/faculties', [DataExportController::class, 'exportFaculties'])->name('export.faculties');
