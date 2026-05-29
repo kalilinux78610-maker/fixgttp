@@ -122,7 +122,15 @@ class StudentsTable
                 //     }),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->mutateRecordDataUsing(function (array $data, \App\Models\Student $record): array {
+                        $data['name'] = $record->user?->name;
+                        $data['email'] = $record->user?->email;
+                        $data['passport_number'] = $record->user?->passport_number;
+                        $data['passport_expiry'] = $record->user?->passport_expiry;
+                        $data['is_alumni'] = $record->user?->is_alumni;
+                        return $data;
+                    }),
                 EditAction::make(),
                 DeleteAction::make()
             ])

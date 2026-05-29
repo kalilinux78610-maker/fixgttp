@@ -13,15 +13,20 @@ class Certificate extends Model
     use HasFactory, Auditable;
 
     protected $fillable = [
+        'student_id',
+        'school_id',
         'background',
         'title',
         'sub_title',
         'description',
         'signature',
+        'course_ids',
+        'type',
     ];
 
     protected $casts = [
-        'issued_at' => 'datetime',
+        'issued_at'  => 'datetime',
+        'course_ids' => 'array',
     ];
 
 
@@ -40,6 +45,17 @@ class Certificate extends Model
         return $this->belongsTo(Project::class);
     }
 
+    /**
+     * Get Course models for the stored course_ids array.
+     */
+    public function getCoursesList(): \Illuminate\Database\Eloquent\Collection
+    {
+        if (empty($this->course_ids)) {
+            return Course::whereRaw('0=1')->get();
+        }
+        return Course::whereIn('id', $this->course_ids)->get();
+    }
+
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
@@ -55,6 +71,7 @@ class Certificate extends Model
     {
         return filled($this->file_path);
     }
+    
 
     // protected static function booted(): void
     // {

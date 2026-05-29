@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use App\Models\School;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\Action;
+use Filament\Actions\ViewAction;
 
 class FacultiesTable
 {
@@ -117,6 +118,14 @@ class FacultiesTable
                 //     }),
             ])
             ->recordActions([
+                ViewAction::make()
+                    ->mutateRecordDataUsing(function (array $data, \App\Models\Faculty $record): array {
+                        $data['name'] = $record->user?->name;
+                        $data['email'] = $record->user?->email;
+                        $data['passport_number'] = $record->user?->passport_number;
+                        $data['passport_expiry'] = $record->user?->passport_expiry;
+                        return $data;
+                    }),
                 EditAction::make(),
                 DeleteAction::make()
             ])

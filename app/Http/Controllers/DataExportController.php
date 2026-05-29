@@ -58,7 +58,7 @@ class DataExportController extends Controller
     public function exportNotices(Request $request)
     {
         $format = $request->get('format', 'csv');
-        $query = Notice::with(['author', 'school']);
+        $query = Notice::with(['createdBy', 'school']);
 
         $user = auth()->user();
         if ($user) {

@@ -9,6 +9,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ImageColumn;
+use Filament\Actions\ViewAction;
 
 class EventsTable
 {
@@ -17,11 +18,16 @@ class EventsTable
         return $table
             ->columns([
                 ImageColumn::make('image')
-                    ->circular()
+                   
+                    ->disk('public')
                     ->stacked()
                     ->toggleable()
                     ->limit(3),
                 TextColumn::make('title')
+                    ->sortable()
+                    ->searchable()
+                    ->toggleable(),
+                TextColumn::make('year')
                     ->sortable()
                     ->searchable()
                     ->toggleable(),
@@ -33,16 +39,17 @@ class EventsTable
             ->filters([
                 \Filament\Tables\Filters\SelectFilter::make('year')
                     ->options(function () {
-                        $years = \App\Models\Event::selectRaw('YEAR(created_at) as year')
+                        $years = \App\Models\Event::whereNotNull('year')
                             ->distinct()
                             ->orderBy('year', 'desc')
                             ->pluck('year', 'year')
                             ->toArray();
                         return $years ?: [date('Y') => date('Y')];
                     })
-                    ->query(fn ($query, $data) => $query->when($data['value'], fn($q) => $q->whereYear('created_at', $data['value']))),
+                    ->query(fn ($query, $data) => $query->when($data['value'], fn($q) => $q->where('year', $data['value']))),
             ])
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

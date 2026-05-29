@@ -13,42 +13,76 @@ class CreateUser extends CreateRecord
 {
     protected static string $resource = UserResource::class;
 
-    protected function mutateFormDataBeforeCreate(array $data): array
+   protected function mutateFormDataBeforeCreate(array $data): array
     {
         $password = bin2hex(random_bytes(5));
         $data['password'] = Hash::make($password);
-
+        
         $this->temporaryPassword = $password;
 
-        return $data;
-    }
+    return $data;
+}
 
-    protected function afterCreate(): void
+  protected function afterCreate(): void
     {
         $user = $this->record;
 
-        if ($user->hasRole('National Coordinator')) {
-            $data = $this->form->getRawState();
-            $selectedSchools = $data['coordinated_schools'] ?? [];
-            $selectedColleges = $data['coordinated_colleges'] ?? [];
-            $allSelectedIds = array_filter(array_merge($selectedSchools, $selectedColleges));
+        $data = $this->form->getRawState();
 
-            if (!empty($allSelectedIds)) {
-                \App\Models\School::whereIn('id', $allSelectedIds)
-                    ->update(['national_coordinator_id' => $user->id]);
-            }
+        // =========================
+        // Update student/faculty
+        // =========================
+
+        if ($user->student) {
+            $user->student->update([
+                'school_id' => $data['school_id'] ?? null,
+                'institute' => $data['institute'] ?? null,
+            ]);
         }
 
-        $user->load('school');
-        Mail::to($user->email)
-            ->send(new NewUserCreatedMail($user, $this->temporaryPassword));
+        if ($user->faculty) {
+            $user->faculty->update([
+                'school_id' => $data['school_id'] ?? null,
+                'institute' => $data['institute'] ?? null,
+            ]);
+        }
 
-        Notification::make()
-            ->title('New User Created')
-            ->body("User {$user->name} has been added and an email has been sent.")
-            ->success()
-            ->send();
+        // =========================
+        // National Coordinator
+        // =========================
+
+    if ($user->hasRole('National Coordinator')) {
+
+        $selectedSchools = $data['coordinated_schools'] ?? [];
+        $selectedColleges = $data['coordinated_colleges'] ?? [];
+
+        $allSelectedIds = array_filter(
+            array_merge($selectedSchools, $selectedColleges)
+        );
+
+        if (!empty($allSelectedIds)) {
+
+            \App\Models\School::whereIn('id', $allSelectedIds)
+                ->update([
+                    'national_coordinator_id' => $user->id
+                ]);
+        }
     }
+
+    $user->load('school');
+
+    Mail::to($user->email)
+        ->send(new NewUserCreatedMail(
+            $user,
+            $this->temporaryPassword
+        ));
+
+    Notification::make()
+        ->title('New User Created')
+        ->body("User {$user->name} has been added and email sent.")
+        ->success()
+        ->send();
+}
     
     protected function getRedirectUrl(): string
     {

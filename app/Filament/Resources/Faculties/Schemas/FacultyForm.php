@@ -199,15 +199,15 @@ class FacultyForm
                     ->extraInputAttributes(['required' => false])
                     ->hidden(fn (Get $get) => $get('institute') === 'school'),
 
-               TextInput::make('academic_year')
-                        ->label('Academic Year')
-                        ->required()
-                        ->maxLength(20)
-                        ->placeholder('e.g. 2025-2026')
-                        ->rule('regex:/^\d{4}-\d{4}$/')
-                        ->validationMessages([
-                            'regex' => 'Academic Year format must be like 2025-2026',
-                        ]),
+            //    TextInput::make('academic_year')
+            //             ->label('Academic Year')
+            //             ->required()
+            //             ->maxLength(20)
+            //             ->placeholder('e.g. 2025-2026')
+            //             ->rule('regex:/^\d{4}-\d{4}$/')
+            //             ->validationMessages([
+            //                 'regex' => 'Academic Year format must be like 2025-2026',
+            //             ]),
                 TextInput::make('name')
                     ->required()
                     ->extraInputAttributes(['required' => false]),
@@ -224,8 +224,8 @@ class FacultyForm
 
                 TextInput::make('passport_number')
                     ->label('Passport Number')
-                    ->required()
-                    ->extraInputAttributes(['required' => false])
+                    // ->required()
+                    // ->extraInputAttributes(['required' => false])
                     ->maxLength(30)
                     ->unique(
                         table: 'users',
@@ -237,6 +237,7 @@ class FacultyForm
                     ->label('Passport Expiry Date'),
 
                 TextInput::make('roll_number')
+                    ->label('Faculty Number')
                     ->maxLength(255),
 
                 DatePicker::make('date_of_birth')
@@ -283,7 +284,13 @@ class FacultyForm
                     ->image()
                     ->disk('public')
                     ->directory('temp-uploads')
-                    ->visibility('private'),
+                    ->visibility('private')
+                    ->helperText('Max 2 MB image size')
+                    ->maxSize(2048) 
+                    ->validationMessages([
+                        'max' => 'Image size 2 MB thi vadhu na hovi joie.',
+                        'image' => 'Only image files allowed.',
+                            ]),
 
                 Toggle::make('is_active')
                     ->default(true),
