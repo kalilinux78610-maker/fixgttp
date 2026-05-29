@@ -58,7 +58,9 @@ class DashboardController extends Controller
 
                     'total_certificates' => $isSuperAdmin
                         ? Certificate::count()
-                        : Certificate::where('school_id', $schoolId)->count(),
+                        : Certificate::whereHas('student', function ($q) use ($schoolId) {
+                            $q->where('school_id', $schoolId);
+                        })->count(),
 
                     'total_users'        => $isSuperAdmin
                         ? User::count()

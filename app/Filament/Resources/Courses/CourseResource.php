@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Filament\Forms\Components\Textarea;
 use PhpParser\Node\Stmt\Label;
+use Filament\Actions\ViewAction;
 use App\Models\School;
 
 class CourseResource extends Resource
@@ -58,17 +59,26 @@ class CourseResource extends Resource
                         RichEditor::make('description')
                             ->label('Course details')
                             ->columnSpanFull(),
-                        FileUpload::make('course_details_pdf')
+                       FileUpload::make('course_details_pdf')
                             ->label('Course details (PDF)')
                             ->acceptedFileTypes(['application/pdf'])
                             ->disk('public')
-                            ->directory('courses/details'),
-                        FileUpload::make('cover_image')
+                            ->directory('courses/details')
+                            ->maxSize(10240) 
+                            ->validationMessages([
+                                'max' => 'PDF file size 10 MB thi vadhu na hovi joie.',
+                                'mimes' => 'Only PDF file allowed.',
+                            ]),
+                       FileUpload::make('cover_image')
                             ->image()
                             ->disk('public')
                             ->directory('courses')
-                            ->helperText('Max 2 mb image size')
-                            ->maxSize(20000),
+                            ->helperText('Max 2 MB image size')
+                            ->maxSize(2048) // 2 MB
+                            ->validationMessages([
+                                'max' => 'Image size 2 MB thi vadhu na hovi joie.',
+                                'image' => 'Only image files allowed.',
+                            ])
                     ])->columns(2),
 
                 Section::make('Settings')
@@ -362,6 +372,7 @@ class CourseResource extends Resource
                     ]),
             ])
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
                 RestoreAction::make(),
