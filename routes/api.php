@@ -51,9 +51,10 @@ Route::middleware('auth:api')->group(function () {
     Route::get('events',       [EventController::class,       'index']);
     Route::get('events/{id}',  [EventController::class,       'show']);
 
-    // Reports
+    // Reports / progress (students: own read + submit; staff: review others + approve/reject)
     Route::get('reports/progress',                 [ReportController::class, 'getStudentProgress']);
     Route::get('reports/progress/{studentId}',     [ReportController::class, 'getStudentProgress']);
+    Route::post('reports/submit',                  [ReportController::class, 'submitProgress']);
     Route::post('reports/approve/{submissionId}',  [ReportController::class, 'approveSubmission']);
     Route::post('reports/reject/{submissionId}',   [ReportController::class, 'rejectSubmission']);
     Route::get('/faculties', [FacultyController::class, 'index']); 

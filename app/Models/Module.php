@@ -3,17 +3,76 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Module extends Model
 {
     use SoftDeletes;
 
+    /** @var list<string> */
+    protected const STANDALONE_CONTENT_FIELDS = [
+        'type',
+        'overview',
+        'external_url',
+        'file_path',
+        'link_visible_time',
+        'requires_proof_upload',
+        'mcq_enabled',
+        'mcq_pass_percent',
+        'mcq_max_attempts',
+        'mcq_shuffle',
+        'mcq_time_limit_minutes',
+        'mcq_show_answers',
+    ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Module $module): void {
+            if ($module->use_submodules) {
+                foreach (self::STANDALONE_CONTENT_FIELDS as $field) {
+                    if (in_array($field, ['requires_proof_upload', 'mcq_enabled', 'mcq_shuffle'], true)) {
+                        $module->{$field} = false;
+
+                        continue;
+                    }
+
+                    $module->{$field} = null;
+                }
+            }
+        });
+
+        static::saved(function (Module $module): void {
+            if ($module->use_submodules) {
+                return;
+            }
+
+            $module->submodules()->delete();
+        });
+    }
+
+    protected $casts = [
+        'use_submodules' => 'boolean',
+        'is_sequential' => 'boolean',
+        'requires_proof_upload' => 'boolean',
+        'provide_participation_certificate' => 'boolean',
+        'provide_completion_certificate' => 'boolean',
+        'mcq_enabled' => 'boolean',
+        'mcq_shuffle' => 'boolean',
+        'deadline_date' => 'date',
+        'scheduled_from' => 'date',
+        'scheduled_to' => 'date',
+    ];
+
     protected $fillable = [
         'course_id',
         'title',
+        'use_submodules',
         'type',
+        'overview',
+        'scheduled_from',
+        'scheduled_to',
+        'scheduled_month',
         'order',
         'duration_hours',
         'is_sequential',
@@ -40,6 +99,16 @@ class Module extends Model
         return $this->belongsTo(Course::class);
     }
 
+    public function submodules(): HasMany
+    {
+        return $this->hasMany(Submodule::class)->orderBy('order');
+    }
+
+    public function usesSubmodules(): bool
+    {
+        return (bool) $this->use_submodules;
+    }
+
     public function criterias()
     {
         return $this->hasMany(ModuleCriteria::class, 'module_id')->orderBy('order');
@@ -62,6 +131,18 @@ class Module extends Model
 
     public function isCompletedByUser($userId)
     {
+        if ($this->usesSubmodules()) {
+            $submodules = $this->relationLoaded('submodules')
+                ? $this->submodules
+                : $this->submodules()->get();
+
+            if ($submodules->isEmpty()) {
+                return false;
+            }
+
+            return $submodules->every(fn (Submodule $submodule): bool => $submodule->isCompletedByUser($userId));
+        }
+
         if ($this->type === 'mcq_test' || ($this->mcq_enabled)) {
             return $this->mcqAttempts()
                 ->where('user_id', $userId)
@@ -73,14 +154,18 @@ class Module extends Model
         if ($totalCriteria === 0) {
             return $this->studentProgress()
                 ->where('user_id', $userId)
+                ->whereNull('submodule_id')
                 ->where('status', 'approved')
                 ->exists();
         }
 
         $approvedCriteria = $this->studentProgress()
             ->where('user_id', $userId)
+            ->whereNull('submodule_id')
             ->where('status', 'approved')
-            ->count();
+            ->whereNotNull('criteria_id')
+            ->distinct()
+            ->count('criteria_id');
 
         return $approvedCriteria >= $totalCriteria;
     }

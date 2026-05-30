@@ -4,7 +4,10 @@ namespace App\Filament\Resources\Courses;
 
 use App\Filament\Resources\Courses\Pages;
 use App\Filament\Resources\Courses\RelationManagers;
+use App\Filament\Resources\Courses\Schemas\CourseCurriculumSchema;
+use App\Filament\Support\FileUploadLimits;
 use App\Models\Course;
+use App\Models\Submodule;
 use BackedEnum;
 use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Section;
@@ -28,14 +31,14 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\Repeater;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Filament\Forms\Components\Textarea;
-use PhpParser\Node\Stmt\Label;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Actions\ViewAction;
-use App\Models\School;
+use Filament\Infolists\Components\ImageEntry;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Illuminate\Support\Facades\Storage;
 
 class CourseResource extends Resource
 {
@@ -52,9 +55,12 @@ class CourseResource extends Resource
                 Section::make('Course Details')
                     ->schema([
                         TextInput::make('title')
+                            ->label('Course Title')
                             ->required()
                             ->extraInputAttributes(['required' => false])
-                            ->label('Course Title')
+                            ->validationMessages([
+                                'required' => 'Course Title is required.',
+                            ])
                             ->maxLength(255),
                         RichEditor::make('description')
                             ->label('Course details')
@@ -64,48 +70,72 @@ class CourseResource extends Resource
                             ->acceptedFileTypes(['application/pdf'])
                             ->disk('public')
                             ->directory('courses/details')
-                            ->maxSize(10240) 
-                            ->validationMessages([
-                                'max' => 'PDF file size 10 MB thi vadhu na hovi joie.',
-                                'mimes' => 'Only PDF file allowed.',
-                            ]),
+                            ->maxSize(FileUploadLimits::PDF_KB)
+                            ->helperText('Maximum file size: 10 MB')
+                            ->validationMessages(FileUploadLimits::pdfMessages()),
                        FileUpload::make('cover_image')
+                            ->label('Cover image')
                             ->image()
                             ->disk('public')
                             ->directory('courses')
-                            ->helperText('Max 2 MB image size')
-                            ->maxSize(2048) // 2 MB
-                            ->validationMessages([
-                                'max' => 'Image size 2 MB thi vadhu na hovi joie.',
-                                'image' => 'Only image files allowed.',
-                            ])
+                            ->helperText('Maximum file size: 2 MB')
+                            ->maxSize(FileUploadLimits::IMAGE_KB)
+                            ->validationMessages(FileUploadLimits::imageMessages())
                     ])->columns(2),
 
                 Section::make('Settings')
                     ->schema([
                         DatePicker::make('start_date')
+                            ->label('Start Date')
                             ->required()
                             ->extraInputAttributes(['required' => false])
-                            ->live(),
+                            ->minDate(now()->subYears(10))
+                            ->maxDate(now()->addYears(10))
+                            ->beforeOrEqual('end_date')
+                            ->live()
+                            ->validationMessages([
+                                'required' => 'Start date is required.',
+                                'date' => 'Please enter a valid date.',
+                                'before_or_equal' => 'The start date must be on or before the end date.',
+                                'after_or_equal' => 'Please enter a valid date.',
+                            ]),
                         DatePicker::make('end_date')
+                            ->label('End Date')
                             ->required()
                             ->extraInputAttributes(['required' => false])
-                            ->afterOrEqual('start_date'),
+                            ->minDate(now()->subYears(10))
+                            ->maxDate(now()->addYears(10))
+                            ->afterOrEqual('start_date')
+                            ->live()
+                            ->validationMessages([
+                                'required' => 'End date is required.',
+                                'date' => 'Please enter a valid date.',
+                                'after_or_equal' => 'The end date must be on or after the start date.',
+                                'before_or_equal' => 'Please enter a valid date.',
+                            ]),
                         Select::make('enrollment_type')
-                            ->options([
-                                'open' => 'Open',
-                                'invite' => 'Invite Only',
-                            ])
-                            ->required()    
+                            ->label('Course Access Scope')
+                            ->options(Course::enrollmentTypeOptions())
+                            ->helperText('Define which institutes can view and enroll in this course.')
+                            ->required()
                             ->extraInputAttributes(['required' => false])
+                            ->validationMessages([
+                                'required' => 'Course access scope is required.',
+                            ])
                             ->live()
                             ->default('open'),
-                        Select::make('school_id')
-                            ->label('Select Institute')
-                            ->options(School::all()->pluck('name', 'id'))
-                            ->visible(fn ($get) => $get('enrollment_type') === 'invite')
-                            ->required(fn ($get) => $get('enrollment_type') === 'invite')
-                            ->extraInputAttributes(['required' => false]),
+                        Select::make('institutes')
+                            ->label('Select Institutes')
+                            ->multiple()
+                            ->relationship('institutes', 'name')
+                            ->preload()
+                            ->searchable()
+                            ->visible(fn (Get $get): bool => $get('enrollment_type') === 'invite')
+                            ->required(fn (Get $get): bool => $get('enrollment_type') === 'invite')
+                            ->helperText('Select all institutes that should have access to this course.')
+                            ->validationMessages([
+                                'required' => 'At least one institute is required.',
+                            ]),
                         Select::make('status')
                             ->options([
                                 'draft' => 'Draft',
@@ -113,229 +143,141 @@ class CourseResource extends Resource
                             ])
                             ->required()
                             ->extraInputAttributes(['required' => false])
+                            ->validationMessages([
+                                'required' => 'Status is required.',
+                            ])
                             ->default('draft'),
                     ])->columns(3),
-                Section::make('Course Unit (Modules)')
-                    ->columnSpanFull()
+                CourseCurriculumSchema::section(),
+            ]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema
+            ->columns(2)
+            ->components([
+                Section::make('Course Details')
                     ->schema([
-                        Repeater::make('modules')
-                            ->relationship('modules')
-                            ->label('Modules')
-                            ->addActionLabel('Add Course Model')
+                        ImageEntry::make('cover_image')
+                            ->label('Cover image')
+                            ->disk('public')
+                            ->columnSpanFull(),
+                        TextEntry::make('title')
+                            ->label('Course Title'),
+                        TextEntry::make('description')
+                            ->label('Course details')
+                            ->html()
+                            ->columnSpanFull()
+                            ->placeholder('No description'),
+                        TextEntry::make('course_details_pdf')
+                            ->label('Course details (PDF)')
+                            ->formatStateUsing(fn (?string $state): ?string => filled($state) ? 'Open PDF' : null)
+                            ->url(fn (?string $state): ?string => filled($state) ? Storage::disk('public')->url($state) : null)
+                            ->openUrlInNewTab()
+                            ->placeholder('No PDF uploaded'),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
+
+                Section::make('Settings')
+                    ->schema([
+                        TextEntry::make('start_date')
+                            ->date(),
+                        TextEntry::make('end_date')
+                            ->date(),
+                        TextEntry::make('enrollment_type')
+                            ->label('Course Access Scope')
+                            ->badge()
+                            ->formatStateUsing(fn (?string $state): string => Course::enrollmentTypeLabel($state)),
+                        TextEntry::make('institutes.name')
+                            ->label('Institutes')
+                            ->badge()
+                            ->separator(',')
+                            ->visible(fn (Course $record): bool => $record->enrollment_type === 'invite'),
+                        TextEntry::make('status')
+                            ->badge()
+                            ->formatStateUsing(fn (string $state): string => ucfirst($state))
+                            ->color(fn (string $state): string => match ($state) {
+                                'published' => 'success',
+                                'draft' => 'warning',
+                                default => 'gray',
+                            }),
+                    ])
+                    ->columns(3)
+                    ->columnSpanFull(),
+
+                Section::make('Course Units & Modules')
+                    ->description('Each unit is either a single activity or a set of sessions.')
+                    ->schema([
+                        RepeatableEntry::make('modules')
+                            ->label('Units')
                             ->schema([
-                                TextInput::make('title')
-                                    ->required()
-                                    ->extraInputAttributes(['required' => false])
-                                    ->maxLength(255)
-                                    ->columnSpan(2),
-                                Select::make('type')
-                                    ->options([
-                                        'external_course' => 'External Course',
-                                        'report_upload' => 'Report Upload',
-                                        'industry_visit' => 'Industry Visit',
-                                        'test_case' => 'Case Study',
-                                        'video' => 'Video',
-                                        'assignment' => 'Assignment',
-                                        'live_session' => 'Live Session',
-                                        'mcq_test' => 'MCQ Test',
-                                    ])
-                                    ->required()
-                                    ->extraInputAttributes(['required'=> false])
-                                    ->live()
-                                    ->columnSpan(1),
-                                
-                                TextInput::make('order')
-                                    ->numeric()
-                                    ->default(1)
-                                    ->columnSpan(1),
-
-                                TextInput::make('duration_hours')
-                                    ->label('Duration (Hours)')
-                                    ->numeric()
-                                    ->columnSpan(1),
-
-                                Toggle::make('is_sequential')
-                                    ->label('Sequential')
-                                    ->default(true)
-                                    ->columnSpan(1),
-
-                                TextInput::make('reminder_days_before')
-                                    ->label('Reminder (Days Before)')
-                                    ->numeric()
-                                    ->default(3)
-                                    ->columnSpan(1),
-
-                                TextInput::make('external_url')
-                                    ->label(fn ($get) => match ($get('type')) {
-                                        'video' => 'Video URL(Youtube)',
-                                        'live_session' => 'Live Session Link',
-                                        default => 'External URL',
-                                    })
-                                    ->url()
-                                    ->required(fn ($get) => $get('type') !== 'live_session')
-                                    ->extraInputAttributes(['required' => false])
-                                    ->visible(fn ($get) => in_array($get('type'), ['external_course', 'video', 'live_session']))
-                                    ->columnSpanFull(),
-
-                                TextInput::make('link_visible_time')
-                                    ->label('Link Visible Time')
-                                    ->visible(fn ($get) => $get('type') === 'live_session')
-                                    ->columnSpanFull(),
-                                
-                                Toggle::make('requires_proof_upload')
-                                    ->label('Upload proof for completion (Student Side)')
-                                    ->visible(fn ($get) => $get('type') === 'external_course')
-                                    ->columnSpanFull(),
-
-                                FileUpload::make('file_path')
-                                    ->label(fn ($get) => match ($get('type')) {
-                                        'report_upload' => 'Upload Report (PDF)',
-                                        'test_case' => 'Upload Case Study (PDF)',
-                                        'assignment' => 'Upload Assignment (PDF)',
-                                        default => 'Upload PDF',
-                                    })
-                                    ->acceptedFileTypes(['application/pdf'])
-                                    ->disk('public')
-                                    ->required()
-                                    ->extraInputAttributes(['required' => false])
-                                    ->visible(fn ($get) => in_array($get('type'), ['report_upload', 'test_case', 'assignment']))
-                                    ->columnSpanFull(),
-
-                                FileUpload::make('file_path')
-                                    ->label('Upload Image')
-                                    ->image()
-                                    ->disk('public')
-                                    ->required()
-                                    ->extraInputAttributes(['required' => false])
-                                    ->visible(fn ($get) => $get('type') === 'industry_visit')
-                                    ->columnSpanFull(),
-                                
-                                Section::make('MCQ Settings')
+                                TextEntry::make('title')
+                                    ->label('Unit title'),
+                                TextEntry::make('order')
+                                    ->label('Order'),
+                                TextEntry::make('use_submodules')
+                                    ->label('Structure')
+                                    ->formatStateUsing(fn (?bool $state): string => $state ? 'Multiple sessions' : 'Single unit'),
+                                TextEntry::make('type')
+                                    ->label('Content type')
+                                    ->badge()
+                                    ->formatStateUsing(fn (?string $state): string => $state ? (Submodule::typeOptions()[$state] ?? $state) : '—')
+                                    ->visible(fn ($record): bool => ! $record->use_submodules),
+                                TextEntry::make('duration_hours')
+                                    ->label('Duration')
+                                    ->suffix(' hrs'),
+                                TextEntry::make('scheduled_from')
+                                    ->date()
+                                    ->placeholder('—'),
+                                TextEntry::make('scheduled_to')
+                                    ->date()
+                                    ->placeholder('—'),
+                                TextEntry::make('scheduled_month')
+                                    ->label('Scheduled month')
+                                    ->placeholder('—'),
+                                TextEntry::make('deadline_date')
+                                    ->date()
+                                    ->label('Deadline')
+                                    ->placeholder('—'),
+                                RepeatableEntry::make('submodules')
+                                    ->label('Sessions / Submodules')
                                     ->schema([
-                                        Toggle::make('mcq_enabled')
-                                            ->label('Enable MCQ')
-                                            ->live()
-                                            ->hidden(fn ($get) => $get('type') === 'mcq_test'),
-                                        TextInput::make('mcq_pass_percent')
-                                            ->label('Pass %')
-                                            ->numeric()
-                                            ->suffix('%'),
-                                        TextInput::make('mcq_max_attempts')
-                                            ->label('Max Attempts')
-                                            ->numeric(),
-                                        Toggle::make('mcq_shuffle')
-                                            ->label('Shuffle Questions'),
-                                        TextInput::make('mcq_time_limit_minutes')
-                                            ->label('Time Limit (Min)')
-                                            ->numeric(),
-                                        Select::make('mcq_show_answers')
-                                            ->label('Show Answers')
-                                            ->options([
-                                                'immediately' => 'Immediately',
-                                                'after_attempts' => 'After Attempts',
-                                                'never' => 'Never',
-                                            ])
-                                            ->default('after_attempts'),
-
-                                        Repeater::make('mcqQuestions')
-                                            ->relationship('mcqQuestions')
-                                            ->label('Questions')
-                                            ->addActionLabel('Add Question')
-                                            ->schema([
-                                                Textarea::make('question_text')
-                                                    ->required()
-                                                    ->extraInputAttributes(['required' => false])
-                                                    ->columnSpanFull(),
-                                                FileUpload::make('question_image')
-                                                    ->image()
-                                                    ->disk('public')
-                                                    ->directory('mcq-questions'),
-                                                TextInput::make('points')
-                                                    ->numeric()
-                                                    ->default(1),
-                                                TextInput::make('order')
-                                                    ->numeric()
-                                                    ->default(1),
-                                                Textarea::make('explanation')
-                                                    ->columnSpanFull(),
-
-                                                Repeater::make('options')
-                                                    ->relationship('options')
-                                                    ->label('Answers/Options')
-                                                    ->addActionLabel('Add Option')
-                                                    ->schema([
-                                                        TextInput::make('option_text')
-                                                            ->required()
-                                                            ->extraInputAttributes(['required' => false])
-                                                            ->columnSpan(3),
-                                                        Toggle::make('is_correct')
-                                                            ->label('Correct?')
-                                                            ->columnSpan(1),
-                                                        TextInput::make('order')
-                                                            ->numeric()
-                                                            ->default(1)
-                                                            ->columnSpan(1),
-                                                    ])
-                                                    ->columns(5)
-                                                    ->defaultItems(4)
-                                                    ->columnSpanFull()
-                                                    ->reorderable('order'),
-                                            ])
-                                            ->visible(fn ($get) => $get('mcq_enabled') || $get('type') === 'mcq_test')
-                                            ->columnSpanFull()
-                                            ->collapsed()
-                                            ->collapsible()
-                                            ->reorderable('order'),
+                                        TextEntry::make('title')
+                                            ->label('Session title'),
+                                        TextEntry::make('order')
+                                            ->label('Order'),
+                                        TextEntry::make('type')
+                                            ->badge()
+                                            ->formatStateUsing(fn (string $state): string => Submodule::typeOptions()[$state] ?? $state),
+                                        TextEntry::make('delivery_mode')
+                                            ->badge()
+                                            ->formatStateUsing(fn (string $state): string => Submodule::deliveryModeOptions()[$state] ?? $state),
+                                        TextEntry::make('external_url')
+                                            ->label('URL')
+                                            ->url(fn ($state) => $state)
+                                            ->visible(fn ($record): bool => filled($record->external_url))
+                                            ->columnSpanFull(),
+                                        TextEntry::make('overview')
+                                            ->label('Lecture overview')
+                                            ->html()
+                                            ->visible(fn ($record): bool => $record->type === Submodule::TYPE_LECTURE)
+                                            ->columnSpanFull(),
+                                        TextEntry::make('file_path')
+                                            ->label('Uploaded file')
+                                            ->formatStateUsing(fn (?string $state): string => $state ? basename($state) : '—')
+                                            ->url(fn ($record): ?string => $record->file_path ? asset('storage/'.$record->file_path) : null, shouldOpenInNewTab: true)
+                                            ->visible(fn ($record): bool => filled($record->file_path))
+                                            ->columnSpanFull(),
                                     ])
-                                    ->columns(3)
-                                    ->collapsed()
-                                    ->columnSpanFull(),
-                                
-                                Section::make('Certificates')
-                                    ->schema([
-                                        Toggle::make('provide_participation_certificate')
-                                            ->label('Provide Participation Certificate after complete this module')
-                                            ->live()
-                                            ->hidden(function ($get) {
-                                                $allModules = $get('../../modules') ?? [];
-                                                $anybodyHasIt = collect($allModules)->contains('provide_participation_certificate', true);
-                                                return $anybodyHasIt && !($get('provide_participation_certificate'));
-                                            }),
-                                        Toggle::make('provide_completion_certificate')
-                                            ->label('Provide Completion Certificate after complete this module')
-                                            ->live()
-                                            ->hidden(function ($get) {
-                                                $allModules = $get('../../modules') ?? [];
-                                                $anybodyHasIt = collect($allModules)->contains('provide_completion_certificate', true);
-                                                return $anybodyHasIt && !($get('provide_completion_certificate'));
-                                            }),
-                                        
-                                        Select::make('certificate_issue_condition')
-                                            ->label('Issue Certificate')
-                                            ->options([
-                                                'immediate' => 'Immediately after approval',
-                                                'completion' => 'After completion of module',
-                                                'specific_date' => 'On specific date',
-                                            ])
-                                            ->visible(fn ($get) => $get('provide_participation_certificate') || $get('provide_completion_certificate'))
-                                            ->required(fn ($get) => $get('provide_participation_certificate') || $get('provide_completion_certificate'))
-                                              ->extraInputAttributes(['required' => false]),
-                                        
-                                        DatePicker::make('certificate_issue_date')
-                                            ->label('Specific Issue Date')
-                                            ->visible(fn ($get) => $get('certificate_issue_condition') === 'specific_date')
-                                            ->required(fn ($get) => $get('certificate_issue_condition') === 'specific_date')
-                                              ->extraInputAttributes(['required' => false]),
-                                    ])
-                                    ->columns(2)
+                                    ->visible(fn ($record): bool => (bool) $record->use_submodules)
                                     ->columnSpanFull(),
                             ])
-                            ->columns(3)
-                            ->defaultItems(0)
-                            ->reorderable('order')
-                            ->collapsible()
-                            ->collapsed(),
-                    ]),
+                            ->columns(2)
+                            ->columnSpanFull(),
+                    ])
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -350,8 +292,9 @@ class CourseResource extends Resource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('enrollment_type')
-                    ->label('Enrollment Type')
-                    ->badge(),
+                    ->label('Course Access Scope')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => Course::enrollmentTypeLabel($state)),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -372,7 +315,8 @@ class CourseResource extends Resource
                     ]),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->slideOver(),
                 EditAction::make(),
                 DeleteAction::make(),
                 RestoreAction::make(),
@@ -408,6 +352,11 @@ class CourseResource extends Resource
         return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('view_courses');
     }
 
+    public static function canView($record): bool
+    {
+        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('view_courses');
+    }
+
     public static function canCreate(): bool
     {
         return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('create_courses');
@@ -426,6 +375,10 @@ class CourseResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            ->with([
+                'modules' => fn ($q) => $q->orderBy('order'),
+                'modules.submodules' => fn ($q) => $q->orderBy('order'),
+            ])
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);

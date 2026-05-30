@@ -3,77 +3,94 @@
 namespace App\Jobs;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Intervention\Image\ImageManager;
 use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
+use Throwable;
 
 class ProcessImageUpload implements ShouldQueue
 {
     use Queueable;
+    use SerializesModels;
 
-    public $model;
-    public $column;
-    public $tempPath;
-    public $tempDiskName;
-    public $finalDisk;
-    public $finalDirectory;
+    public int $tries = 3;
 
-    /**
-     * Create a new job instance.
-     */
-    public function __construct($model, string $column, string $tempPath, string $finalDisk = 'public', string $finalDirectory = '', string $tempDiskName = 'local')
-    {
-        $this->model = $model;
-        $this->column = $column;
-        $this->tempPath = $tempPath;
-        $this->finalDisk = $finalDisk;
-        $this->finalDirectory = $finalDirectory;
-        $this->tempDiskName = $tempDiskName;
-    }
+    public int $timeout = 120;
 
-    /**
-     * Execute the job.
-     */
+    public function __construct(
+        public Model $model,
+        public string $column,
+        public string $tempPath,
+        public string $finalDisk = 'public',
+        public string $finalDirectory = '',
+        public string $tempDiskName = 'public',
+    ) {}
+
     public function handle(): void
     {
         $tempDisk = Storage::disk($this->tempDiskName);
         $finalStorage = Storage::disk($this->finalDisk);
 
-        // If the temporary file doesn't exist, we can't do anything
-        if (!$tempDisk->exists($this->tempPath)) {
+        if (! $tempDisk->exists($this->tempPath)) {
             return;
         }
 
-        // Prepare ImageManager
         $manager = new ImageManager(new Driver());
+        $finalPath = null;
 
         try {
-            $imageContents = $tempDisk->get($this->tempPath);
-            $image = $manager->read($imageContents);
-
-            // Optimization logic: resize if larger than 1200px width, encode to jpg 80% quality
+            $image = $manager->read($tempDisk->get($this->tempPath));
             $image->scaleDown(width: 1200);
             $optimizedData = $image->toJpeg(80)->toString();
 
-            // Generate a final filename
-            $extension = 'jpg';
-            $filename = uniqid('img_', true) . '.' . $extension;
-            $finalPath = trim($this->finalDirectory, '/') . '/' . $filename;
+            $filename = uniqid('img_', true).'.jpg';
+            $finalPath = trim($this->finalDirectory, '/').'/'.$filename;
 
-            // Store optimized image
             $finalStorage->put($finalPath, $optimizedData);
 
-            // Update model
-            $this->model->{$this->column} = $finalPath;
-            $this->model->saveQuietly(); // Use saveQuietly to prevent triggering observers again if any
+            DB::transaction(function () use ($finalPath): void {
+                $model = $this->model->newQuery()
+                    ->whereKey($this->model->getKey())
+                    ->lockForUpdate()
+                    ->first();
 
-            // Clean up temporary file
+                if (! $model) {
+                    return;
+                }
+
+                $value = $model->{$this->column};
+
+                if (is_array($value)) {
+                    $model->{$this->column} = array_values(array_map(
+                        fn (mixed $path): mixed => $path === $this->tempPath ? $finalPath : $path,
+                        $value,
+                    ));
+                } else {
+                    $model->{$this->column} = $finalPath;
+                }
+
+                $model->saveQuietly();
+            });
+
             $tempDisk->delete($this->tempPath);
+        } catch (Throwable $e) {
+            if ($finalPath && $finalStorage->exists($finalPath)) {
+                $finalStorage->delete($finalPath);
+            }
 
-        } catch (\Exception $e) {
-            // Log the error or handle it
-            \Log::error('Image processing failed: ' . $e->getMessage());
+            Log::error('Image processing failed', [
+                'model' => $this->model::class,
+                'id' => $this->model->getKey(),
+                'temp_path' => $this->tempPath,
+                'message' => $e->getMessage(),
+            ]);
+
+            throw $e;
         }
     }
 }

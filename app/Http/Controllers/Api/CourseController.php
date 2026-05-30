@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Support\CurriculumApi;
 use Illuminate\Http\Request;
 
 class CourseController extends Controller
@@ -14,92 +15,85 @@ class CourseController extends Controller
     public function index(Request $request)
     {
         $user = auth('api')->user();
-        
-        $query = Course::where('status', 'published');
-        
+
+        $query = Course::query()->where('status', 'published');
+
         if ($user) {
-            $query->where(function($q) use ($user) {
+            $query->where(function ($q) use ($user) {
                 $q->where('enrollment_type', 'open')
-                  ->orWhere(function($sq) use ($user) {
-                      $sq->where('enrollment_type', 'invite')
-                        ->where('school_id', $user->school_id);
-                  });
+                    ->orWhere(function ($sq) use ($user) {
+                        $sq->where('enrollment_type', 'invite')
+                            ->whereHas('institutes', fn ($iq) => $iq->where('schools.id', $user->school_id));
+                    });
             });
         } else {
             $query->where('enrollment_type', 'open');
         }
 
-        $courses = $query->get();
-        
-        $courses->transform(function ($course) {
-            if ($course->cover_image) {
-                $course->cover_image = asset('storage/' . $course->cover_image);
-            }
-            if ($course->course_details_pdf) {
-                $course->course_details_pdf = asset('storage/' . $course->course_details_pdf);
-            }
-            return $course;
+        $courses = $query
+            ->withCount(['modules', 'submodules'])
+            ->get();
+
+        $courses->transform(function (Course $course) {
+            return [
+                'id' => $course->id,
+                'title' => $course->title,
+                'description' => $course->description,
+                'cover_image' => CurriculumApi::storageUrl($course->cover_image),
+                'course_details_pdf' => CurriculumApi::storageUrl($course->course_details_pdf),
+                'start_date' => $course->start_date,
+                'end_date' => $course->end_date,
+                'enrollment_type' => $course->enrollment_type,
+                'status' => $course->status,
+                'modules_count' => $course->modules_count,
+                'sessions_count' => $course->submodules_count,
+            ];
         });
 
         return response()->json([
             'success' => true,
-            'data' => $courses
+            'data' => $courses,
         ]);
     }
 
     /**
-     * Display the specified course with modules and criteria.
+     * Display the specified course with modules, sessions (submodules), and criteria.
      */
     public function show(Request $request, $id)
     {
         $user = auth('api')->user();
-        $course = Course::with([
-            'modules' => function($query) {
-                $query->orderBy('order');
-            },
-            'modules.criterias',
-            'modules.mcqQuestions.options'
-        ])
-        ->where('status', 'published')
-        ->find($id);
 
-        if (!$course) {
+        $course = Course::with(CurriculumApi::courseWithCurriculumRelations())
+            ->where('status', 'published')
+            ->find($id);
+
+        if (! $course) {
             return response()->json([
                 'success' => false,
-                'message' => 'Course not found or not published'
+                'message' => 'Course not found or not published',
             ], 404);
         }
 
-        if ($course->cover_image) {
-            $course->cover_image = asset('storage/' . $course->cover_image);
-        }
-        if ($course->course_details_pdf) {
-            $course->course_details_pdf = asset('storage/' . $course->course_details_pdf);
-        }
-
-        foreach ($course->modules as $module) {
-            if ($module->file_path) {
-                $module->file_path = asset('storage/' . $module->file_path);
-            }
-            
-            // Add completion status if user is authenticated
-            if ($user) {
-                $module->is_completed = $module->isCompletedByUser($user->id);
-            } else {
-                $module->is_completed = false;
-            }
-            
-            foreach ($module->mcqQuestions as $question) {
-                if ($question->question_image) {
-                    $question->question_image = asset('storage/' . $question->question_image);
-                }
-            }
-        }
+        $userId = $user?->id;
 
         return response()->json([
             'success' => true,
             'message' => 'Course details retrieved successfully',
-            'data' => $course
+            'data' => [
+                'id' => $course->id,
+                'title' => $course->title,
+                'description' => $course->description,
+                'cover_image' => CurriculumApi::storageUrl($course->cover_image),
+                'course_details_pdf' => CurriculumApi::storageUrl($course->course_details_pdf),
+                'start_date' => $course->start_date,
+                'end_date' => $course->end_date,
+                'enrollment_type' => $course->enrollment_type,
+                'status' => $course->status,
+                'progress_percentage' => $userId ? $course->calculateProgress($userId) : 0,
+                'modules' => $course->modules
+                    ->map(fn ($module) => CurriculumApi::module($module, $userId))
+                    ->values(),
+            ],
         ]);
     }
 }

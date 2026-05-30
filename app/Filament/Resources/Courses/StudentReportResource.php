@@ -77,11 +77,14 @@ class StudentReportResource extends Resource
                         $courseId = request()->query('tableFilters')['course_id']['value'] ?? null;
                         
                         if ($courseId) {
-                            $total = \App\Models\Module::where('course_id', $courseId)->count();
-                            $completed = \App\Models\StudentProgress::where('user_id', $record->user_id)
-                                ->where('course_id', $courseId)
-                                ->where('status', 'approved')
-                                ->count();
+                            $course = \App\Models\Course::with('modules.submodules')->find($courseId);
+                            $total = $course?->modules->count() ?? 0;
+                            $completed = $course
+                                ? $course->modules->filter(
+                                    fn (\App\Models\Module $module): bool => $module->isCompletedByUser($record->user_id)
+                                )->count()
+                                : 0;
+
                             return "{$completed} / {$total}";
                         }
                         
@@ -161,13 +164,19 @@ class StudentReportResource extends Resource
                         // Handled in modal
                     })
                     ->modalContent(fn ($record) => view('filament.resources.student-report.progress-modal', [
-                        'student' => $record,
-                        'courses' => Course::where(function($q) use ($record) {
-                            $q->where('school_id', $record->school_id)
-                              ->orWhereHas('studentProgress', function($sq) use ($record) {
-                                  $sq->where('user_id', $record->user_id);
-                              });
-                        })->get(),
+                        'student' => $record->load(['user', 'school', 'schoolClass']),
+                        'courses' => Course::query()
+                            ->where('status', 'published')
+                            ->where(function ($q) use ($record) {
+                                $q->where('enrollment_type', 'open')
+                                    ->orWhere(function ($sq) use ($record) {
+                                        $sq->where('enrollment_type', 'invite')
+                                            ->whereHas('institutes', fn ($iq) => $iq->where('schools.id', $record->school_id));
+                                    })
+                                    ->orWhereHas('studentProgress', fn ($sq) => $sq->where('user_id', $record->user_id));
+                            })
+                            ->withCurriculum()
+                            ->get(),
                     ])),
             ]);
     }

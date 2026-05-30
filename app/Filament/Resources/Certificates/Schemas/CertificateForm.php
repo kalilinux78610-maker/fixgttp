@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\School;
 use App\Models\User;
 use App\Models\Project;
+use App\Filament\Support\FileUploadLimits;
 
 class CertificateForm
 {
@@ -23,7 +24,10 @@ class CertificateForm
                     ->label('Background Image')
                     ->disk('public')
                     ->directory('certificate-background')
-                    ->image(),
+                    ->image()
+                    ->maxSize(FileUploadLimits::IMAGE_KB)
+                    ->helperText('Maximum file size: 2 MB')
+                    ->validationMessages(FileUploadLimits::imageMessages()),
 
                 TextInput::make('title')
                     ->label('Title')
@@ -37,7 +41,10 @@ class CertificateForm
                     ->label('Signature Image')
                     ->disk('public')
                     ->directory('certificate-signature')
-                    ->image(),
+                    ->image()
+                    ->maxSize(FileUploadLimits::IMAGE_KB)
+                    ->helperText('Maximum file size: 2 MB')
+                    ->validationMessages(FileUploadLimits::imageMessages()),
 
                 TextInput::make('description')
                     ->label('Description')

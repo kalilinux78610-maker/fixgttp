@@ -48,13 +48,6 @@ class EditFaculty extends EditRecord
         return $record;
     }
 
-    protected function afterSave(): void
-    {
-        if ($this->record->image && str_starts_with($this->record->image, 'temp-uploads/')) {
-            dispatch(new \App\Jobs\ProcessImageUpload($this->record, 'image', $this->record->image, 'public', 'faculty-images', 'public'))->afterResponse();
-        }
-    }
-
     protected function getHeaderActions(): array
     {
         return [

@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Course extends Model
@@ -18,17 +20,58 @@ class Course extends Model
         'start_date',
         'end_date',
         'enrollment_type',
-        'school_id',
         'status',
     ];
 
-    public function school()
+    /**
+     * UI labels for enrollment_type values (keys must match DB: open, invite, batch).
+     *
+     * @return array<string, string>
+     */
+    public static function enrollmentTypeOptions(): array
     {
-        return $this->belongsTo(School::class);
+        return [
+            'open' => 'Available for All Institutes',
+            'invite' => 'Available for Selected Institutes',
+        ];
     }
+
+    public static function enrollmentTypeLabel(?string $type): string
+    {
+        if ($type === null || $type === '') {
+            return '';
+        }
+
+        return static::enrollmentTypeOptions()[$type] ?? ucfirst(str_replace('_', ' ', $type));
+    }
+
+    public function institutes(): BelongsToMany
+    {
+        return $this->belongsToMany(School::class, 'course_institute', 'course_id', 'institute_id')
+            ->withTimestamps();
+    }
+
     public function modules()
     {
         return $this->hasMany(Module::class)->orderBy('order');
+    }
+
+    public function submodules(): HasManyThrough
+    {
+        return $this->hasManyThrough(Submodule::class, Module::class);
+    }
+
+    /**
+     * Eager-load units (modules) and sessions (submodules) for API / reports.
+     */
+    public function scopeWithCurriculum($query)
+    {
+        return $query->with([
+            'modules' => fn ($q) => $q->orderBy('order'),
+            'modules.submodules' => fn ($q) => $q->orderBy('order'),
+            'modules.submodules.mcqQuestions.options',
+            'modules.criterias',
+        ]);
     }
 
     public function studentProgress()
@@ -41,11 +84,7 @@ class Course extends Model
     public function calculateProgress(int $userId): float
     {
         $modules = $this->modules()
-            ->withCount([
-                'mcqAttempts as passed_mcq_count' => fn ($q) => $q->where('user_id', $userId)->where('passed', true),
-                'criterias as total_criteria_count',
-                'studentProgress as approved_progress_count' => fn ($q) => $q->where('user_id', $userId)->where('status', 'approved'),
-            ])
+            ->with('submodules')
             ->get();
 
         $total = $modules->count();
@@ -53,20 +92,9 @@ class Course extends Model
             return 0;
         }
 
-        $completed = $modules->filter(function ($module) {
-            // MCQ-based modules: check if user passed at least once
-            if ($module->type === 'mcq_test' || $module->mcq_enabled) {
-                return $module->passed_mcq_count > 0;
-            }
-
-            // No criteria defined: any approved progress counts
-            if ($module->total_criteria_count === 0) {
-                return $module->approved_progress_count > 0;
-            }
-
-            // Criteria-based: all criteria must be approved
-            return $module->approved_progress_count >= $module->total_criteria_count;
-        })->count();
+        $completed = $modules->filter(
+            fn (Module $module): bool => $module->isCompletedByUser($userId)
+        )->count();
 
         return round(($completed / $total) * 100, 2);
     }

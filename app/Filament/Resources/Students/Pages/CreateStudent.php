@@ -50,11 +50,7 @@ class CreateStudent extends CreateRecord
                 $this->createdUser,
                 $this->temporaryPassword
             ));
-
-        if ($this->record->image && str_starts_with($this->record->image, 'temp-uploads/')) {
-            dispatch(new \App\Jobs\ProcessImageUpload($this->record, 'image', $this->record->image, 'public', 'student-images', 'public'))->afterResponse();
-        }
-    }    
+    }
     
     protected function getRedirectUrl(): string
     {

@@ -10,6 +10,7 @@ use Filament\Forms\Components\FileUpload;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Filament\Forms\Components\DatePicker;
+use App\Filament\Support\FileUploadLimits;
 use App\Models\School;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -158,10 +159,14 @@ class UserForm
                 //     ->dehydrateStateUsing(fn ($state) => Hash::make($state)),
 
                FileUpload::make('avatar')
+                    ->label('Avatar')
                     ->image()
                     ->directory('user-avatars')
-                    ->disk('public') 
-                    ->visibility('public'),
+                    ->disk('public')
+                    ->visibility('public')
+                    ->maxSize(FileUploadLimits::IMAGE_KB)
+                    ->helperText('Maximum file size: 2 MB')
+                    ->validationMessages(FileUploadLimits::imageMessages()),
 
                 TextInput::make('passport_number')
                     ->label('Passport Number')

@@ -20,6 +20,12 @@ class StudentController extends Controller
                 ], 401);
             }
 
+            if ($user->isStudentAccount()) {
+                return response()->json([
+                    'error' => 'Students cannot access the student directory.',
+                ], 403);
+            }
+
             $students = Student::with([
                     'user:id,name,email,phone,avatar',
                     'schoolClass:id,name,section',

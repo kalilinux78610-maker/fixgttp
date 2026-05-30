@@ -9,6 +9,7 @@ class McqAttempt extends Model
     protected $fillable = [
         'user_id',
         'module_id',
+        'submodule_id',
         'score',
         'total_points',
         'percentage',
@@ -28,6 +29,11 @@ class McqAttempt extends Model
     public function module()
     {
         return $this->belongsTo(Module::class);
+    }
+
+    public function submodule()
+    {
+        return $this->belongsTo(Submodule::class);
     }
 
     public function answers()

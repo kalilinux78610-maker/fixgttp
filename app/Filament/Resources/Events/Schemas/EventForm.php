@@ -7,6 +7,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use App\Filament\Support\FileUploadLimits;
 
 class EventForm
 {
@@ -38,17 +39,18 @@ class EventForm
                             ->image()
                             ->multiple()
                             ->maxFiles(20)
-                            ->helperText('Max 2 mb each image, upload 20 images in total')
-                            ->maxSize(2048)
-                            ->directory('events')
-                            ->disk('public')
+                            ->maxParallelUploads(3)
+                            ->helperText('Up to 2 MB per image (20 total). Uploads finish immediately; images are optimized in the background after you save.')
+                            ->maxSize(FileUploadLimits::IMAGE_KB)
+                            ->disk(config('image-upload.temp_disk'))
+                            ->directory(config('image-upload.temp_directory'))
+                            ->visibility('private')
+                            ->uploadingMessage('Uploading image…')
                             ->extraInputAttributes(['required' => false])
                             ->required()
                             ->validationMessages([
-                                'uploaded' => 'Image upload failed. Please upload a valid image under 2 MB.',
-                                'maxFiles' => 'Maximum 20 images upload kari shako.',
-                                'maxSize' => 'Image size 2 MB thi vadhu na hovi joie.',
-                                'image' => 'Only image files allowed.',
+                                ...FileUploadLimits::imageMessages(),
+                                'maxFiles' => 'You may upload a maximum of 20 images.',
                             ])
                     ])
                     ->columnSpanFull(),

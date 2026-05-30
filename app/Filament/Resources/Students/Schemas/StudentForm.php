@@ -9,6 +9,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\FileUpload;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
+use App\Filament\Support\FileUploadLimits;
 use App\Models\School;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -295,11 +296,13 @@ class StudentForm
                 FileUpload::make('image')
                     ->label('Image')
                     ->image()
-                    ->disk('public')
-                    ->directory('temp-uploads')
+                    ->disk(config('image-upload.temp_disk'))
+                    ->directory(config('image-upload.temp_directory'))
                     ->visibility('private')
-                    ->maxSize(2048)
-                    ->helperText('Maximum  size: 2 MB'),
+                    ->uploadingMessage('Uploading image…')
+                    ->maxSize(FileUploadLimits::IMAGE_KB)
+                    ->helperText('Maximum file size: 2 MB')
+                    ->validationMessages(FileUploadLimits::imageMessages()),
 
                 Toggle::make('is_active')
                     ->default(true),

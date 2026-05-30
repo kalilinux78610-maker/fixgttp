@@ -1,0 +1,13 @@
+; Reference PHP upload limits for this application.
+; Copy these values into your php.ini, or include this file from docker/php.
+;
+; Filament limits (must stay BELOW these server values):
+;   Images: 2 MB  (maxSize 2048 KB)
+;   PDFs:   10 MB (maxSize 10240 KB)
+;
+; Server limits should be at least ~2x the largest single Filament limit
+; so Livewire can receive the file and return a friendly validation error
+; instead of PostTooLargeException or temporary UUID errors.
+
+upload_max_filesize = 20M
+post_max_size = 25M

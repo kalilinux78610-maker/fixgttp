@@ -7,6 +7,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use App\Filament\Support\FileUploadLimits;
 
 class SchoolForm
 {
@@ -91,8 +92,9 @@ class SchoolForm
                 ->disk('public')
                 ->directory('school-logos')
                 ->visibility('public')
-                ->maxSize(2048)
-                ->helperText('Maximum  size: 2 MB'),
+                ->maxSize(FileUploadLimits::IMAGE_KB)
+                ->helperText('Maximum file size: 2 MB')
+                ->validationMessages(FileUploadLimits::imageMessages()),
 
             Toggle::make('is_active')
                 ->label('Active')

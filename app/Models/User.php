@@ -155,6 +155,29 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
         return $this->hasMany(StudentProgress::class);
     }
 
+    public function isStudentAccount(): bool
+    {
+        return $this->hasRole('Student');
+    }
+
+    /**
+     * Staff who may view other students' reports and approve/reject submissions (Filament + API).
+     */
+    public function canReviewStudentSubmissions(): bool
+    {
+        if ($this->can('edit_student_reports') || $this->can('view_student_reports')) {
+            return true;
+        }
+
+        return $this->hasAnyRole([
+            'Super Admin',
+            'Admin',
+            'Principal',
+            'National Coordinator',
+            'Faculty',
+        ], 'web');
+    }
+
     public function mcqAttempts(): HasMany
     {
         return $this->hasMany(McqAttempt::class);
