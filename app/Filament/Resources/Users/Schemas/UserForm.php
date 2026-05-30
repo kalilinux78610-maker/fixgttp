@@ -36,7 +36,10 @@ class UserForm
                 ->preload()
                 ->searchable()
                 ->live()
-                ->required(),
+                ->required()
+                ->validationMessages([
+                    'required' => 'This field is required.',
+                ]),
                 Select::make('institute')
                     ->options(function (Get $get) {
                         $isCoordinator = Role::whereIn('id', (array) $get('roles'))
@@ -56,7 +59,8 @@ class UserForm
                             'college' => 'College',
                         ];
                     })
-                    ->required()
+                   ->required()
+              ->extraInputAttributes(['required' => false])
                     ->hidden(fn (Get $get) =>
                         Role::whereIn('id', (array) $get('roles'))
                             ->whereIn('name', ['Super Admin','Admin'])
@@ -98,7 +102,9 @@ class UserForm
                         ! Role::whereIn('id', (array) $get('roles'))
                             ->whereIn('name', ['Super Admin', 'National Coordinator','Admin'])
                             ->exists()
-                    ),
+                    )
+                    ->extraInputAttributes(['required' => false]),
+
 
                 Select::make('coordinated_schools')
                     ->label('Assigned Schools (For National Coordinator)')
@@ -134,17 +140,20 @@ class UserForm
 
                 TextInput::make('name')
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->maxLength(255),
 
                 TextInput::make('email')
                     ->email()
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->unique(ignoreRecord: true),
 
             TextInput::make('phone')
                     ->label('Phone')
                     ->tel()
                     ->required()
+                    ->extraInputAttributes(['required' => false])
                     ->unique(ignoreRecord: true)
                     ->minLength(10)
                     ->maxLength(10)
@@ -157,12 +166,16 @@ class UserForm
                 //     ->dehydrated(fn ($state) => filled($state))
                 //     ->dehydrateStateUsing(fn ($state) => Hash::make($state)),
 
-               FileUpload::make('avatar')
+              FileUpload::make('avatar')
                     ->image()
                     ->directory('user-avatars')
-                    ->disk('public') 
-                    ->visibility('public'),
-
+                    ->disk('public')
+                    ->visibility('public')
+                    ->maxSize(2048) 
+                    ->validationMessages([
+                        'required' => 'Profile image is required.',
+                        'max' => 'Image size must not exceed 2 MB.',
+                    ]),
                 TextInput::make('passport_number')
                     ->label('Passport Number')
                     ->maxLength(30)
