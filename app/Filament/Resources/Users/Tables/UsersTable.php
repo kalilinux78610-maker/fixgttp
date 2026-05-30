@@ -16,9 +16,7 @@ class UsersTable
         return $table
         
             ->columns([
-                TextColumn::make('name')
-                    ->searchable(),
-               ImageColumn::make('avatar')
+                ImageColumn::make('avatar')
                     ->getStateUsing(fn ($record) => $record->avatar
                         ? asset('storage/' . $record->avatar)
                         : null
@@ -26,6 +24,9 @@ class UsersTable
                     ->width(40)
                     ->height(40)
                     ->circular(),
+                TextColumn::make('name')
+                    ->searchable(),
+             
                 TextColumn::make('email')
                     ->label('Email address')
                     ->searchable(),

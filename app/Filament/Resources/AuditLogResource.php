@@ -43,9 +43,15 @@ class AuditLogResource extends Resource
                     ->label('Action'),
                 TextInput::make('model_type')
                     ->label('Model'),
-                TextInput::make('created_at')
+               TextInput::make('created_at')
                     ->label('Time')
-                    ->formatStateUsing(fn ($state) => \Carbon\Carbon::parse($state)->format('d M Y, h:i A')),
+                    ->formatStateUsing(
+                        fn ($state) => $state
+                            ? \Carbon\Carbon::parse($state)
+                                ->timezone(config('app.timezone'))
+                                ->format('d M Y, h:i A')
+                            : null
+                    ),
                 Textarea::make('old_values')
                     ->label('Old Values')
                     ->formatStateUsing(fn ($state) => json_encode($state, JSON_PRETTY_PRINT)),

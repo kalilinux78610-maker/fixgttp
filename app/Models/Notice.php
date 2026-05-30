@@ -16,6 +16,7 @@ class Notice extends Model
         'institute',
         'school_id',
         'school_ids',
+        'college_ids',
         'created_by',
         'title',
         'body',
@@ -33,6 +34,7 @@ class Notice extends Model
 
     protected $casts = [
         'school_ids' => 'array',
+        'college_ids' => 'array',
         'send_push'  => 'boolean',
         'publish_at' => 'datetime',
         'expires_at' => 'datetime',
