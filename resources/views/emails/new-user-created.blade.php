@@ -40,7 +40,18 @@
         Please log in immediately and change your password for security.
     </p>
 
-    <p>Login here: <a href="{{ url('admin/login') }}">{{ url('admin/login') }}</a></p>
+   @if($user->hasRole('Student'))
+        <p>
+            Please use the mobile application to access your account.
+        </p>
+    @else
+        <p>
+            Login here:
+            <a href="{{ url('admin/login') }}">
+                {{ url('admin/login') }}
+            </a>
+        </p>
+    @endif
 
     <p>Thank you,<br>
     {{ config('app.name') }} Team</p>

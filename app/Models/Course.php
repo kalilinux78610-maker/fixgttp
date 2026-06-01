@@ -22,7 +22,10 @@ class Course extends Model
         'enrollment_type',
         'status',
     ];
-
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+    ];
     /**
      * UI labels for enrollment_type values (keys must match DB: open, invite, batch).
      *

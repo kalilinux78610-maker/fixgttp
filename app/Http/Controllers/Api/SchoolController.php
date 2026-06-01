@@ -22,18 +22,55 @@ class SchoolController extends Controller
 
             $schoolId = $user->school_id;
 
-            $schools = School::where('is_active', true)
-                ->when($schoolId, fn ($q) => $q->where('id', $schoolId))
-                ->withCount(['students'])
+            if (! $schoolId && $user->student) {
+                $schoolId = $user->student->school_id;
+            }
+
+            if (! $schoolId && $user->faculty) {
+                $schoolId = $user->faculty->school_id;
+            }
+
+            $query = School::where('is_active', true);
+
+            if (
+                $user->hasRole('Super Admin', 'web') ||
+                $user->hasRole('Super Admin', 'api') ||
+                $user->hasRole('Admin', 'web') ||
+                $user->hasRole('Admin', 'api')
+            ) {
+            }
+
+            elseif (
+                $user->hasRole('National Coordinator', 'web') ||
+                $user->hasRole('National Coordinator', 'api')
+            ) {
+                $query->where('national_coordinator_id', $user->id);
+            }
+
+            else {
+                if (! $schoolId) {
+                    return response()->json([
+                        'message' => 'No school assigned to this user.',
+                        'data'    => [],
+                    ]);
+                }
+
+                $query->where('id', $schoolId);
+            }
+
+            $schools = $query
+                ->withCount('students')
                 ->with([
-                    'users' => fn ($q) => $q->role(['Principal', 'Faculty', 'National Coordinator'], 'web')
+                    'users' => fn ($q) => $q
+                        ->role(['Principal', 'Faculty', 'National Coordinator'], 'web')
                         ->select('id', 'name', 'school_id'),
+
                     'users.roles:id,name',
                 ])
                 ->get()
                 ->map(function ($school) {
-                    // Group pre-loaded users by role (no extra queries)
-                    $grouped = $school->users->groupBy(fn ($u) => $u->roles->pluck('name')->first());
+                    $grouped = $school->users
+                        ->groupBy(fn ($user) => $user->roles->pluck('name')->first());
 
                     return [
                         'id'                 => $school->id,
@@ -43,16 +80,12 @@ class SchoolController extends Controller
                         'phone'              => $school->phone,
                         'email'              => $school->email,
                         'logo'               => $school->logo,
-
-                        // Counts — derived from pre-loaded data, zero extra queries
                         'total_principals'   => $grouped->get('Principal', collect())->count(),
                         'total_faculties'    => $grouped->get('Faculty', collect())->count(),
                         'total_coordinators' => $grouped->get('National Coordinator', collect())->count(),
                         'total_students'     => $school->students_count,
-
-                        // Names — derived from same pre-loaded users
-                        'principals'         => $grouped->get('Principal', collect())->pluck('name'),
-                        'coordinators'       => $grouped->get('National Coordinator', collect())->pluck('name'),
+                        'principals'         => $grouped->get('Principal', collect())->pluck('name')->values(),
+                        'coordinators'       => $grouped->get('National Coordinator', collect())->pluck('name')->values(),
                         'created_at'         => $school->created_at,
                     ];
                 });

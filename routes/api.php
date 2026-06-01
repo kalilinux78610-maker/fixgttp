@@ -16,6 +16,9 @@ use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\FacultyController;
+use App\Http\Controllers\Api\PrincipalController;
+use App\Http\Controllers\Api\StudentApiController;
+use App\Http\Controllers\Api\NationalCoordinatorController;
 
 // ─── Public Auth Routes ───────────────────────────────────────────────────────
 Route::prefix('auth')->group(function () {
@@ -59,4 +62,9 @@ Route::middleware('auth:api')->group(function () {
     Route::post('reports/reject/{submissionId}',   [ReportController::class, 'rejectSubmission']);
     Route::get('/faculties', [FacultyController::class, 'index']); 
     Route::get('/faculties/{id}', [FacultyController::class, 'show']);
+
+    Route::get('/principal/dashboard', [PrincipalController::class, 'index']);
+    Route::get('/student/dashboard', [StudentApiController::class, 'index']);
+    Route::get('/national-coordinator/dashboard', [NationalCoordinatorController::class, 'index']);
 });
+

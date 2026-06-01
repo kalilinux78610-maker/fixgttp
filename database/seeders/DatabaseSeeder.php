@@ -39,7 +39,7 @@ class DatabaseSeeder extends Seeder
 
         // Second Super Admin
         $superAdmin2 = User::firstOrCreate(
-            ['email' => 'muffadalbodgam@efsouls.com'],
+            ['email' => 'muffadal.bodgam.efsoulss@gmail.com'],
             [
                 'name' => 'SuperAdmin 2',
                 'password' => Hash::make('password'),

@@ -50,7 +50,20 @@ class UsersTable
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->visible(function ($record) {
+                        $user = auth()->user();
+
+                        if ($user->hasRole('Super Admin')) {
+                            return true;
+                        }
+
+                        if ($record->hasRole('Super Admin')) {
+                            return false;
+                        }
+
+                        return true;
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

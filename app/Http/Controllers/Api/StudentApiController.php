@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\School;
+use App\Models\SchoolClass;
+use App\Models\Student;
+use App\Models\Faculty;
+use App\Models\Course;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
+
+class StudentApiController extends Controller
+{
+    public function index(): JsonResponse
+    {
+        $user = Auth::guard('api')->user();
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated',
+            ], 401);
+        }
+
+        if (!$user->isStudentAccount()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Forbidden. Only Students can access this dashboard.',
+            ], 403);
+        }
+
+        $student = Student::with(['user:id,name,email,phone,avatar', 'schoolClass', 'school'])
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (!$student) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Student profile not found.',
+            ], 404);
+        }
+
+        $school = $student->school;
+        $schoolClass = $student->schoolClass;
+        $schoolId = $student->school_id;
+
+        $allFaculties = Faculty::with('user:id,name,email,phone,avatar')
+            ->where('school_id', $schoolId)
+            ->where('is_active', true)
+            ->get();
+
+        $myFaculties = $allFaculties->filter(function ($faculty) use ($student) {
+            if ($faculty->institute === 'college') {
+                if ($student->institute !== 'college') {
+                    return false;
+                }
+                if (!empty($faculty->department) && !in_array($student->department, $faculty->department)) {
+                    return false;
+                }
+                if (!empty($faculty->program) && !in_array($student->program, $faculty->program)) {
+                    return false;
+                }
+                if (!empty($faculty->semester) && !in_array((string)$student->semester, array_map('strval', $faculty->semester))) {
+                    return false;
+                }
+                if (!empty($faculty->section) && !in_array($student->section, $faculty->section)) {
+                    return false;
+                }
+                return true;
+            } else {
+                $classes = $faculty->class_id ?? [];
+                return is_array($classes) && in_array($student->class_id, $classes);
+            }
+        })->values()->map(fn ($f) => [
+            'id'            => $f->id,
+            'name'          => $f->user?->name,
+            'email'         => $f->user?->email,
+            'phone'         => $f->user?->phone,
+            'avatar'        => $f->user?->avatar,
+            'roll_number'   => $f->roll_number,
+            'gender'        => $f->gender,
+            'blood_group'   => $f->blood_group,
+            'department'    => $f->department,
+            'semester'      => $f->semester,
+            'program'       => $f->program,
+            'section'       => $f->section,
+        ]);
+
+        $courses = Course::where('status', 'published')
+            ->where(function ($q) use ($schoolId) {
+                $q->where('enrollment_type', 'open')
+                    ->orWhere(function ($sq) use ($schoolId) {
+                        $sq->where('enrollment_type', 'invite')
+                            ->whereHas('institutes', fn ($iq) => $iq->where('schools.id', $schoolId));
+                    });
+            })
+            ->get()
+            ->map(fn ($c) => [
+                'id'                  => $c->id,
+                'title'               => $c->title,
+                'description'         => $c->description,
+                'cover_image'         => $c->cover_image,
+                'start_date'          => $c->start_date?->format('Y-m-d'),
+                'end_date'            => $c->end_date?->format('Y-m-d'),
+                'progress_percentage' => $c->calculateProgress($user->id),
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'profile' => [
+                    'id'               => $student->id,
+                    'name'             => $student->user?->name,
+                    'email'            => $student->user?->email,
+                    'phone'            => $student->user?->phone,
+                    'avatar'           => $student->user?->avatar,
+                    'roll_number'      => $student->roll_number,
+                    'admission_number' => $student->admission_number,
+                    'gender'           => $student->gender,
+                    'blood_group'      => $student->blood_group,
+                    'date_of_birth'    => $student->date_of_birth?->format('Y-m-d'),
+                    'parent_name'      => $student->parent_name,
+                    'parent_mobile'    => $student->parent_mobile,
+                    'department'       => $student->department,
+                    'semester'         => $student->semester,
+                    'program'          => $student->program,
+                    'section'          => $student->section,
+                    'institute_type'   => $student->institute,
+                ],
+                'school' => $school ? [
+                    'id'   => $school->id,
+                    'name' => $school->name,
+                    'code' => $school->code,
+                ] : null,
+                'class' => $schoolClass ? [
+                    'id'      => $schoolClass->id,
+                    'name'    => $schoolClass->name,
+                    'section' => $schoolClass->section,
+                ] : null,
+                'faculties' => $myFaculties,
+                'courses'   => $courses,
+            ]
+        ]);
+    }
+}
