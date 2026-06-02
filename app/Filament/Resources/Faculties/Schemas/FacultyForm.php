@@ -237,13 +237,23 @@ class FacultyForm
                 DatePicker::make('passport_expiry')
                     ->label('Passport Expiry Date'),
 
-                TextInput::make('roll_number')
+               TextInput::make('roll_number')
                     ->label('Faculty Number')
-                    ->maxLength(255),
+                    ->maxLength(255)
+                    ->unique(
+                        table: 'faculties',
+                        column: 'roll_number',
+                        ignoreRecord: true
+                    )
+                    ->validationMessages([
+                        'unique' => 'This faculty number already exists.',
+                    ]),
 
                 DatePicker::make('date_of_birth')
                     ->required()
-                    ->extraInputAttributes(['required' => false]),
+                    ->extraInputAttributes(['required' => false])
+                    ->maxDate(today()),
+                   
 
                 Select::make('gender')
                     ->required()

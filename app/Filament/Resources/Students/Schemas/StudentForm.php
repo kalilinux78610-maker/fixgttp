@@ -239,20 +239,31 @@ class StudentForm
 
               
 
-               TextInput::make('roll_number')
-                    ->label(fn($get) => $get('institute') === 'college'
+              TextInput::make('roll_number')
+                ->label(fn (Get $get) => $get('institute') === 'college'
+                    ? 'Enrolment Number'
+                    : 'Roll Number')
+                ->live()
+                ->maxLength(255)
+                ->unique(
+                    table: 'students',
+                    column: 'roll_number',
+                       ignoreRecord: true  
+                )
+                ->rule('regex:/^[A-Za-z0-9\/]+$/')
+                ->validationMessages([
+                    'regex' => 'PLEASE ENTER A VALID ROLL NUMBER.',
+                ])
+                ->validationAttribute(
+                    fn (Get $get) => $get('institute') === 'college'
                         ? 'Enrolment Number'
-                        : 'Roll Number')
-                    ->live()
-                    ->maxLength(255)
-                    ->rule('regex:/^[A-Za-z0-9\/]+$/')
-                    ->validationMessages([
-                        'regex' => 'PLEASE ENTER A VALID ROLL NUMBER.',
-                    ]),
+                        : 'Roll Number'
+                ),
 
                 DatePicker::make('date_of_birth')
                     ->required()
-                    ->extraInputAttributes(['required'=> false]),
+                    ->extraInputAttributes(['required'=> false])
+                    ->maxDate(today()),
 
                 Select::make('gender')
                     ->required()

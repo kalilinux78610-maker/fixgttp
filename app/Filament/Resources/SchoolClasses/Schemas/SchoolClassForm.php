@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\School;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Illuminate\Validation\Rule;
  
 class SchoolClassForm
 {
@@ -85,13 +86,26 @@ class SchoolClassForm
                     ->preload()
                     ->live(),
  
-                TextInput::make('name')
+               TextInput::make('name')
                     ->label('Class Name')
                     ->required(fn(Get $get) => $get('institute') === 'school')
                     ->hidden(fn(Get $get) => $get('institute') === 'college')
                     ->extraInputAttributes(['required' => false])
                     ->maxLength(255)
-                    ->placeholder('e.g. Grade 10'),
+                    ->placeholder('e.g. Grade 10')
+                    ->rules([
+                        fn (Get $get, $record) => Rule::unique((new \App\Models\SchoolClass())->getTable(), 'name')
+                            ->where(function ($query) use ($get) {
+                                return $query
+                                    ->where('school_id', $get('school_id'))
+                                    ->where('section', $get('section'))
+                                    ->where('academic_year', $get('academic_year'));
+                            })
+                            ->ignore($record?->id),
+                    ])
+                    ->validationMessages([
+                        'unique' => 'This class already exists for the selected school, section, and academic year.',
+                    ]),
  
                 TextInput::make('section')
                     ->label('Section')
