@@ -89,13 +89,13 @@ class SchoolsTable
                 ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make()
-                    ->hidden(fn (\App\Models\School $record) => $record->students()->exists() || $record->faculties()->exists())
+                    ->hidden(fn (\App\Models\School $record) => $record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists())
                     ->before(function ($action, \App\Models\School $record) {
-                        if ($record->students()->exists() || $record->faculties()->exists()) {
+                        if ($record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists()) {
                             \Filament\Notifications\Notification::make()
                                 ->warning()
                                 ->title('Cannot delete institute')
-                                ->body('This institute cannot be deleted because it has associated students or faculties.')
+                                ->body('This institute cannot be deleted because it has associated students, faculties, or classes.')
                                 ->send();
                             
                             $action->halt();
@@ -107,14 +107,14 @@ class SchoolsTable
                     DeleteBulkAction::make()
                         ->before(function ($action, \Illuminate\Database\Eloquent\Collection $records) {
                             $cannotDelete = $records->filter(function ($record) {
-                                return $record->students()->exists() || $record->faculties()->exists();
+                                return $record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists();
                             });
                             
                             if ($cannotDelete->isNotEmpty()) {
                                 \Filament\Notifications\Notification::make()
                                     ->warning()
                                     ->title('Action cancelled')
-                                    ->body('One or more selected institutes have associated students or faculties and cannot be deleted.')
+                                    ->body('One or more selected institutes have associated students, faculties, or classes and cannot be deleted.')
                                     ->send();
                                 
                                 $action->halt();

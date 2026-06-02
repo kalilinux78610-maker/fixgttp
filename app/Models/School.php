@@ -76,6 +76,11 @@ class School extends Model
         return $this->hasMany(Faculty::class);
     }
 
+    public function classes(): HasMany
+    {
+        return $this->hasMany(SchoolClass::class, 'school_id');
+    }
+
     public function courses(): BelongsToMany
     {
         return $this->belongsToMany(Course::class, 'course_institute', 'institute_id', 'course_id')

@@ -52,13 +52,13 @@ class EditSchool extends EditRecord
     {
         return [
             DeleteAction::make()
-                ->hidden(fn (\App\Models\School $record) => $record->students()->exists() || $record->faculties()->exists())
+                ->hidden(fn (\App\Models\School $record) => $record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists())
                 ->before(function ($action, \App\Models\School $record) {
-                    if ($record->students()->exists() || $record->faculties()->exists()) {
+                    if ($record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists()) {
                         \Filament\Notifications\Notification::make()
                             ->warning()
                             ->title('Cannot delete institute')
-                            ->body('This institute cannot be deleted because it has associated students or faculties.')
+                            ->body('This institute cannot be deleted because it has associated students, faculties, or classes.')
                             ->send();
                         
                         $action->halt();
