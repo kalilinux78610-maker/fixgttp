@@ -136,12 +136,39 @@ class SchoolClassesTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->hidden(fn (\App\Models\SchoolClass $record) => $record->students()->exists() || $record->hasFaculties())
+                    ->before(function ($action, \App\Models\SchoolClass $record) {
+                        if ($record->students()->exists() || $record->hasFaculties()) {
+                            \Filament\Notifications\Notification::make()
+                                ->warning()
+                                ->title('Cannot delete class')
+                                ->body('This class cannot be deleted because it has associated students or faculties.')
+                                ->send();
+                            
+                            $action->halt();
+                        }
+                    }),
             ])
 
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->before(function ($action, \Illuminate\Database\Eloquent\Collection $records) {
+                            $cannotDelete = $records->filter(function ($record) {
+                                return $record->students()->exists() || $record->hasFaculties();
+                            });
+                            
+                            if ($cannotDelete->isNotEmpty()) {
+                                \Filament\Notifications\Notification::make()
+                                    ->warning()
+                                    ->title('Action cancelled')
+                                    ->body('One or more selected classes have associated students or faculties and cannot be deleted.')
+                                    ->send();
+                                
+                                $action->halt();
+                            }
+                        }),
                 ]),
                 ActionGroup::make([
                     Action::make('export_csv')

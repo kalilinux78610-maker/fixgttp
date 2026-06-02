@@ -42,4 +42,16 @@ class SchoolClass extends Model
     {
         return $this->hasMany(Homework::class, 'class_id');
     }
+
+    public function students()
+    {
+        return $this->hasMany(Student::class, 'class_id');
+    }
+
+    public function hasFaculties(): bool
+    {
+        return Faculty::whereJsonContains('class_id', (string) $this->id)
+            ->orWhereJsonContains('class_id', $this->id)
+            ->exists();
+    }
 }

@@ -51,7 +51,19 @@ class EditSchool extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->hidden(fn (\App\Models\School $record) => $record->students()->exists() || $record->faculties()->exists())
+                ->before(function ($action, \App\Models\School $record) {
+                    if ($record->students()->exists() || $record->faculties()->exists()) {
+                        \Filament\Notifications\Notification::make()
+                            ->warning()
+                            ->title('Cannot delete institute')
+                            ->body('This institute cannot be deleted because it has associated students or faculties.')
+                            ->send();
+                        
+                        $action->halt();
+                    }
+                }),
         ];
     }
      protected function getRedirectUrl(): string

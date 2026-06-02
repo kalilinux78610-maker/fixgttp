@@ -11,13 +11,21 @@ use Filament\Tables\Table;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
-
+use Filament\Tables\Columns\ImageColumn;
 class SchoolsTable
 {
     public static function configure(Table $table): Table
     {
         return $table
             ->columns([
+                ImageColumn::make('logo')
+                    ->label('Logo')
+                    ->circular()
+                    ->disk('public')
+                    
+                    ->width(50)
+                    ->height(50)
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('institute')
                         ->label('Institute')
                         ->formatStateUsing(fn (string $state): string => ucfirst($state))
@@ -81,10 +89,37 @@ class SchoolsTable
                 ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make()
+                    ->hidden(fn (\App\Models\School $record) => $record->students()->exists() || $record->faculties()->exists())
+                    ->before(function ($action, \App\Models\School $record) {
+                        if ($record->students()->exists() || $record->faculties()->exists()) {
+                            \Filament\Notifications\Notification::make()
+                                ->warning()
+                                ->title('Cannot delete institute')
+                                ->body('This institute cannot be deleted because it has associated students or faculties.')
+                                ->send();
+                            
+                            $action->halt();
+                        }
+                    })
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->before(function ($action, \Illuminate\Database\Eloquent\Collection $records) {
+                            $cannotDelete = $records->filter(function ($record) {
+                                return $record->students()->exists() || $record->faculties()->exists();
+                            });
+                            
+                            if ($cannotDelete->isNotEmpty()) {
+                                \Filament\Notifications\Notification::make()
+                                    ->warning()
+                                    ->title('Action cancelled')
+                                    ->body('One or more selected institutes have associated students or faculties and cannot be deleted.')
+                                    ->send();
+                                
+                                $action->halt();
+                            }
+                        }),
                 ]),
                 ActionGroup::make([
                     Action::make('export_csv')
