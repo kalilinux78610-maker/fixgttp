@@ -39,20 +39,52 @@ class Submodule extends Model
         'mcq_shuffle' => 'boolean',
     ];
 
+    /** @return list<string> */
+    public static function studentSubmissionTypes(): array
+    {
+        return [
+            'report_upload',
+            'test_case',
+            'assignment',
+            'industry_visit',
+            'poster',
+        ];
+    }
+
+    public function expectsStudentSubmission(): bool
+    {
+        return in_array($this->type, self::studentSubmissionTypes(), true);
+    }
+
     public static function typeOptions(): array
     {
         return [
-            'lecture' => 'Lecture',
-            'video' => 'Video',
-            'external_course' => 'External Course',
-            'report_upload' => 'Report Upload (PDF)',
-            'test_case' => 'Case Study (PDF)',
-            'assignment' => 'Assignment (PDF)',
-            'industry_visit' => 'Industry Visit (Image)',
-            'poster' => 'Poster / Blog-style (Image)',
-            'live_session' => 'Live Session',
-            'mcq_test' => 'MCQ Test',
+            'lecture' => 'Lecture (instructions)',
+            'video' => 'Video (URL)',
+            'external_course' => 'External course (URL)',
+            'report_upload' => 'Student submits — Report (PDF)',
+            'test_case' => 'Student submits — Case study (PDF)',
+            'assignment' => 'Student submits — Assignment (PDF)',
+            'industry_visit' => 'Student submits — Image (e.g. visit photo)',
+            'poster' => 'Student submits — Poster / blog image',
+            'live_session' => 'Live session (link)',
+            'mcq_test' => 'MCQ test',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Submodule $submodule): void {
+            if ($submodule->type === 'mcq_test') {
+                return;
+            }
+
+            $submodule->mcq_pass_percent = null;
+            $submodule->mcq_max_attempts = null;
+            $submodule->mcq_time_limit_minutes = null;
+            $submodule->mcq_shuffle = false;
+            $submodule->mcq_show_answers = 'after_attempts';
+        });
     }
 
     public static function deliveryModeOptions(): array

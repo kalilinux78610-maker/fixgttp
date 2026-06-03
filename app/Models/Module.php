@@ -26,19 +26,46 @@ class Module extends Model
         'mcq_show_answers',
     ];
 
+    public function usesMcq(): bool
+    {
+        return $this->type === 'mcq_test' || (bool) $this->mcq_enabled;
+    }
+
+    public function normalizeMcqAttributes(): void
+    {
+        if ($this->usesMcq()) {
+            return;
+        }
+
+        $this->mcq_enabled = false;
+        $this->mcq_shuffle = false;
+        $this->mcq_show_answers = 'after_attempts';
+    }
+
     protected static function booted(): void
     {
         static::saving(function (Module $module): void {
-            if ($module->use_submodules) {
-                foreach (self::STANDALONE_CONTENT_FIELDS as $field) {
-                    if (in_array($field, ['requires_proof_upload', 'mcq_enabled', 'mcq_shuffle'], true)) {
-                        $module->{$field} = false;
+            $module->normalizeMcqAttributes();
 
-                        continue;
-                    }
+            if (! $module->use_submodules) {
+                return;
+            }
 
-                    $module->{$field} = null;
+            foreach (self::STANDALONE_CONTENT_FIELDS as $field) {
+                if (in_array($field, ['requires_proof_upload', 'mcq_enabled', 'mcq_shuffle'], true)) {
+                    $module->{$field} = false;
+
+                    continue;
                 }
+
+                // DB column is NOT NULL — use defaults when unit uses sessions (MCQ lives on submodules).
+                if ($field === 'mcq_show_answers') {
+                    $module->{$field} = 'after_attempts';
+
+                    continue;
+                }
+
+                $module->{$field} = null;
             }
         });
 

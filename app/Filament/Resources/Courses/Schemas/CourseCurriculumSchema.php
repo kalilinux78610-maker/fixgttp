@@ -18,6 +18,51 @@ use Illuminate\Validation\Rule;
 
 class CourseCurriculumSchema
 {
+    protected static function isStudentSubmissionType(Get $get): bool
+    {
+        return in_array($get('type'), Submodule::studentSubmissionTypes(), true);
+    }
+
+    /**
+     * Instructions for students + optional reference file (students upload their own work).
+     *
+     * @return array<int, mixed>
+     */
+    protected static function studentSubmissionActivityFields(callable $visible, ?callable $dehydrated = null): array
+    {
+        $dehydrate = $dehydrated ?? $visible;
+
+        return [
+            RichEditor::make('overview')
+                ->label('Activity instructions & guidelines')
+                ->helperText('Tell students what to do. They will submit their work in the format you selected above (PDF, image, etc.).')
+                ->required(fn (Get $get): bool => $visible($get))
+                ->extraInputAttributes(['required' => false])
+                ->validationMessages(['required' => 'Activity instructions are required.'])
+                ->visible($visible)
+                ->dehydrated($dehydrate)
+                ->columnSpanFull(),
+
+            FileUpload::make('file_path')
+                ->label(fn (Get $get) => match ($get('type')) {
+                    'report_upload', 'test_case', 'assignment' => 'Reference PDF for students (optional)',
+                    default => 'Reference image for students (optional)',
+                })
+                ->acceptedFileTypes(fn (Get $get): array => in_array($get('type'), ['report_upload', 'test_case', 'assignment'], true)
+                    ? ['application/pdf']
+                    : ['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                ->image(fn (Get $get): bool => ! in_array($get('type'), ['report_upload', 'test_case', 'assignment'], true))
+                ->disk('public')
+                ->maxSize(fn (Get $get): int => in_array($get('type'), ['report_upload', 'test_case', 'assignment'], true)
+                    ? FileUploadLimits::PDF_KB
+                    : FileUploadLimits::IMAGE_KB)
+                ->helperText('Optional sample or briefing material. Do not upload the student’s submission here.')
+                ->visible($visible)
+                ->dehydrated($dehydrate)
+                ->columnSpanFull(),
+        ];
+    }
+
     public static function section(): Section
     {
         return Section::make('Course Units & Modules')
@@ -203,55 +248,10 @@ class CourseCurriculumSchema
                 ->dehydrated($visibleWhenStandalone)
                 ->columnSpanFull(),
 
-            FileUpload::make('file_path')
-                ->label(fn (Get $get) => match ($get('type')) {
-                    'report_upload' => 'Report (PDF)',
-                    'test_case' => 'Case study (PDF)',
-                    'assignment' => 'Assignment (PDF)',
-                    default => 'Document (PDF)',
-                })
-                ->acceptedFileTypes(['application/pdf'])
-                ->disk('public')
-                ->maxSize(FileUploadLimits::PDF_KB)
-                ->required(fn (Get $get): bool => $visibleWhenStandalone($get) && in_array($get('type'), ['report_upload', 'test_case', 'assignment'], true))
-                ->extraInputAttributes(['required' => false])
-                ->validationMessages([
-                    'required' => 'PDF upload is required.',
-                    ...FileUploadLimits::pdfMessages(),
-                ])
-                ->visible(fn (Get $get): bool => $visibleWhenStandalone($get) && in_array($get('type'), ['report_upload', 'test_case', 'assignment'], true))
-                ->dehydrated($visibleWhenStandalone)
-                ->columnSpanFull(),
-
-            FileUpload::make('file_path')
-                ->label('Image')
-                ->image()
-                ->disk('public')
-                ->maxSize(FileUploadLimits::IMAGE_KB)
-                ->required(fn (Get $get): bool => $visibleWhenStandalone($get) && $get('type') === 'industry_visit')
-                ->extraInputAttributes(['required' => false])
-                ->validationMessages([
-                    'required' => 'Image upload is required.',
-                    ...FileUploadLimits::imageMessages(),
-                ])
-                ->visible(fn (Get $get): bool => $visibleWhenStandalone($get) && $get('type') === 'industry_visit')
-                ->dehydrated($visibleWhenStandalone)
-                ->columnSpanFull(),
-
-            FileUpload::make('file_path')
-                ->label('Poster image')
-                ->image()
-                ->disk('public')
-                ->maxSize(FileUploadLimits::IMAGE_KB)
-                ->required(fn (Get $get): bool => $visibleWhenStandalone($get) && $get('type') === Submodule::TYPE_POSTER)
-                ->extraInputAttributes(['required' => false])
-                ->validationMessages([
-                    'required' => 'Poster image is required.',
-                    ...FileUploadLimits::imageMessages(),
-                ])
-                ->visible(fn (Get $get): bool => $visibleWhenStandalone($get) && $get('type') === Submodule::TYPE_POSTER)
-                ->dehydrated($visibleWhenStandalone)
-                ->columnSpanFull(),
+            ...self::studentSubmissionActivityFields(
+                fn (Get $get): bool => $visibleWhenStandalone($get) && self::isStudentSubmissionType($get),
+                $visibleWhenStandalone,
+            ),
         ];
     }
 
@@ -300,9 +300,11 @@ class CourseCurriculumSchema
                     ->columns(3)
                     ->columnSpanFull(),
                 Section::make('Session content')
-                    ->description(fn (Get $get): string => $get('type') === 'mcq_test'
-                        ? 'Set pass rules and add MCQ questions below.'
-                        : 'Fields depend on the content type selected above.')
+                    ->description(fn (Get $get): string => match (true) {
+                        $get('type') === 'mcq_test' => 'Set pass rules and add MCQ questions below.',
+                        self::isStudentSubmissionType($get) => 'Add instructions for students. They will upload their work (PDF/image) in the app — you do not upload their submission here.',
+                        default => 'Fields depend on the content type selected above.',
+                    })
                     ->schema(self::submoduleContentFields())
                     ->columnSpanFull(),
             ])
@@ -383,52 +385,9 @@ class CourseCurriculumSchema
                 ->visible(fn (Get $get): bool => $notLecture($get) && $get('type') === 'external_course')
                 ->columnSpanFull(),
 
-            FileUpload::make('file_path')
-                ->label(fn (Get $get) => match ($get('type')) {
-                    'report_upload' => 'Report (PDF)',
-                    'test_case' => 'Case study (PDF)',
-                    'assignment' => 'Assignment (PDF)',
-                    default => 'Document (PDF)',
-                })
-                ->acceptedFileTypes(['application/pdf'])
-                ->disk('public')
-                ->maxSize(FileUploadLimits::PDF_KB)
-                ->required(fn (Get $get): bool => $notLecture($get) && in_array($get('type'), ['report_upload', 'test_case', 'assignment'], true))
-                ->extraInputAttributes(['required' => false])
-                ->validationMessages([
-                    'required' => 'PDF upload is required.',
-                    ...FileUploadLimits::pdfMessages(),
-                ])
-                ->visible(fn (Get $get): bool => $notLecture($get) && in_array($get('type'), ['report_upload', 'test_case', 'assignment'], true))
-                ->columnSpanFull(),
-
-            FileUpload::make('file_path')
-                ->label('Image')
-                ->image()
-                ->disk('public')
-                ->maxSize(FileUploadLimits::IMAGE_KB)
-                ->required(fn (Get $get): bool => $notLecture($get) && $get('type') === 'industry_visit')
-                ->extraInputAttributes(['required' => false])
-                ->validationMessages([
-                    'required' => 'Image upload is required.',
-                    ...FileUploadLimits::imageMessages(),
-                ])
-                ->visible(fn (Get $get): bool => $notLecture($get) && $get('type') === 'industry_visit')
-                ->columnSpanFull(),
-
-            FileUpload::make('file_path')
-                ->label('Poster image')
-                ->image()
-                ->disk('public')
-                ->maxSize(FileUploadLimits::IMAGE_KB)
-                ->required(fn (Get $get): bool => $notLecture($get) && $get('type') === Submodule::TYPE_POSTER)
-                ->extraInputAttributes(['required' => false])
-                ->validationMessages([
-                    'required' => 'Poster image is required.',
-                    ...FileUploadLimits::imageMessages(),
-                ])
-                ->visible(fn (Get $get): bool => $notLecture($get) && $get('type') === Submodule::TYPE_POSTER)
-                ->columnSpanFull(),
+            ...self::studentSubmissionActivityFields(
+                fn (Get $get): bool => $notLecture($get) && self::isStudentSubmissionType($get),
+            ),
 
             ...self::submoduleMcqFields(),
         ];
@@ -448,7 +407,7 @@ class CourseCurriculumSchema
                 ->description('Configure pass rules and add questions for this session.')
                 ->visible($isMcqSession)
                 ->schema([
-                    ...self::mcqSettingsFields(),
+                    ...self::mcqSettingsFields($isMcqSession),
                     self::mcqQuestionsRepeater($isMcqSession),
                 ])
                 ->columns(3)
@@ -468,7 +427,9 @@ class CourseCurriculumSchema
                     ->label('Include MCQ quiz')
                     ->live()
                     ->hidden(fn (Get $get): bool => $get('type') === 'mcq_test'),
-                ...self::mcqSettingsFields(),
+                ...self::mcqSettingsFields(
+                    fn (Get $get): bool => (bool) $get('mcq_enabled') || $get('type') === 'mcq_test'
+                ),
                 self::mcqQuestionsRepeater(
                     fn (Get $get): bool => $get('mcq_enabled') || $get('type') === 'mcq_test'
                 ),
@@ -480,23 +441,29 @@ class CourseCurriculumSchema
     /**
      * @return array<int, mixed>
      */
-    protected static function mcqSettingsFields(): array
+    protected static function mcqSettingsFields(?callable $dehydratedWhen = null): array
     {
+        $dehydrate = $dehydratedWhen ?? fn (): bool => true;
+
         return [
             TextInput::make('mcq_pass_percent')
                 ->label('Pass %')
                 ->numeric()
                 ->suffix('%')
-                ->default(60),
+                ->default(60)
+                ->dehydrated($dehydrate),
             TextInput::make('mcq_max_attempts')
                 ->label('Max attempts')
                 ->numeric()
-                ->default(3),
+                ->default(3)
+                ->dehydrated($dehydrate),
             Toggle::make('mcq_shuffle')
-                ->label('Shuffle questions'),
+                ->label('Shuffle questions')
+                ->dehydrated($dehydrate),
             TextInput::make('mcq_time_limit_minutes')
                 ->label('Time limit (minutes)')
-                ->numeric(),
+                ->numeric()
+                ->dehydrated($dehydrate),
             Select::make('mcq_show_answers')
                 ->label('Show answers')
                 ->options([
@@ -504,7 +471,8 @@ class CourseCurriculumSchema
                     'after_attempts' => 'After attempts',
                     'never' => 'Never',
                 ])
-                ->default('after_attempts'),
+                ->default('after_attempts')
+                ->dehydrated($dehydrate),
         ];
     }
 
