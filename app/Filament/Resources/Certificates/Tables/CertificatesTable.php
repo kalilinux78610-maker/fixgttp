@@ -2,8 +2,7 @@
 
 namespace App\Filament\Resources\Certificates\Tables;
 
-use Filament\Tables\Columns\ImageColumn;
-use Filament\Tables\Columns\TextColumn;
+  use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Actions\EditAction;
@@ -13,7 +12,9 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
-
+use Illuminate\Database\Eloquent\Builder;
+use App\Models\Course;
+use Filament\Tables\Columns\ImageColumn;
 class CertificatesTable
 {
     public static function configure(Table $table): Table
@@ -22,8 +23,21 @@ class CertificatesTable
             ->columns([
                  ImageColumn::make('background')
                     ->label('Background')
-                     ->disk('public')
-                     
+                    ->disk('public')
+                    ->toggleable(),
+
+                TextColumn::make('type')
+                    ->label('Type')
+                    ->badge()
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(),
+
+                TextColumn::make('courses_list')
+                    ->label('Courses')
+                    ->getStateUsing(fn ($record) => $record->getCoursesList()->pluck('title')->join(', '))
+                    ->limit(50)
+                    ->tooltip(fn ($record) => $record->getCoursesList()->pluck('title')->join(', '))
                     ->toggleable(),
 
                 TextColumn::make('title')
@@ -39,7 +53,7 @@ class CertificatesTable
                     ->toggleable(),
 
                 ImageColumn::make('signature')
-                     ->disk('public')
+                    ->disk('public')
                     ->label('Signature')
                     ->toggleable(),
 
@@ -50,10 +64,25 @@ class CertificatesTable
                     ->toggleable(),
             ])
             ->filters([
-                SelectFilter::make('school_id')
-                    ->relationship('school', 'name'),
-                SelectFilter::make('student_id')
-                    ->relationship('student', 'name'),
+                SelectFilter::make('course_ids')
+                    ->label('Course')
+                    ->options(Course::pluck('title', 'id')->toArray())
+                    ->query(function (Builder $query, array $data): Builder {
+                        if (empty($data['value'])) {
+                            return $query;
+                        }
+                        return $query->whereJsonContains('course_ids', (string) $data['value']);
+                    }),
+
+                SelectFilter::make('type')
+                    ->label('Certificate Type')
+                    ->options([
+                        'Completion' => 'Completion',
+                        'Participation' => 'Participation',
+                        'Appreciation' => 'Appreciation',
+                        'Achievement' => 'Achievement',
+                        'Excellence' => 'Excellence',
+                    ]),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -64,90 +93,6 @@ class CertificatesTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-                // ActionGroup::make([
-                //     Action::make('export_csv')
-                //         ->label('CSV')
-                //         ->icon('heroicon-o-document-text')
-                //         ->url(fn($livewire) => route('export.certificates', array_filter([
-                //             'format'  => 'csv',
-                //             'search'  => $livewire->tableSearch ?? null,
-                //             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                //             'columns' => (function($livewire) {
-                //                 $defaultVisible = ['background', 'title', 'sub_title', 'signature', 'description'];
-                //                 $allCols = ['background', 'title', 'sub_title', 'signature', 'description'];
-                //                 $tableColumns = $livewire->tableColumns ?? [];
-                //                 if (!empty($tableColumns)) {
-                //                     $visible = [];
-                //                     foreach ($tableColumns as $item) {
-                //                         if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
-                //                             $visible[] = $item['name'];
-                //                         }
-                //                     }
-                //                     $visible = array_intersect($allCols, $visible);
-                //                 } else {
-                //                     $visible = $defaultVisible;
-                //                 }
-                //                 return implode(',', $visible);
-                //             })($livewire),
-                //         ])))
-                //         ->openUrlInNewTab(),
-                //     Action::make('export_excel')
-                //         ->label('Excel')
-                //         ->icon('heroicon-o-table-cells')
-                //         ->url(fn($livewire) => route('export.certificates', array_filter([
-                //             'format'  => 'xlsx',
-                //             'search'  => $livewire->tableSearch ?? null,
-                //             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                //             'columns' => (function($livewire) {
-                //                 $defaultVisible = ['background', 'title', 'sub_title', 'signature', 'description'];
-                //                 $allCols = ['background', 'title', 'sub_title', 'signature', 'description'];
-                //                 $tableColumns = $livewire->tableColumns ?? [];
-                //                 if (!empty($tableColumns)) {
-                //                     $visible = [];
-                //                     foreach ($tableColumns as $item) {
-                //                         if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
-                //                             $visible[] = $item['name'];
-                //                         }
-                //                     }
-                //                     $visible = array_intersect($allCols, $visible);
-                //                 } else {
-                //                     $visible = $defaultVisible;
-                //                 }
-                //                 return implode(',', $visible);
-                //             })($livewire),
-                //         ])))
-                //         ->openUrlInNewTab(),
-                //     Action::make('export_pdf')
-                //         ->label('PDF')
-                //         ->icon('heroicon-o-document-arrow-down')
-                //         ->url(fn($livewire) => route('export.certificates', array_filter([
-                //             'format'  => 'pdf',
-                //             'search'  => $livewire->tableSearch ?? null,
-                //             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                //             'columns' => (function($livewire) {
-                //                 $defaultVisible = ['background', 'title', 'sub_title', 'signature', 'description'];
-                //                 $allCols = ['background', 'title', 'sub_title', 'signature', 'description'];
-                //                 $tableColumns = $livewire->tableColumns ?? [];
-                //                 if (!empty($tableColumns)) {
-                //                     $visible = [];
-                //                     foreach ($tableColumns as $item) {
-                //                         if (($item['type'] ?? '') === 'column' && ($item['isToggled'] ?? false)) {
-                //                             $visible[] = $item['name'];
-                //                         }
-                //                     }
-                //                     $visible = array_intersect($allCols, $visible);
-                //                 } else {
-                //                     $visible = $defaultVisible;
-                //                 }
-                //                 return implode(',', $visible);
-                //             })($livewire),
-                //         ])))
-                //         ->openUrlInNewTab(),
-                // ])
-                // ->label('Download')
-                // ->icon('heroicon-o-arrow-down-tray')
-                // ->button()
-                // ->color('primary'),
             ]);
     }
 }

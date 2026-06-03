@@ -36,11 +36,16 @@ class Student extends Model
         'program',
         'image',
         'section',
+        'father_name',
+        'father_contact_number',
+        'alternative_mobile_number',
+        'mobile_number',
     ];
 
     protected $casts = [
         'date_of_birth' => 'date',
         'is_active' => 'boolean',
+        'image'=>'array'
     ];
 
     public function user(): BelongsTo

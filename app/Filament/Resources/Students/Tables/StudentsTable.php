@@ -17,12 +17,18 @@ use Filament\Forms\Components\Select;
 use Illuminate\Database\Eloquent\Builder;
 use Filament\Actions\ViewAction;
 use App\Models\School;
+use Filament\Tables\Columns\ImageColumn;
 class StudentsTable
 {
     public static function configure(Table $table): Table
     {
         return $table
             ->columns([
+                ImageColumn::make('image')
+                    ->label('Profile')
+                    ->disk('public')
+                    ->circular()
+                    ->toggleable(isToggledHiddenByDefault: false),
                  TextColumn::make('institute')
                         ->label('Institute')
                         ->formatStateUsing(fn (string $state): string => ucfirst($state))

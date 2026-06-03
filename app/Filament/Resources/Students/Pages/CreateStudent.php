@@ -56,4 +56,14 @@ class CreateStudent extends CreateRecord
     {
         return $this->getResource()::getUrl('index');
     }
+    protected function getForms(): array
+    {
+        return [
+            'form' => $this->makeForm()
+                ->schema($this->getFormSchema())
+                ->model($this->getModel())
+                ->statePath('data')
+                ->extraAttributes(['novalidate' => true]), // ← yaha add karo
+        ];
+    }
 }

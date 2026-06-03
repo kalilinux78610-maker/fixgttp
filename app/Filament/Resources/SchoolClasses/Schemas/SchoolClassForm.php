@@ -113,7 +113,11 @@ class SchoolClassForm
                     ->extraInputAttributes(['required' => false])
                     ->hidden(fn(Get $get) => $get('institute') === 'college')
                     ->maxLength(255)
-                    ->placeholder('e.g. A'),
+                    ->placeholder('e.g. A')
+                    ->rules(['regex:/^[^-]*$/'])
+                    ->validationMessages([
+                        'regex' => 'Section cannot contain negative values.',
+                    ]),
  
                 TextInput::make('program')
                     ->label('Program')

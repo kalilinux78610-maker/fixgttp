@@ -119,6 +119,7 @@ class FacultyForm
 
             Select::make('section')
                 ->label('Section')
+                ->required()
                 ->multiple()
                 ->options(function (Get $get) {
 
@@ -225,14 +226,19 @@ class FacultyForm
 
                 TextInput::make('passport_number')
                     ->label('Passport Number')
-                    // ->required()
-                    // ->extraInputAttributes(['required' => false])
                     ->maxLength(30)
+                    ->minLength(6)
+                    ->rule('regex:/^[A-Za-z0-9]+$/')
+                    ->validationMessages([
+                        'regex' => 'PLEASE ENTER A VALID PASSPORT NUMBER.',
+                    ])
                     ->unique(
                         table: 'users',
                         column: 'passport_number',
                         ignorable: fn ($record) => $record?->user
-                    ),
+                    )
+                    ->dehydrateStateUsing(fn($state) => filled($state) ? strtoupper($state) : null)
+                    ->placeholder('e.g. A1234567'),
 
                 DatePicker::make('passport_expiry')
                     ->label('Passport Expiry Date'),
@@ -249,10 +255,15 @@ class FacultyForm
                         'unique' => 'This faculty number already exists.',
                     ]),
 
-                DatePicker::make('date_of_birth')
+               DatePicker::make('date_of_birth')
                     ->required()
                     ->extraInputAttributes(['required' => false])
-                    ->maxDate(today()),
+                    ->rule(fn() => 'after_or_equal:' . now()->subYears(120)->toDateString())
+                    ->rule(fn() => 'before_or_equal:' . today()->toDateString())
+                    ->validationMessages([
+                        'after_or_equal' => 'Please enter a valid date of birth.',
+                        'before_or_equal' => 'Date of birth cannot be in the future.',
+                    ]),
                    
 
                 Select::make('gender')

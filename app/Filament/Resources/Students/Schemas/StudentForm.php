@@ -220,6 +220,7 @@ class StudentForm
                 TextInput::make('passport_number')
                     ->label('Passport Number')
                     ->maxLength(30)
+                    ->minLength(6)
                     ->rule('regex:/^[A-Za-z0-9]+$/')
                     ->validationMessages([
                         'regex' => 'PLEASE ENTER A VALID PASSPORT NUMBER.',
@@ -228,7 +229,9 @@ class StudentForm
                         table: 'users',
                         column: 'passport_number',
                         ignorable: fn($record) => $record?->user
-                    ),
+                    )
+                    ->dehydrateStateUsing(fn($state) => filled($state) ? strtoupper($state) : null)
+                    ->placeholder('e.g. A1234567'),
 
                 DatePicker::make('passport_expiry')
                     ->label('Passport Expiry Date')
@@ -241,10 +244,12 @@ class StudentForm
 
               TextInput::make('roll_number')
                 ->label(fn (Get $get) => $get('institute') === 'college'
-                    ? 'Enrolment Number'
+                    ? 'Enrollment Number'
                     : 'Roll Number')
                 ->live()
                 ->maxLength(255)
+                ->extraInputAttributes(['required' => false])
+                ->required()
                 ->unique(
                     table: 'students',
                     column: 'roll_number',
@@ -256,14 +261,19 @@ class StudentForm
                 ])
                 ->validationAttribute(
                     fn (Get $get) => $get('institute') === 'college'
-                        ? 'Enrolment Number'
+                        ? 'Enrollment Number'
                         : 'Roll Number'
                 ),
 
-                DatePicker::make('date_of_birth')
-                    ->required()
-                    ->extraInputAttributes(['required'=> false])
-                    ->maxDate(today()),
+              DatePicker::make('date_of_birth')
+                        ->required()
+                        ->extraInputAttributes(['required' => false])
+                        ->rule(fn() => 'after_or_equal:' . now()->subYears(120)->toDateString())
+                        ->rule(fn() => 'before_or_equal:' . today()->toDateString())
+                        ->validationMessages([
+                            'after_or_equal' => 'Please enter a valid date of birth.',
+                            'before_or_equal' => 'Date of birth cannot be in the future.',
+                        ]),
 
                 Select::make('gender')
                     ->required()
@@ -288,15 +298,59 @@ class StudentForm
                     ])
                     ->searchable()
                     ->placeholder('Select Blood Group'),
+                    
+               TextInput::make('mobile_number')
+                    ->label('Mobile Number')
+                    ->live()
+                    ->afterStateUpdated(fn ($state, $set) =>
+                        $set('mobile_number', preg_replace('/[^0-9]/', '', $state))
+                    )
+                    ->maxLength(10)
+                    ->regex('/^[0-9]{10}$/')
+                    ->unique(ignoreRecord: true),
+
+                TextInput::make('alternative_mobile_number')
+                    ->label('Alternative Mobile Number')
+                    ->tel()
+                    ->live()
+                    ->afterStateUpdated(fn ($state, $set) =>
+                        $set('alternative_mobile_number', preg_replace('/[^0-9]/', '', $state))
+                    )
+                    ->maxLength(10)
+                    ->regex('/^[0-9]{10}$/') 
+                    ->helperText('Enter a 10-digit phone number'),
+
+                TextInput::make('father_name')
+                    ->label('Father Name')
+                    ->maxLength(255),
+
+                TextInput::make('father_contact_number')
+                    ->label('Father Mobile Number')
+                    ->tel()
+                    ->live()
+                    ->afterStateUpdated(fn ($state, $set) =>
+                        $set('father_contact_number', preg_replace('/[^0-9]/', '', $state))
+                    )
+                    ->maxLength(10)
+                    ->regex('/^[0-9]{10}$/') 
+                    ->helperText('Enter a 10-digit phone number')
+                    ->unique(ignoreRecord: true),
 
                 TextInput::make('parent_name')
-                    ->label('Parents Name')
+                    ->label('Mother Name')
                     ->maxLength(255),
 
                 TextInput::make('parent_mobile')
-                    ->label('Parents Mobile Number')
+                    ->label('Mother Mobile Number')
                     ->tel()
-                    ->maxLength(255),
+                     ->live()
+                    ->afterStateUpdated(fn ($state, $set) =>
+                        $set('parent_mobile', preg_replace('/[^0-9]/', '', $state))
+                    )
+                    ->maxLength(10)
+                    ->regex('/^[0-9]{10}$/') 
+                    ->helperText('Enter a 10-digit phone number')
+                    ->unique(ignoreRecord: true),
 
                 TextInput::make('city')
                     ->required()

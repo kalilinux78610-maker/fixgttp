@@ -17,6 +17,7 @@ use App\Models\School;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\ImageColumn;
 
 class FacultiesTable
 {
@@ -24,6 +25,11 @@ class FacultiesTable
     {
         return $table
             ->columns([
+                ImageColumn::make('image')
+                    ->label('Profile')
+                    ->disk('public')
+                    ->circular()
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('institute')
                         ->label('Institute')
                         ->formatStateUsing(fn (string $state): string => ucfirst($state))
