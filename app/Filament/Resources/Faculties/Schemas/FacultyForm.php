@@ -106,8 +106,12 @@ class FacultyForm
                     ->options(function (Get $get) {
                         return \App\Models\SchoolClass::where('institute', 'school')
                             ->where('school_id', $get('school_id'))
-                            ->pluck('name', 'id')
-                            ->filter()
+                            ->get()
+                            ->mapWithKeys(function ($class) {
+                                return [
+                                    $class->id => "{$class->name} - AY {$class->academic_year}",
+                                ];
+                            })
                             ->toArray();
                     })
                     ->live()
@@ -115,7 +119,8 @@ class FacultyForm
                     ->hidden(fn (Get $get) => $get('institute') === 'college')
                     ->required()
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->dehydrateStateUsing(fn ($state, Get $get) => $get('institute') === 'school' ? $state : null),
 
             Select::make('section')
                 ->label('Section')
@@ -137,7 +142,8 @@ class FacultyForm
                     $get('institute') === 'college' || blank($get('class_id'))
                 )
                 ->searchable()
-                ->preload(),
+                ->preload()
+                ->dehydrateStateUsing(fn ($state, Get $get) => $get('institute') === 'school' ? $state : null),
 
                 // Only for College
                 Select::make('program')
@@ -158,7 +164,8 @@ class FacultyForm
                     })
                     ->required(fn (Get $get) => $get('institute') === 'college')
                     ->extraInputAttributes(['required' => false])
-                    ->hidden(fn (Get $get) => $get('institute') === 'school'),
+                    ->hidden(fn (Get $get) => $get('institute') === 'school')
+                    ->dehydrateStateUsing(fn ($state, Get $get) => $get('institute') === 'college' ? $state : null),
 
                 Select::make('department')
                     ->label('Department')
@@ -179,7 +186,8 @@ class FacultyForm
                     ->afterStateUpdated(fn (Set $set) => $set('semester', []))
                     ->required(fn (Get $get) => $get('institute') === 'college')
                     ->extraInputAttributes(['required' => false])
-                    ->hidden(fn (Get $get) => $get('institute') === 'school'),
+                    ->hidden(fn (Get $get) => $get('institute') === 'school')
+                    ->dehydrateStateUsing(fn ($state, Get $get) => $get('institute') === 'college' ? $state : null),
 
                 Select::make('semester')
                     ->label('Semester')
@@ -199,7 +207,8 @@ class FacultyForm
                     })
                     ->required(fn (Get $get) => $get('institute') === 'college')
                     ->extraInputAttributes(['required' => false])
-                    ->hidden(fn (Get $get) => $get('institute') === 'school'),
+                    ->hidden(fn (Get $get) => $get('institute') === 'school')
+                    ->dehydrateStateUsing(fn ($state, Get $get) => $get('institute') === 'college' ? $state : null),
 
             //    TextInput::make('academic_year')
             //             ->label('Academic Year')
@@ -228,9 +237,16 @@ class FacultyForm
                     ->label('Passport Number')
                     ->maxLength(30)
                     ->minLength(6)
-                    ->rule('regex:/^[A-Za-z0-9]+$/')
+                     ->rules([
+                        function ($attribute, $value, $fail) {
+                            if (str_starts_with($value, '-')) {
+                                $fail('Negative values are not allowed.');
+                            }
+                        },
+                        'regex:/^[A-Za-z0-9]{8}$/',
+                    ])
                     ->validationMessages([
-                        'regex' => 'PLEASE ENTER A VALID PASSPORT NUMBER.',
+                        'regex' => 'Passport Number must contain exactly 8 alphanumeric characters.',
                     ])
                     ->unique(
                         table: 'users',
@@ -243,15 +259,18 @@ class FacultyForm
                 DatePicker::make('passport_expiry')
                     ->label('Passport Expiry Date'),
 
-               TextInput::make('roll_number')
+             TextInput::make('roll_number')
                     ->label('Faculty Number')
-                    ->maxLength(255)
+                    ->numeric()
+                    ->rules(['integer', 'min:0'])
                     ->unique(
                         table: 'faculties',
                         column: 'roll_number',
                         ignoreRecord: true
                     )
                     ->validationMessages([
+                        'min' => 'Negative values are not allowed.',
+                        'integer' => 'Faculty Number must be a valid number.',
                         'unique' => 'This faculty number already exists.',
                     ]),
 

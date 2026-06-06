@@ -49,20 +49,58 @@ class UsersTable
                 //
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make()
+                EditAction::make()
                     ->visible(function ($record) {
-                        $user = auth()->user();
+                        $authUser = auth()->user();
 
-                        if ($user->hasRole('Super Admin')) {
+                        if ($authUser->hasRole('Super Admin')) {
                             return true;
                         }
 
-                        if ($record->hasRole('Super Admin')) {
-                            return false;
+                        if ($authUser->hasRole('Admin')) {
+                            return ! $record->hasRole('Super Admin');
                         }
 
-                        return true;
+                        if ($authUser->hasRole('Principal')) {
+                            return ! $record->hasAnyRole(['Super Admin', 'Admin','National Coordinator']);
+                        }
+
+                        if ($authUser->hasRole('National Coordinator')) {
+                            return ! $record->hasAnyRole(['Super Admin', 'Admin']);
+                        }
+
+                        if ($authUser->hasRole('Faculty')) {
+                            return ! $record->hasAnyRole(['Super Admin', 'Admin', 'Principal', 'Faculty']);
+                        }
+
+                        return false;
+                    }),
+
+                DeleteAction::make()
+                    ->visible(function ($record) {
+                        $authUser = auth()->user();
+
+                        if ($authUser->hasRole('Super Admin')) {
+                            return true;
+                        }
+
+                        if ($authUser->hasRole('Admin')) {
+                            return ! $record->hasRole('Super Admin');
+                        }
+
+                        if ($authUser->hasRole('Principal')) {
+                            return ! $record->hasAnyRole(['Super Admin', 'Admin','National Coordinator']);
+                        }
+
+                        if ($authUser->hasRole('National Coordinator')) {
+                            return ! $record->hasAnyRole(['Super Admin', 'Admin']);
+                        }
+
+                        if ($authUser->hasRole('Faculty')) {
+                            return ! $record->hasAnyRole(['Super Admin', 'Admin', 'Principal', 'Faculty']);
+                        }
+
+                        return false;
                     }),
             ])
             ->toolbarActions([

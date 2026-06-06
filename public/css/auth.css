@@ -11,7 +11,8 @@
     z-index: 9999;
     background-color: var(--primary-navy);
     display: flex;
-    flex-direction: row-reverse; /* Swapped: Image on left, Form on right */
+    flex-direction: row-reverse;
+    /* Swapped: Image on left, Form on right */
     min-height: 100vh;
     width: 100vw;
     font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -28,8 +29,10 @@
     position: relative;
     z-index: 10;
     min-height: 100vh;
-    background-color: white !important; /* White background for login area */
-    border-left: 3px solid var(--primary-gold) !important; /* Golden middle line */
+    background-color: white !important;
+    /* White background for login area */
+    border-left: 3px solid var(--primary-gold) !important;
+    /* Golden middle line */
 }
 
 /* Decorative background patterns */
@@ -82,9 +85,29 @@
     border: 1px solid rgba(200, 153, 42, 0.15);
     pointer-events: none;
 }
-.auth-deco-circle-1 { width: 500px; height: 500px; top: -150px; right: -150px; }
-.auth-deco-circle-2 { width: 350px; height: 350px; bottom: -80px; left: -80px; border-color: rgba(200,153,42,0.10); }
-.auth-deco-circle-3 { width: 200px; height: 200px; top: 45%; left: 60%; border-color: rgba(200,153,42,0.08); }
+
+.auth-deco-circle-1 {
+    width: 500px;
+    height: 500px;
+    top: -150px;
+    right: -150px;
+}
+
+.auth-deco-circle-2 {
+    width: 350px;
+    height: 350px;
+    bottom: -80px;
+    left: -80px;
+    border-color: rgba(200, 153, 42, 0.10);
+}
+
+.auth-deco-circle-3 {
+    width: 200px;
+    height: 200px;
+    top: 45%;
+    left: 60%;
+    border-color: rgba(200, 153, 42, 0.08);
+}
 
 /* Branding row */
 .auth-right-brand {
@@ -93,6 +116,7 @@
     gap: 1rem;
     margin-bottom: 3.5rem;
 }
+
 .auth-right-logo-box {
     width: 52px;
     height: 52px;
@@ -104,10 +128,11 @@
     font-size: 1.2rem;
     font-weight: 800;
     color: white !important;
-    box-shadow: 0 8px 20px rgba(200,153,42,0.4);
+    box-shadow: 0 8px 20px rgba(200, 153, 42, 0.4);
     flex-shrink: 0;
     font-family: 'DM Sans', sans-serif;
 }
+
 .auth-right-brand-name {
     font-size: 1.4rem;
     font-weight: 800;
@@ -115,11 +140,12 @@
     letter-spacing: 0.3px;
     font-family: 'DM Sans', sans-serif;
 }
+
 .auth-right-brand-tag {
     font-size: 0.65rem;
     letter-spacing: 2.5px;
     text-transform: uppercase;
-    color: rgba(200,153,42,0.85) !important;
+    color: rgba(200, 153, 42, 0.85) !important;
     margin-top: 2px;
     font-family: 'DM Sans', sans-serif;
     font-weight: 400 !important;
@@ -129,6 +155,7 @@
 .auth-right-headline {
     margin-bottom: 2.5rem;
 }
+
 .custom-auth-page .auth-right .auth-right-static .auth-right-headline h2 {
     font-family: 'Playfair Display', serif !important;
     font-size: 3rem !important;
@@ -139,15 +166,17 @@
     letter-spacing: -0.3px !important;
     text-align: center !important;
 }
+
 .custom-auth-page .auth-right .auth-right-static .auth-right-gold {
     color: #e8b84b !important;
     font-family: 'Playfair Display', serif !important;
     font-style: italic;
 }
+
 .custom-auth-page .auth-right .auth-right-static .auth-right-sub {
     font-family: 'DM Sans', sans-serif !important;
     font-size: 1rem !important;
-    color: rgba(255,255,255,0.62) !important;
+    color: rgba(255, 255, 255, 0.62) !important;
     line-height: 1.75 !important;
     max-width: 380px;
     font-weight: 300 !important;
@@ -161,11 +190,13 @@
     gap: 2rem;
     margin-top: 1rem;
 }
+
 .auth-stat {
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
+
 .custom-auth-page .auth-right .auth-stat-num {
     font-family: 'Playfair Display', serif !important;
     font-size: 1.75rem !important;
@@ -173,18 +204,20 @@
     color: #e8b84b !important;
     line-height: 1 !important;
 }
+
 .custom-auth-page .auth-right .auth-stat-label {
     font-family: 'DM Sans', sans-serif !important;
     font-size: 0.6rem !important;
     letter-spacing: 2px !important;
     text-transform: uppercase !important;
-    color: rgba(255,255,255,0.40) !important;
+    color: rgba(255, 255, 255, 0.40) !important;
     font-weight: 500 !important;
 }
+
 .auth-stat-divider {
     width: 1px;
     height: 40px;
-    background: rgba(200,153,42,0.25);
+    background: rgba(200, 153, 42, 0.25);
 }
 
 .form-container {
@@ -194,15 +227,23 @@
 }
 
 @keyframes slideUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .brand-logo {
     display: flex;
     align-items: center;
     gap: 1.25rem;
-    margin-bottom: 8rem !important; /* Significantly increased to ensure separation */
+    margin-bottom: 8rem !important;
+    /* Significantly increased to ensure separation */
 }
 
 .logo-box {
@@ -239,7 +280,8 @@
 .custom-auth-page select,
 .custom-auth-page textarea {
     background-color: #f9fafb !important;
-    border: none !important; /* Remove individual borders */
+    border: none !important;
+    /* Remove individual borders */
     color: #000000 !important;
     border-radius: 12px !important;
     padding: 0.875rem 1rem !important;
@@ -284,8 +326,8 @@
 }
 
 .custom-auth-page input:-webkit-autofill,
-.custom-auth-page input:-webkit-autofill:hover, 
-.custom-auth-page input:-webkit-autofill:focus, 
+.custom-auth-page input:-webkit-autofill:hover,
+.custom-auth-page input:-webkit-autofill:focus,
 .custom-auth-page input:-webkit-autofill:active {
     -webkit-box-shadow: 0 0 0 1000px #f9fafb inset !important;
     -webkit-text-fill-color: #000000 !important;
@@ -328,7 +370,8 @@
     width: 100% !important;
     border: none !important;
     box-shadow: 0 8px 20px rgba(200, 153, 42, 0.3) !important;
-    margin-top: 4rem !important; /* Added clear separation from form fields */
+    margin-top: 4rem !important;
+    /* Added clear separation from form fields */
 }
 
 .custom-auth-page .fi-link {
@@ -336,10 +379,11 @@
     font-weight: 600 !important;
 }
 
-.custom-auth-page h1, 
-.custom-auth-page h2, 
+.custom-auth-page h1,
+.custom-auth-page h2,
 .custom-auth-page p {
-    color: #111827 !important; /* Dark text for white background */
+    color: #111827 !important;
+    /* Dark text for white background */
 }
 
 .footer-text {

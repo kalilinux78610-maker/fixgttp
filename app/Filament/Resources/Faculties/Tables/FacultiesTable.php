@@ -18,7 +18,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\ImageColumn;
-
+use App\Models\Section;
 class FacultiesTable
 {
     public static function configure(Table $table): Table
@@ -56,8 +56,31 @@ class FacultiesTable
                     ->searchable()
                     ->sortable()
                     ->toggleable(),
+                    TextColumn::make('class_id')
+                        ->label('class')
+                        ->formatStateUsing(function ($state) {
+                            $class = \App\Models\SchoolClass::find($state);
+                            return $class ? $class->name : 'N/A';
+                        })
+                        ->searchable()
+                        ->sortable()
+                        ->toggleable(),
+                        TextColumn::make('section')
+                            ->label('section')
+                            
+                            ->searchable()
+                            ->sortable()
+                            ->toggleable(),
                
                 TextColumn::make('department')
+                    ->sortable()
+                    ->searchable()
+                    ->toggleable(),
+                TextColumn::make('semester')
+                    ->sortable()
+                    ->searchable()
+                    ->toggleable(),
+                TextColumn::make('program')
                     ->sortable()
                     ->searchable()
                     ->toggleable(),
@@ -148,8 +171,8 @@ class FacultiesTable
                             'search'  => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
                             'columns' => (function($livewire) {
-                                $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
-                                $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
+                                $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
+                                $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];
@@ -176,8 +199,8 @@ class FacultiesTable
                             'search'  => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
                             'columns' => (function($livewire) {
-                                $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
-                                $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
+                                $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
+                                $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];
@@ -204,8 +227,8 @@ class FacultiesTable
                             'search'  => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
                             'columns' => (function($livewire) {
-                                $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
-                                $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
+                                $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
+                                $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];

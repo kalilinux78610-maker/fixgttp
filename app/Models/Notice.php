@@ -38,6 +38,11 @@ class Notice extends Model
         'send_push'  => 'boolean',
         'publish_at' => 'datetime',
         'expires_at' => 'datetime',
+        'target_class' => 'array',
+        'target_section' => 'array',
+        'target_program' => 'array',
+        'target_department' => 'array',
+        'target_semester' => 'array',
     ];
 
    
@@ -78,17 +83,17 @@ class Notice extends Model
             // Academic targeting
             if ($student->institute === 'School') {
                 $q->where(function($sq) use ($student) {
-                    $sq->whereNull('target_class')->orWhere('target_class', $student->schoolClass?->name);
+                    $sq->whereNull('target_class')->orWhereJsonContains('target_class', $student->schoolClass?->name);
                 })->where(function($sq) use ($student) {
-                    $sq->whereNull('target_section')->orWhere('target_section', $student->section);
+                    $sq->whereNull('target_section')->orWhereJsonContains('target_section', $student->section);
                 });
             } else {
                 $q->where(function($sq) use ($student) {
-                    $sq->whereNull('target_program')->orWhere('target_program', $student->program);
+                    $sq->whereNull('target_program')->orWhereJsonContains('target_program', $student->program);
                 })->where(function($sq) use ($student) {
-                    $sq->whereNull('target_department')->orWhere('target_department', $student->department);
+                    $sq->whereNull('target_department')->orWhereJsonContains('target_department', $student->department);
                 })->where(function($sq) use ($student) {
-                    $sq->whereNull('target_semester')->orWhere('target_semester', $student->semester);
+                    $sq->whereNull('target_semester')->orWhereJsonContains('target_semester', $student->semester);
                 });
             }
         });

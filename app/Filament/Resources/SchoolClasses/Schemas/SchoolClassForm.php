@@ -125,7 +125,21 @@ class SchoolClassForm
                      ->extraInputAttributes(['required' => false])
                     ->hidden(fn(Get $get) => $get('institute') === 'school')
                     ->maxLength(255)
-                    ->placeholder('e.g. B.Tech '),
+                    ->placeholder('e.g. B.Tech ')
+                    ->rules([
+                        fn (Get $get, $record) => Rule::unique((new \App\Models\SchoolClass())->getTable(), 'program')
+                            ->where(function ($query) use ($get) {
+                                return $query
+                                    ->where('school_id', $get('school_id'))
+                                    ->where('department', $get('department'))
+                                    ->where('semester', $get('semester'))
+                                    ->where('academic_year', $get('academic_year'));
+                            })
+                            ->ignore($record?->id),
+                    ])
+                    ->validationMessages([
+                        'unique' => 'This class already exists for the selected college, department, program, semester, and academic year.',
+                    ]),
  
                 TextInput::make('department')
                     ->label('Department')

@@ -1,11 +1,14 @@
 <?php
 
 namespace App\Models;
+use App\Traits\Auditable;
+
 
 use Illuminate\Database\Eloquent\Model;
 
 class McqQuestion extends Model
 {
+    use Auditable;
     protected $fillable = [
         'module_id',
         'submodule_id',

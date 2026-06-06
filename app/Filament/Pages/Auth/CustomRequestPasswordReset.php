@@ -42,7 +42,7 @@ class CustomRequestPasswordReset extends BaseRequestPasswordReset
                 ->success()
                 ->send();
 
-            $this->data = []; // Clear form state
+            $this->data = []; 
         } catch (\Exception $e) {
             $this->addError('data.email', 'Could not send reset email. Please check your mail settings.');
         }

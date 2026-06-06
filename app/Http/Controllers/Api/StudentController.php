@@ -29,45 +29,73 @@ class StudentController extends Controller
             $students = Student::with([
                     'user:id,name,email,phone,avatar',
                     'schoolClass:id,name,section',
-                    'school:id,name'
+                    'school:id,name,institute',
                 ])
                 ->where('is_active', true)
                 ->orderBy('roll_number')
                 ->get()
-                ->map(fn ($s) => [
-                    'id'               => $s->id,
-                    'name'             => $s->user?->name,
-                    'email'            => $s->user?->email,
-                    'phone'            => $s->user?->phone,
-                    'avatar'           => $s->user?->avatar,
+                ->map(function ($s) {
+                    return [
+                        'id' => $s->id,
 
-                    'roll_number'      => $s->roll_number,
-                    'admission_number' => $s->admission_number,
+                        // User Details
+                        'name' => $s->user?->name,
+                        'email' => $s->user?->email,
+                        'phone' => $s->user?->phone,
+                        'avatar' => $s->user?->avatar,
 
-                    'class'            => $s->schoolClass
-                        ? "{$s->schoolClass->name} {$s->schoolClass->section}"
-                        : null,
+                        // Student Details
+                        'roll_number' => $s->roll_number,
+                        'admission_number' => $s->admission_number,
+                        'date_of_birth' => $s->date_of_birth?->format('Y-m-d'),
+                        'gender' => $s->gender,
+                        'blood_group' => $s->blood_group,
 
-                    // 👇 School info added
-                    'school_id'        => $s->school_id,
-                  'institute_name' => $s->school?->name,
-                'institute_type' => $s->institute,
+                        // Academic Details
+                        'class_id' => $s->class_id,
+                        'class' => $s->schoolClass
+                            ? trim($s->schoolClass->name . ' ' . $s->schoolClass->section)
+                            : null,
+                        'section' => $s->section,
+                        'department' => $s->department,
+                        'semester' => $s->semester,
+                        'program' => $s->program,
 
-                    'gender'           => $s->gender,
-                    'blood_group'      => $s->blood_group,
-                    'date_of_birth'    => $s->date_of_birth?->format('Y-m-d'),
-                    'parent_name'      => $s->parent_name,
-                    'parent_mobile'    => $s->parent_mobile,
-                ]);
+                        // Institute Details
+                        'school_id' => $s->school_id,
+                        'institute_name' => $s->school?->name,
+                        'institute_type' => $s->school?->institute,
+
+                        // Parent Details
+                        'parent_name' => $s->parent_name,
+                        'parent_mobile' => $s->parent_mobile,
+                        'father_name' => $s->father_name,
+                        'father_contact_number' => $s->father_contact_number,
+
+                        // Contact Details
+                        'mobile_number' => $s->mobile_number,
+                        'alternative_mobile_number' => $s->alternative_mobile_number,
+                        'address' => $s->address,
+                        'city' => $s->city,
+                        'state' => $s->state,
+                        'state_code' => $s->state_code,
+
+                        // Other
+                        'image' => $s->image,
+                        'is_active' => $s->is_active,
+                        'created_at' => $s->created_at?->toDateTimeString(),
+                        'updated_at' => $s->updated_at?->toDateTimeString(),
+                    ];
+                });
 
             return response()->json([
-                'message' => 'Students list',
-                'data'    => $students,
-            ]);
+                'message' => 'Students list fetched successfully.',
+                'data' => $students,
+            ], 200);
 
         } catch (\Exception $e) {
             return response()->json([
-                'error'   => 'Failed to load students.',
+                'error' => 'Failed to load students.',
                 'message' => $e->getMessage(),
             ], 500);
         }

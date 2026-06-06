@@ -22,32 +22,42 @@ class EditFaculty extends EditRecord
         return $data;
     }
 
-    protected function handleRecordUpdate(\Illuminate\Database\Eloquent\Model $record, array $data): \Illuminate\Database\Eloquent\Model
-    {
-        if ($record->user) {
-            $userPayload = [
-                'name'    => $data['name']  ?? $record->user->name,
-                'email'   => $data['email'] ?? $record->user->email,
-                'passport_expiry' => $data['passport_expiry'] ?? $record->user->passport_expiry,
-                'institute' => $data['institute'] ?? $record->user->institute,
-                'school_id' => $data['school_id'] ?? $record->user->school_id,
-            ];
+   protected function handleRecordUpdate(\Illuminate\Database\Eloquent\Model $record, array $data): \Illuminate\Database\Eloquent\Model
+{
+    if ($record->user) {
+        $userPayload = [
+            'name'    => $data['name']  ?? $record->user->name,
+            'email'   => $data['email'] ?? $record->user->email,
+            'passport_expiry' => $data['passport_expiry'] ?? $record->user->passport_expiry,
+            'institute' => $data['institute'] ?? $record->user->institute,
+            'school_id' => $data['school_id'] ?? $record->user->school_id,
+        ];
 
-            // Only update passport_number if it actually changed
-            $newPassport = $data['passport_number'] ?? null;
-            if ($newPassport && $newPassport !== $record->user->passport_number) {
-                $userPayload['passport_number'] = $newPassport;
-            }
-
-            $record->user->update($userPayload);
+        $newPassport = $data['passport_number'] ?? null;
+        if ($newPassport && $newPassport !== $record->user->passport_number) {
+            $userPayload['passport_number'] = $newPassport;
         }
 
-        unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry']);
-        $record->update($data);
-
-        return $record;
+        $record->user->update($userPayload);
     }
 
+    unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry']);
+
+    // ✅ Yeh add karo
+    if ($data['institute'] === 'school') {
+        $data['department'] = null;
+        $data['program'] = null;
+        $data['semester'] = null;
+    }
+    if ($data['institute'] === 'college') {
+        $data['class_id'] = null;
+        $data['section'] = null;
+    }
+
+    $record->update($data);
+
+    return $record;
+}
     protected function getHeaderActions(): array
     {
         return [

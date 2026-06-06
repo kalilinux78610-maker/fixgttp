@@ -1,11 +1,14 @@
 <?php
 
 namespace App\Models;
+use App\Traits\Auditable;
+
 
 use Illuminate\Database\Eloquent\Model;
 
 class ModuleCriteria extends Model
 {
+    use Auditable;
     protected $fillable = [
         'module_id',
         'label',

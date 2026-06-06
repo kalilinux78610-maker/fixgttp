@@ -63,27 +63,37 @@ class CertificatesTable
                     ->tooltip(fn($state) => $state)
                     ->toggleable(),
             ])
-            ->filters([
-                SelectFilter::make('course_ids')
-                    ->label('Course')
-                    ->options(Course::pluck('title', 'id')->toArray())
-                    ->query(function (Builder $query, array $data): Builder {
-                        if (empty($data['value'])) {
-                            return $query;
-                        }
-                        return $query->whereJsonContains('course_ids', (string) $data['value']);
-                    }),
+           ->filters([
+                    SelectFilter::make('course_ids')
+                        ->label('Course')
+                        ->options(Course::pluck('title', 'id')->toArray())
+                        ->query(function (Builder $query, array $data): Builder {
+                            if (empty($data['value'])) {
+                                return $query;
+                            }
+                            // Try both string and int to be safe
+                            return $query->where(function (Builder $q) use ($data) {
+                                $q->whereJsonContains('course_ids', (string) $data['value'])
+                                ->orWhereJsonContains('course_ids', (int) $data['value']);
+                            });
+                        }),
 
-                SelectFilter::make('type')
-                    ->label('Certificate Type')
-                    ->options([
-                        'Completion' => 'Completion',
-                        'Participation' => 'Participation',
-                        'Appreciation' => 'Appreciation',
-                        'Achievement' => 'Achievement',
-                        'Excellence' => 'Excellence',
-                    ]),
-            ])
+                    SelectFilter::make('type')
+                        ->label('Certificate Type')
+                        ->query(function (Builder $query, array $data): Builder {
+                            if (empty($data['value'])) {
+                                return $query;
+                            }
+                            return $query->where('type', $data['value']);
+                        })
+                        ->options([
+                            'Completion'   => 'Completion',
+                            'Participation' => 'Participation',
+                            'Appreciation' => 'Appreciation',
+                            'Achievement'  => 'Achievement',
+                            'Excellence'   => 'Excellence',
+                        ]),
+                ])
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
