@@ -26,11 +26,13 @@ class UserForm
                 ->relationship(
                     name: 'roles',
                     titleAttribute: 'name',
-                    modifyQueryUsing: function ($query) {
+                    modifyQueryUsing: function ($query, ?\Illuminate\Database\Eloquent\Model $record) {
                         if (! auth()->user()?->hasRole('Super Admin')) {
                             $query->where('name', '!=', 'Super Admin');
                         }
-                        $query->where('name', '!=', 'Student');
+                        if (! $record || ! $record->hasRole('Student')) {
+                            $query->where('name', '!=', 'Student');
+                        }
                         $query->orderBy('name', 'asc');
                     },
                 )
@@ -78,19 +80,22 @@ class UserForm
                     ->label(fn (Get $get) => $get('institute') === 'college'
                         ? 'College'
                         : 'School')
-                    ->options(function (Get $get) {
-                        $query = School::query();
-
-                        // Institute wise filter (if not 'both')
-                        if ($get('institute') && $get('institute') !== 'both') {
-                            $query->where('institute', $get('institute'));
+                    ->relationship(
+                        name: 'school',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: function ($query, Get $get, ?\Illuminate\Database\Eloquent\Model $record) {
+                            $query->whereNotNull('name');
+                            
+                            if ($get('institute') && $get('institute') !== 'both') {
+                                $query->where(function ($q) use ($get, $record) {
+                                    $q->where('institute', $get('institute'));
+                                    if ($record && $record->school_id) {
+                                        $q->orWhere('id', $record->school_id);
+                                    }
+                                });
+                            }
                         }
-
-                        return $query
-                            ->whereNotNull('name')
-                            ->pluck('name', 'id')
-                            ->toArray();
-                    })
+                    )
                     ->searchable()
                     ->preload()
                     ->live()

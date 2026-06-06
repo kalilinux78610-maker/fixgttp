@@ -13,7 +13,7 @@ use App\Filament\Support\FileUploadLimits;
 use App\Models\School;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-
+use Illuminate\Validation\Rule;
 class StudentForm
 {
     public static function configure(Schema $schema): Schema
@@ -109,8 +109,12 @@ class StudentForm
                     ->options(function (Get $get) {
                         return \App\Models\SchoolClass::where('institute', 'school')
                             ->where('school_id', $get('school_id'))
-                            ->pluck('name', 'id')
-                            ->filter()
+                            ->get()
+                            ->mapWithKeys(function ($class) {
+                                return [
+                                    $class->id => "{$class->name} - AY {$class->academic_year}",
+                                ];
+                            })
                             ->toArray();
                     })
                     ->live()
@@ -221,9 +225,10 @@ class StudentForm
                     ->label('Passport Number')
                     ->maxLength(30)
                     ->minLength(6)
-                    ->rule('regex:/^[A-Za-z0-9]+$/')
+                    ->rule('regex:/^[A-Za-z0-9]{8}$/')
                     ->validationMessages([
-                        'regex' => 'PLEASE ENTER A VALID PASSPORT NUMBER.',
+                        'regex' => 'Passport Number must contain exactly 8 alphanumeric characters.',
+                        'length' => 'Passport Number must contain exactly 8 alphanumeric characters.',
                     ])
                     ->unique(
                         table: 'users',
@@ -242,7 +247,7 @@ class StudentForm
 
               
 
-              TextInput::make('roll_number')
+             TextInput::make('roll_number')
                 ->label(fn (Get $get) => $get('institute') === 'college'
                     ? 'Enrollment Number'
                     : 'Roll Number')
@@ -250,14 +255,20 @@ class StudentForm
                 ->maxLength(255)
                 ->extraInputAttributes(['required' => false])
                 ->required()
-                ->unique(
-                    table: 'students',
-                    column: 'roll_number',
-                       ignoreRecord: true  
-                )
+                ->rules([
+                    fn (Get $get, $record) => Rule::unique('students', 'roll_number')
+                        ->where(function ($query) use ($get) {
+                            return $query
+                                ->where('school_id', $get('school_id'))
+                                ->where('class_id', $get('class_id'))
+                                ->where('section', $get('section'));
+                        })
+                        ->ignore($record?->id),
+                ])
                 ->rule('regex:/^[A-Za-z0-9\/]+$/')
                 ->validationMessages([
                     'regex' => 'PLEASE ENTER A VALID ROLL NUMBER.',
+                    'unique' => 'This roll number already exists for the selected class and section.',
                 ])
                 ->validationAttribute(
                     fn (Get $get) => $get('institute') === 'college'
@@ -333,8 +344,7 @@ class StudentForm
                     )
                     ->maxLength(10)
                     ->regex('/^[0-9]{10}$/') 
-                    ->helperText('Enter a 10-digit phone number')
-                    ->unique(ignoreRecord: true),
+                    ->helperText('Enter a 10-digit phone number'),
 
                 TextInput::make('parent_name')
                     ->label('Mother Name')
@@ -349,8 +359,7 @@ class StudentForm
                     )
                     ->maxLength(10)
                     ->regex('/^[0-9]{10}$/') 
-                    ->helperText('Enter a 10-digit phone number')
-                    ->unique(ignoreRecord: true),
+                    ->helperText('Enter a 10-digit phone number'),
 
                 TextInput::make('city')
                     ->required()

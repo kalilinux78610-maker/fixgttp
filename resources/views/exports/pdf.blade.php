@@ -3,8 +3,8 @@
 <head>
     <style>
         body { font-family: sans-serif; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 11px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; table-layout: fixed; }
+        th, td { border: 1px solid #ddd; padding: 6px; text-align: left; font-size: 10px; word-wrap: break-word; overflow-wrap: break-word; hyphens: auto; }
         th { background-color: #f2f2f2; font-weight: bold; }
         h2 { text-align: center; color: #333; }
         .footer { position: fixed; bottom: 0; width: 100%; text-align: center; font-size: 10px; color: #777; }

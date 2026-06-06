@@ -15,33 +15,43 @@ class CreateFaculty extends CreateRecord
     protected $createdUser;
     protected $temporaryPassword;
 
-    protected function mutateFormDataBeforeCreate(array $data): array
-    {
-        $password = bin2hex(random_bytes(5));
+  protected function mutateFormDataBeforeCreate(array $data): array
+{
+    $password = bin2hex(random_bytes(5));
 
-        $user = User::create([
-            'school_id' => $data['school_id'],
-            'institute' => $data['institute'] ?? 'school',
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'passport_number' => $data['passport_number'] ?? null,
-            'passport_expiry' => $data['passport_expiry'] ?? null,
-            'password' => Hash::make($password),
-            'is_active' => true,
-        ]);
+    $user = User::create([
+        'school_id' => $data['school_id'],
+        'institute' => $data['institute'] ?? 'school',
+        'name' => $data['name'],
+        'email' => $data['email'],
+        'passport_number' => $data['passport_number'] ?? null,
+        'passport_expiry' => $data['passport_expiry'] ?? null,
+        'password' => Hash::make($password),
+        'is_active' => true,
+    ]);
 
-        $role = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Faculty']);
-        $user->assignRole($role);
+    $role = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Faculty']);
+    $user->assignRole($role);
 
-        $this->createdUser = $user; 
-        $this->temporaryPassword = $password;
+    $this->createdUser = $user; 
+    $this->temporaryPassword = $password;
 
-        $data['user_id'] = $user->id;
+    $data['user_id'] = $user->id;
 
-        unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry']);
+    unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry']);
 
-        return $data;
+    if ($data['institute'] === 'school') {
+        $data['department'] = null;
+        $data['program'] = null;
+        $data['semester'] = null;
     }
+    if ($data['institute'] === 'college') {
+        $data['class_id'] = null;
+        $data['section'] = null;
+    }
+
+    return $data;
+}
 
     protected function afterCreate(): void
     {
@@ -64,7 +74,8 @@ class CreateFaculty extends CreateRecord
                 ->schema($this->getFormSchema())
                 ->model($this->getModel())
                 ->statePath('data')
-                ->extraAttributes(['novalidate' => true]), // ← yaha add karo
+                ->extraAttributes(['novalidate' => true]),
         ];
     }
+    
 }

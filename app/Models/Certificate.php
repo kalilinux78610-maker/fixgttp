@@ -20,14 +20,32 @@ class Certificate extends Model
         'sub_title',
         'description',
         'signature',
+        'signature_2',
         'course_ids',
+        'course_name',
         'type',
+        'academic_year',
+        'certificate_number',
+        'issued_at',
+        'approved_by',
     ];
 
     protected $casts = [
         'issued_at'  => 'datetime',
         'course_ids' => 'array',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Certificate $cert) {
+            if (empty($cert->certificate_number)) {
+                $cert->certificate_number = 'CERT-' . strtoupper(substr(uniqid(), -8)) . '-' . date('Y');
+            }
+            if (empty($cert->issued_at)) {
+                $cert->issued_at = now();
+            }
+        });
+    }
 
 
     public function school(): BelongsTo

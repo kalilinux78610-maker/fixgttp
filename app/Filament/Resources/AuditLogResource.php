@@ -11,7 +11,8 @@ use Filament\Resources\Resource;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-
+use Filament\Forms\Components\Placeholder;
+use Illuminate\Support\HtmlString;
 class AuditLogResource extends Resource
 {
     protected static ?string $model = AuditLog::class;
@@ -54,11 +55,18 @@ class AuditLogResource extends Resource
                     ),
                 Textarea::make('old_values')
                     ->label('Old Values')
-                    ->formatStateUsing(fn ($state) => json_encode($state, JSON_PRETTY_PRINT)),
+                    ->formatStateUsing(fn ($state) => json_encode($state, JSON_PRETTY_PRINT))
+                    ->rows(fn ($state) => max(5, substr_count(json_encode($state, JSON_PRETTY_PRINT), "\n") + 2))
+                    ->autosize()
+                    ->columnSpanFull(),
+
                 Textarea::make('new_values')
                     ->label('New Values')
-                    ->formatStateUsing(fn ($state) => json_encode($state, JSON_PRETTY_PRINT)),
-            ]);
+                    ->formatStateUsing(fn ($state) => json_encode($state, JSON_PRETTY_PRINT))
+                    ->rows(fn ($state) => max(5, substr_count(json_encode($state, JSON_PRETTY_PRINT), "\n") + 2))
+                    ->autosize()
+                    ->columnSpanFull(),
+                            ]);
     }
 
     public static function table(Table $table): Table

@@ -179,8 +179,8 @@ class SchoolClassesTable
                             'search'  => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
                             'columns' => (function($livewire) {
-                                $defaultVisible = ['institute', 'school.name', 'name', 'department', 'semester', 'program', 'section'];
-                                $allCols = ['institute', 'school.name', 'name', 'department', 'semester', 'program', 'section', 'created_at'];
+                                $defaultVisible = ['institute', 'name','school.name','section','department', 'semester', 'program'];
+                                $allCols = ['institute', 'name','school.name','section','department', 'semester', 'program', 'created_at'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];

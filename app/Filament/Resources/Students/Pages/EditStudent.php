@@ -60,7 +60,7 @@ class EditStudent extends EditRecord
                 ->schema($this->getFormSchema())
                 ->model($this->getModel())
                 ->statePath('data')
-                ->extraAttributes(['novalidate' => true]), // ← yaha add karo
+                ->extraAttributes(['novalidate' => true]), 
         ];
     }
 }

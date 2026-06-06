@@ -183,6 +183,7 @@ class NoticeForm
                         return $query->pluck('name', 'name')->unique()->toArray();
                     })
                     ->searchable()
+                    ->multiple()
                     ->live()
                     ->afterStateUpdated(fn (Set $set) => $set('target_section', null))
                     ->visible(fn (Get $get) => in_array($get('institute'), ['school', 'both'])), // ✅
@@ -193,10 +194,12 @@ class NoticeForm
                         $schoolIds = (array) $get('school_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'school')->whereNotNull('section');
                         if (!empty($schoolIds)) $query->whereIn('school_id', $schoolIds);
-                        if ($get('target_class')) $query->where('name', $get('target_class'));
+                        $targetClass = (array) $get('target_class');
+                        if (!empty($targetClass)) $query->whereIn('name', $targetClass);
                         return $query->pluck('section', 'section')->unique()->toArray();
                     })
                     ->searchable()
+                    ->multiple()
                     ->visible(fn (Get $get) => in_array($get('institute'), ['school', 'both'])), // ✅
 
                 Select::make('target_program')
@@ -208,6 +211,7 @@ class NoticeForm
                         return $query->pluck('program', 'program')->unique()->toArray();
                     })
                     ->searchable()
+                    ->multiple()
                     ->live()
                     ->afterStateUpdated(function (Set $set) {
                         $set('target_department', null);
@@ -222,10 +226,12 @@ class NoticeForm
                         $collegeIds = (array) $get('college_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'college')->whereNotNull('department');
                         if (!empty($collegeIds)) $query->whereIn('school_id', $collegeIds);
-                        $query->where('program', $get('target_program'));
+                        $targetProgram = (array) $get('target_program');
+                        if (!empty($targetProgram)) $query->whereIn('program', $targetProgram);
                         return $query->pluck('department', 'department')->unique()->toArray();
                     })
                     ->searchable()
+                    ->multiple()
                     ->live()
                     ->afterStateUpdated(fn (Set $set) => $set('target_semester', null))
                     ->visible(fn (Get $get) => in_array($get('institute'), ['college', 'both'])), // ✅
@@ -237,11 +243,14 @@ class NoticeForm
                         $collegeIds = (array) $get('college_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'college')->whereNotNull('semester');
                         if (!empty($collegeIds)) $query->whereIn('school_id', $collegeIds);
-                        $query->where('program', $get('target_program'))
-                              ->where('department', $get('target_department'));
+                        $targetProgram = (array) $get('target_program');
+                        if (!empty($targetProgram)) $query->whereIn('program', $targetProgram);
+                        $targetDepartment = (array) $get('target_department');
+                        if (!empty($targetDepartment)) $query->whereIn('department', $targetDepartment);
                         return $query->pluck('semester', 'semester')->unique()->toArray();
                     })
                     ->searchable()
+                    ->multiple()
                     ->visible(fn (Get $get) => in_array($get('institute'), ['college', 'both'])), // ✅
 
               

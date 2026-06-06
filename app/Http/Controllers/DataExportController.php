@@ -28,7 +28,7 @@ class DataExportController extends Controller
                 'records' => $records,
                 'rowCallback' => $rowCallback,
             ];
-            $pdf = Pdf::loadView('exports.pdf', $data);
+            $pdf = Pdf::loadView('exports.pdf', $data)->setPaper('a4', 'landscape');
             return $pdf->download($fileNameBase . '.pdf');
         }
 
@@ -214,18 +214,17 @@ class DataExportController extends Controller
             ->get();
 
         $allColumns = [
-            'institute'              => ['label' => 'Institute',             'value' => fn($r) => ucfirst($r->institute ?? '-')],
-
-            'school.name' => ['label' => 'School',     'value' => fn($r) => $r->school?->name ?? '-'],
+            'institute'   => ['label' => 'Institute',  'value' => fn($r) => ucfirst($r->institute ?? '-')],
+            'school.name' => ['label' => 'Name',       'value' => fn($r) => $r->school?->name ?? '-'],
             'name'        => ['label' => 'Class Name', 'value' => fn($r) => $r->name ?? '-'],
+            'section'     => ['label' => 'Section',    'value' => fn($r) => $r->section ?? '-'],
+            'program'     => ['label' => 'Program',    'value' => fn($r) => $r->program ?? '-'],
             'department'  => ['label' => 'Department', 'value' => fn($r) => $r->department ?? '-'],
             'semester'    => ['label' => 'Semester',   'value' => fn($r) => $r->semester ?? '-'],
-            'program'     => ['label' => 'Program',    'value' => fn($r) => $r->program ?? '-'],
-            'section'     => ['label' => 'Section',    'value' => fn($r) => $r->section ?? '-'],
             'created_at'  => ['label' => 'Created At', 'value' => fn($r) => $r->created_at?->format('d M Y, h:i A') ?? '-'],
         ];
 
-        $defaultVisibleKeys = ['institute', 'school.name', 'name', 'department', 'semester', 'program', 'section'];
+        $defaultVisibleKeys = ['institute', 'school.name', 'name', 'section', 'program', 'department', 'semester'];
         $requestedCols = $request->get('columns');
         $activeKeys = $requestedCols
             ? explode(',', $requestedCols)
@@ -455,16 +454,36 @@ class DataExportController extends Controller
         ->take($perPage)
         ->get();
 
+    $formatJson = function($val) {
+        if (empty($val)) return '-';
+        if (is_array($val)) return implode(', ', $val);
+        $decoded = json_decode($val, true);
+        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+            return implode(', ', $decoded);
+        }
+        return $val;
+    };
+
     $allColumns = [
         'institute'  => ['label' => 'Institute',      'value' => fn($r) => ucfirst($r->institute ?? '-')],
         'school.name'=> ['label' => 'Institute Name', 'value' => fn($r) => $r->school?->name ?? '-'],
         'user.name'  => ['label' => 'Name',           'value' => fn($r) => $r->user?->name ?? '-'],
         'user.email' => ['label' => 'Email',          'value' => fn($r) => $r->user?->email ?? '-'],
-        'department' => ['label' => 'Department',     'value' => fn($r) => $r->department ?? '-'],
+        'class_id'   => ['label' => 'Class',          'value' => function($r) {
+            if (empty($r->class_id)) return '-';
+            $ids = is_string($r->class_id) ? json_decode($r->class_id, true) : $r->class_id;
+            if (!is_array($ids)) $ids = [$r->class_id];
+            $classes = \App\Models\SchoolClass::whereIn('id', $ids)->pluck('name')->filter()->implode(', ');
+            return $classes ?: '-';
+        }],
+        'section'    => ['label' => 'Section',        'value' => fn($r) => $formatJson($r->section)],
+        'department' => ['label' => 'Department',     'value' => fn($r) => $formatJson($r->department)],
+        'semester'   => ['label' => 'Semester',       'value' => fn($r) => $formatJson($r->semester)],
+        'program'    => ['label' => 'Program',        'value' => fn($r) => $formatJson($r->program)],
         'is_active'  => ['label' => 'Active',         'value' => fn($r) => $r->is_active ? 'Yes' : 'No'],
     ];
 
-    $defaultVisibleKeys = ['institute', 'school.name', 'user.name', 'user.email', 'department', 'is_active'];
+    $defaultVisibleKeys = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
     $requestedCols = $request->get('columns');
     $activeKeys = $requestedCols ? explode(',', $requestedCols) : $defaultVisibleKeys;
 

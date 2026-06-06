@@ -1,14 +1,14 @@
 <?php
 
 namespace App\Models;
-
+use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Module extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, Auditable;
 
     /** @var list<string> */
     protected const STANDALONE_CONTENT_FIELDS = [

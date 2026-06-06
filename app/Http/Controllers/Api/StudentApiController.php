@@ -110,25 +110,47 @@ class StudentApiController extends Controller
         return response()->json([
             'success' => true,
             'data' => [
-                'profile' => [
-                    'id'               => $student->id,
-                    'name'             => $student->user?->name,
-                    'email'            => $student->user?->email,
-                    'phone'            => $student->user?->phone,
-                    'avatar'           => $student->user?->avatar,
-                    'roll_number'      => $student->roll_number,
-                    'admission_number' => $student->admission_number,
-                    'gender'           => $student->gender,
-                    'blood_group'      => $student->blood_group,
-                    'date_of_birth'    => $student->date_of_birth?->format('Y-m-d'),
-                    'parent_name'      => $student->parent_name,
-                    'parent_mobile'    => $student->parent_mobile,
-                    'department'       => $student->department,
-                    'semester'         => $student->semester,
-                    'program'          => $student->program,
-                    'section'          => $student->section,
-                    'institute_type'   => $student->institute,
-                ],
+               'profile' => [
+                'id' => $student->id,
+
+                'name' => $student->user?->name,
+                'email' => $student->user?->email,
+                'phone' => $student->user?->phone,
+                'avatar' => $student->user?->avatar,
+
+                'roll_number' => $student->roll_number,
+                'admission_number' => $student->admission_number,
+                'date_of_birth' => $student->date_of_birth?->format('Y-m-d'),
+                'gender' => $student->gender,
+                'blood_group' => $student->blood_group,
+
+                'parent_name' => $student->parent_name,
+                'parent_mobile' => $student->parent_mobile,
+                'father_name' => $student->father_name,
+                'father_contact_number' => $student->father_contact_number,
+                'mobile_number' => $student->mobile_number,
+                'alternative_mobile_number' => $student->alternative_mobile_number,
+
+                'address' => $student->address,
+                'city' => $student->city,
+                'state' => $student->state,
+                'state_code' => $student->state_code,
+                'department' => $student->department,
+                'semester' => $student->semester,
+                'program' => $student->program,
+                'section' => $student->section,
+                'class_id' => $student->class_id,
+
+                'school_id' => $student->school_id,
+                'institute_type' => $student->institute,
+
+                'image' => $student->image,
+
+                'is_active' => $student->is_active,
+
+                'created_at' => $student->created_at?->toDateTimeString(),
+                'updated_at' => $student->updated_at?->toDateTimeString(),
+            ],
                 'school' => $school ? [
                     'id'   => $school->id,
                     'name' => $school->name,

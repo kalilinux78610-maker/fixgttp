@@ -57,7 +57,9 @@ class SchoolForm
                     : 'School Code')
                 ->required()
                 ->extraInputAttributes(['required' => false])
-                ->unique(ignoreRecord: true)
+                ->unique(ignoreRecord: true, modifyRuleUsing: function (\Illuminate\Validation\Rules\Unique $rule, $get) {
+                    return $rule->where('institute', $get('institute'));
+                })
                 ->maxLength(50)
                 ->rule('regex:/^[A-Za-z0-9]+$/')
                 ->validationMessages([

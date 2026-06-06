@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Observers\StudentProgressObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Validation\ValidationException;
+use App\Traits\Auditable;
 
+
+#[ObservedBy([StudentProgressObserver::class])]
 class StudentProgress extends Model
 {
+    use  Auditable;
     protected $fillable = [
         'user_id',
         'course_id',

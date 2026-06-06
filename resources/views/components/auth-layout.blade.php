@@ -1,19 +1,22 @@
 <div class="custom-auth-page">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/auth.css') }}">
 
 
     <div class="auth-left">
         <div class="form-container">
             <div class="brand-logo" style="justify-content: center;">
-                <img src="{{ asset('images/gttp.png') }}" alt="GTTP Logo" style="height: 6rem; width: auto; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.3));">
+                <img src="{{ asset('images/gttp.png') }}" alt="GTTP Logo"
+                    style="height: 6rem; width: auto; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.3));">
             </div>
 
             {{ $slot }}
 
             <div class="footer-text">
-                <p>© {{ date('Y') }} GTTP India  </p>
+                <p>© {{ date('Y') }} GTTP India </p>
             </div>
         </div>
     </div>
@@ -37,7 +40,8 @@
             <!-- Headline -->
             <div class="auth-right-headline">
                 <h2>Your Passport<br>to the <span class="auth-right-gold">World</span></h2>
-                <p class="auth-right-sub">Empowering students across India with global tourism education since 2017. Sign in to access your learning portal.</p>
+                <p class="auth-right-sub">Empowering students across India with global tourism education since 2017.
+                    Sign in to access your learning portal.</p>
             </div>
 
             <!-- Stats -->
@@ -59,4 +63,6 @@
             </div>
         </div>
     </div>
+
+    @livewire('notifications')
 </div>

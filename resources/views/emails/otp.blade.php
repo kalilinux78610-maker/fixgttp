@@ -20,7 +20,7 @@
             <p>Verification Code</p>
             <p>Please use the following code to complete your login process.</p>
             <div class="otp">{{ $otp }}</div>
-            <p>This code is valid for 10 minutes. If you did not request this code, please ignore this email.</p>
+            <p>This code is valid for 3 minutes. If you did not request this code, please ignore this email.</p>
         </div>
         <div class="footer">
             &copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.
