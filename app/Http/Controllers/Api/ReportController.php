@@ -33,15 +33,7 @@ class ReportController extends Controller
         }
 
         $courses = Course::query()
-            ->where('status', 'published')
-            ->where(function ($q) use ($student) {
-                $q->where('enrollment_type', 'open')
-                    ->orWhere(function ($sq) use ($student) {
-                        $sq->where('enrollment_type', 'invite')
-                            ->whereHas('institutes', fn ($iq) => $iq->where('schools.id', $student->school_id));
-                    })
-                    ->orWhereHas('studentProgress', fn ($sq) => $sq->where('user_id', $student->user_id));
-            })
+            ->visibleInStudentReport($student)
             ->withCurriculum()
             ->get();
 
@@ -114,6 +106,20 @@ class ReportController extends Controller
             ], 422);
         }
 
+        if ($module->usesSubmodules()) {
+            if (empty($validated['submodule_id'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'A session is required for units that use sessions.',
+                ], 422);
+            }
+        } elseif (! empty($validated['submodule_id'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Standalone units cannot include a session id.',
+            ], 422);
+        }
+
         if (! empty($validated['submodule_id'])) {
             $submodule = Submodule::query()->find($validated['submodule_id']);
             if (! $submodule || (int) $submodule->module_id !== (int) $module->id) {
@@ -122,6 +128,13 @@ class ReportController extends Controller
                     'message' => 'The session does not belong to this unit.',
                 ], 422);
             }
+        }
+
+        if ($module->criterias()->exists() && empty($validated['criteria_id'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'A grading criterion is required for this unit.',
+            ], 422);
         }
 
         $submission = $this->findExistingSubmission($user->id, $validated);

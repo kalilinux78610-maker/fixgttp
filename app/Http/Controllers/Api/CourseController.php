@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Support\CurriculumApi;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CourseController extends Controller
@@ -12,29 +13,18 @@ class CourseController extends Controller
     /**
      * Display a listing of published courses.
      */
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
         $user = auth('api')->user();
 
-        $query = Course::query()->where('status', 'published');
-
-        if ($user) {
-            $query->where(function ($q) use ($user) {
-                $q->where('enrollment_type', 'open')
-                    ->orWhere(function ($sq) use ($user) {
-                        $sq->where('enrollment_type', 'invite')
-                            ->whereHas('institutes', fn ($iq) => $iq->where('schools.id', $user->school_id));
-                    });
-            });
-        } else {
-            $query->where('enrollment_type', 'open');
-        }
-
-        $courses = $query
+        $courses = Course::query()
+            ->publishedForUser($user)
             ->withCount(['modules', 'submodules'])
             ->get();
 
-        $courses->transform(function (Course $course) {
+        $userId = $user?->id;
+
+        $courses->transform(function (Course $course) use ($userId) {
             return [
                 'id' => $course->id,
                 'title' => $course->title,
@@ -47,6 +37,7 @@ class CourseController extends Controller
                 'status' => $course->status,
                 'modules_count' => $course->modules_count,
                 'sessions_count' => $course->submodules_count,
+                'progress_percentage' => $userId ? $course->calculateProgress($userId) : 0,
             ];
         });
 
@@ -59,7 +50,7 @@ class CourseController extends Controller
     /**
      * Display the specified course with modules, sessions (submodules), and criteria.
      */
-    public function show(Request $request, $id)
+    public function show(Request $request, $id): JsonResponse
     {
         $user = auth('api')->user();
 
@@ -72,6 +63,13 @@ class CourseController extends Controller
                 'success' => false,
                 'message' => 'Course not found or not published',
             ], 404);
+        }
+
+        if (! $course->isAccessibleToUser($user)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have access to this course',
+            ], 403);
         }
 
         $userId = $user?->id;

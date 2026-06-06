@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\CurriculumApi;
 use App\Traits\Auditable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -64,17 +66,94 @@ class Course extends Model
         return $this->hasManyThrough(Submodule::class, Module::class);
     }
 
+    public static function resolveSchoolId(?User $user): ?int
+    {
+        if (! $user) {
+            return null;
+        }
+
+        return $user->school_id ?? $user->student?->school_id;
+    }
+
+    /**
+     * Published courses visible on the student progress report (enrollment + prior submissions).
+     */
+    public function scopeVisibleInStudentReport(Builder $query, Student $student): Builder
+    {
+        return $query
+            ->where('status', 'published')
+            ->where(function (Builder $q) use ($student): void {
+                $q->where('enrollment_type', 'open')
+                    ->orWhere(function (Builder $sq) use ($student): void {
+                        $sq->where('enrollment_type', 'invite')
+                            ->whereHas('institutes', fn (Builder $iq) => $iq->where('schools.id', $student->school_id));
+                    })
+                    ->orWhereHas('studentProgress', fn (Builder $sq) => $sq->where('user_id', $student->user_id));
+            });
+    }
+
+    /**
+     * Published courses the user may browse (open or invite-matched institute).
+     */
+    public function scopePublishedForUser(Builder $query, ?User $user): Builder
+    {
+        $query->where('status', 'published');
+
+        if (! $user) {
+            return $query->where('enrollment_type', 'open');
+        }
+
+        $schoolId = static::resolveSchoolId($user);
+
+        return $query->where(function (Builder $q) use ($schoolId): void {
+            $q->where('enrollment_type', 'open');
+
+            if ($schoolId) {
+                $q->orWhere(function (Builder $sq) use ($schoolId): void {
+                    $sq->where('enrollment_type', 'invite')
+                        ->whereHas('institutes', fn (Builder $iq) => $iq->where('schools.id', $schoolId));
+                });
+            }
+        });
+    }
+
+    public function isAccessibleToUser(?User $user, bool $allowExistingProgress = true): bool
+    {
+        if ($this->status !== 'published') {
+            return false;
+        }
+
+        if ($this->enrollment_type === 'open') {
+            return true;
+        }
+
+        if (! $user) {
+            return false;
+        }
+
+        if ($allowExistingProgress && $this->studentProgress()->where('user_id', $user->id)->exists()) {
+            return true;
+        }
+
+        if ($this->enrollment_type !== 'invite') {
+            return false;
+        }
+
+        $schoolId = static::resolveSchoolId($user);
+
+        if (! $schoolId) {
+            return false;
+        }
+
+        return $this->institutes()->where('schools.id', $schoolId)->exists();
+    }
+
     /**
      * Eager-load units (modules) and sessions (submodules) for API / reports.
      */
-    public function scopeWithCurriculum($query)
+    public function scopeWithCurriculum(Builder $query): Builder
     {
-        return $query->with([
-            'modules' => fn ($q) => $q->orderBy('order'),
-            'modules.submodules' => fn ($q) => $q->orderBy('order'),
-            'modules.submodules.mcqQuestions.options',
-            'modules.criterias',
-        ]);
+        return $query->with(CurriculumApi::courseWithCurriculumRelations());
     }
 
     public function studentProgress()
@@ -86,9 +165,9 @@ class Course extends Model
      */
     public function calculateProgress(int $userId): float
     {
-        $modules = $this->modules()
-            ->with('submodules')
-            ->get();
+        $modules = $this->relationLoaded('modules')
+            ? $this->modules
+            : $this->modules()->with('submodules')->get();
 
         $total = $modules->count();
         if ($total === 0) {

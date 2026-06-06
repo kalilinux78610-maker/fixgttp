@@ -14,10 +14,77 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Validation\Rule;
 
 class CourseCurriculumSchema
 {
+    public static function structureChangeNeedsConfirmation(bool $previousState, Get $get): bool
+    {
+        if (! $previousState) {
+            return self::unitHasStandaloneContent($get);
+        }
+
+        return self::unitHasSessions($get);
+    }
+
+    public static function unitHasStandaloneContent(Get $get): bool
+    {
+        if (filled($get('type'))) {
+            return true;
+        }
+
+        if (filled($get('overview'))) {
+            return true;
+        }
+
+        if (filled($get('external_url'))) {
+            return true;
+        }
+
+        if (filled($get('file_path'))) {
+            return true;
+        }
+
+        if ((bool) $get('mcq_enabled')) {
+            return true;
+        }
+
+        return count($get('mcqQuestions') ?? []) > 0;
+    }
+
+    public static function unitHasSessions(Get $get): bool
+    {
+        return count($get('submodules') ?? []) > 0;
+    }
+
+    public static function ensureDefaultSession(Set $set, Get $get): void
+    {
+        if (($get('submodules') ?? []) !== []) {
+            return;
+        }
+
+        $set('submodules', [
+            [
+                'title' => 'Session 1',
+                'order' => 1,
+                'delivery_mode' => 'in_person',
+            ],
+        ]);
+    }
+
+    /**
+     * All units on the course form (root-relative path — not dependent on repeater nesting depth).
+     *
+     * @return array<int, mixed>
+     */
+    public static function courseModules(Get $get): array
+    {
+        $modules = $get('modules');
+
+        return is_array($modules) ? $modules : [];
+    }
+
     protected static function isStudentSubmissionType(Get $get): bool
     {
         return in_array($get('type'), Submodule::studentSubmissionTypes(), true);
@@ -28,21 +95,34 @@ class CourseCurriculumSchema
      *
      * @return array<int, mixed>
      */
+    protected static function overviewRichEditor(callable $baseVisible, ?callable $dehydrated = null): RichEditor
+    {
+        $isLecture = fn (Get $get): bool => $baseVisible($get) && $get('type') === Submodule::TYPE_LECTURE;
+        $isActivity = fn (Get $get): bool => $baseVisible($get) && self::isStudentSubmissionType($get);
+        $visible = fn (Get $get): bool => $isLecture($get) || $isActivity($get);
+        $dehydrate = $dehydrated ?? $visible;
+
+        return RichEditor::make('overview')
+            ->label(fn (Get $get): string => $isLecture($get)
+                ? 'Lecture overview'
+                : 'Activity instructions & guidelines')
+            ->helperText(fn (Get $get): ?string => $isActivity($get)
+                ? 'Tell students what to do. They will submit their work in the format you selected above (PDF, image, etc.).'
+                : null)
+            ->required($visible)
+            ->extraInputAttributes(['required' => false])
+            ->validationMessages(['required' => 'Overview content is required.'])
+            ->visible($visible)
+            ->dehydrated($dehydrate)
+            ->columnSpanFull()
+            ->live(onBlur: true);
+    }
+
     protected static function studentSubmissionActivityFields(callable $visible, ?callable $dehydrated = null): array
     {
         $dehydrate = $dehydrated ?? $visible;
 
         return [
-            RichEditor::make('overview')
-                ->label('Activity instructions & guidelines')
-                ->helperText('Tell students what to do. They will submit their work in the format you selected above (PDF, image, etc.).')
-                ->required(fn (Get $get): bool => $visible($get))
-                ->extraInputAttributes(['required' => false])
-                ->validationMessages(['required' => 'Activity instructions are required.'])
-                ->visible($visible)
-                ->dehydrated($dehydrate)
-                ->columnSpanFull(),
-
             FileUpload::make('file_path')
                 ->label(fn (Get $get) => match ($get('type')) {
                     'report_upload', 'test_case', 'assignment' => 'Reference PDF for students (optional)',
@@ -100,9 +180,27 @@ class CourseCurriculumSchema
                 self::unitStepSection('2. How is this unit structured?', 'This choice controls what you see in step 4 (Content).', [
                     Toggle::make('use_submodules')
                         ->label('This unit has multiple sessions')
-                        ->helperText('Off → step 4 is one content form for the whole unit. On → step 4 hides that form; you add Session 1, Session 2, … each with its own type and files.')
+                        ->helperText('Off → step 4 is one content form for the whole unit. On → step 4 hides that form; you add Session 1, Session 2, … each with its own type and files. Changing this after saving clears content stored in the other mode.')
                         ->live()
                         ->default(false)
+                        ->afterStateUpdated(function (bool $state, Toggle $component, Set $set, Get $get, $livewire): void {
+                            $previousState = ! $state;
+
+                            if (! self::structureChangeNeedsConfirmation($previousState, $get)) {
+                                if ($state) {
+                                    self::ensureDefaultSession($set, $get);
+                                }
+
+                                return;
+                            }
+
+                            $component->state($previousState);
+
+                            $livewire->mountAction('confirmUnitStructureChange', [
+                                'statePath' => $component->getStatePath(),
+                                'newValue' => $state,
+                            ]);
+                        })
                         ->columnSpanFull(),
                 ]),
 
@@ -146,9 +244,7 @@ class CourseCurriculumSchema
 
                 return "{$title} · {$typeLabel}";
             })
-            ->reorderable('order')
-            ->collapsible()
-            ->collapsed();
+            ->reorderable('order');
     }
 
     /**
@@ -213,14 +309,7 @@ class CourseCurriculumSchema
                 ->dehydrated($visibleWhenStandalone)
                 ->columnSpanFull(),
 
-            RichEditor::make('overview')
-                ->label('Lecture overview')
-                ->visible(fn (Get $get): bool => $visibleWhenStandalone($get) && $get('type') === 'lecture')
-                ->required(fn (Get $get): bool => $visibleWhenStandalone($get) && $get('type') === 'lecture')
-                ->extraInputAttributes(['required' => false])
-                ->validationMessages(['required' => 'Lecture overview is required.'])
-                ->dehydrated($visibleWhenStandalone)
-                ->columnSpanFull(),
+            self::overviewRichEditor($visibleWhenStandalone),
 
             TextInput::make('external_url')
                 ->label(fn (Get $get) => match ($get('type')) {
@@ -262,6 +351,9 @@ class CourseCurriculumSchema
             ->label('')
             ->addActionLabel('Add session')
             ->minItems(fn (Get $get): int => (bool) $get('use_submodules') ? 1 : 0)
+            ->validationMessages([
+                'min' => 'Add at least one session before saving this unit.',
+            ])
             ->schema([
                 Section::make('Session details')
                     ->schema([
@@ -312,8 +404,6 @@ class CourseCurriculumSchema
                 ? "Session {$state['order']}: {$state['title']}"
                 : ($state['title'] ?? 'New session'))
             ->reorderable('order')
-            ->collapsible()
-            ->collapsed()
             ->columnSpanFull();
     }
 
@@ -353,15 +443,12 @@ class CourseCurriculumSchema
     protected static function submoduleContentFields(): array
     {
         $notLecture = fn (Get $get): bool => $get('type') !== Submodule::TYPE_LECTURE;
+        $urlTypes = ['external_course', 'video', 'live_session'];
+        $usesUrl = fn (Get $get): bool => $notLecture($get) && in_array($get('type'), $urlTypes, true);
+        $isStudentSubmission = fn (Get $get): bool => $notLecture($get) && self::isStudentSubmissionType($get);
 
         return [
-            RichEditor::make('overview')
-                ->label('Lecture overview')
-                ->visible(fn (Get $get): bool => $get('type') === Submodule::TYPE_LECTURE)
-                ->required(fn (Get $get): bool => $get('type') === Submodule::TYPE_LECTURE)
-                ->extraInputAttributes(['required' => false])
-                ->validationMessages(['required' => 'Lecture overview is required.'])
-                ->columnSpanFull(),
+            self::overviewRichEditor(fn (): bool => true),
 
             TextInput::make('external_url')
                 ->label(fn (Get $get) => match ($get('type')) {
@@ -370,23 +457,27 @@ class CourseCurriculumSchema
                     default => 'External URL',
                 })
                 ->url()
-                ->required(fn (Get $get): bool => $notLecture($get) && $get('type') !== 'live_session' && in_array($get('type'), ['external_course', 'video', 'live_session'], true))
+                ->required(fn (Get $get): bool => $usesUrl($get) && $get('type') !== 'live_session')
                 ->extraInputAttributes(['required' => false])
-                ->visible(fn (Get $get): bool => $notLecture($get) && in_array($get('type'), ['external_course', 'video', 'live_session'], true))
+                ->visible($usesUrl)
+                ->dehydrated($usesUrl)
                 ->columnSpanFull(),
 
             TextInput::make('link_visible_time')
                 ->label('Link visible from')
                 ->visible(fn (Get $get): bool => $notLecture($get) && $get('type') === 'live_session')
+                ->dehydrated(fn (Get $get): bool => $notLecture($get) && $get('type') === 'live_session')
                 ->columnSpanFull(),
 
             Toggle::make('requires_proof_upload')
                 ->label('Student must upload proof')
                 ->visible(fn (Get $get): bool => $notLecture($get) && $get('type') === 'external_course')
+                ->dehydrated(fn (Get $get): bool => $notLecture($get) && $get('type') === 'external_course')
                 ->columnSpanFull(),
 
             ...self::studentSubmissionActivityFields(
-                fn (Get $get): bool => $notLecture($get) && self::isStudentSubmissionType($get),
+                $isStudentSubmission,
+                $isStudentSubmission,
             ),
 
             ...self::submoduleMcqFields(),
@@ -408,7 +499,10 @@ class CourseCurriculumSchema
                 ->visible($isMcqSession)
                 ->schema([
                     ...self::mcqSettingsFields($isMcqSession),
-                    self::mcqQuestionsRepeater($isMcqSession),
+                    self::mcqQuestionsRepeater(
+                        $isMcqSession,
+                        fn (Get $get): int => $get('type') === 'mcq_test' ? 1 : 0,
+                    ),
                 ])
                 ->columns(3)
                 ->columnSpanFull(),
@@ -431,7 +525,8 @@ class CourseCurriculumSchema
                     fn (Get $get): bool => (bool) $get('mcq_enabled') || $get('type') === 'mcq_test'
                 ),
                 self::mcqQuestionsRepeater(
-                    fn (Get $get): bool => $get('mcq_enabled') || $get('type') === 'mcq_test'
+                    fn (Get $get): bool => $get('mcq_enabled') || $get('type') === 'mcq_test',
+                    fn (Get $get): int => ($get('mcq_enabled') || $get('type') === 'mcq_test') ? 1 : 0,
                 ),
             ])
             ->columns(3)
@@ -476,12 +571,18 @@ class CourseCurriculumSchema
         ];
     }
 
-    protected static function mcqQuestionsRepeater(callable $visible): Repeater
+    protected static function mcqQuestionsRepeater(callable $visible, ?callable $minItemsWhen = null): Repeater
     {
+        $minItems = $minItemsWhen ?? fn (): int => 0;
+
         return Repeater::make('mcqQuestions')
             ->relationship('mcqQuestions')
             ->label('Questions')
             ->addActionLabel('Add question')
+            ->minItems($minItems)
+            ->validationMessages([
+                'min' => 'Add at least one MCQ question.',
+            ])
             ->schema([
                 Textarea::make('question_text')
                     ->label('Question')
@@ -514,8 +615,6 @@ class CourseCurriculumSchema
             ])
             ->visible($visible)
             ->columnSpanFull()
-            ->collapsed()
-            ->collapsible()
             ->reorderable('order');
     }
 
@@ -529,7 +628,7 @@ class CourseCurriculumSchema
                     ->label('Participation certificate')
                     ->live()
                     ->hidden(function (Get $get): bool {
-                        $allModules = $get('../../modules') ?? [];
+                        $allModules = self::courseModules($get);
                         $anybodyHasIt = collect($allModules)->contains('provide_participation_certificate', true);
 
                         return $anybodyHasIt && ! ($get('provide_participation_certificate'));
@@ -538,7 +637,7 @@ class CourseCurriculumSchema
                     ->label('Completion certificate')
                     ->live()
                     ->hidden(function (Get $get): bool {
-                        $allModules = $get('../../modules') ?? [];
+                        $allModules = self::courseModules($get);
                         $anybodyHasIt = collect($allModules)->contains('provide_completion_certificate', true);
 
                         return $anybodyHasIt && ! ($get('provide_completion_certificate'));

@@ -72,19 +72,70 @@ class Submodule extends Model
         ];
     }
 
+    /** @var list<string> */
+    private const CONTENT_FIELDS = [
+        'overview',
+        'external_url',
+        'file_path',
+        'link_visible_time',
+        'requires_proof_upload',
+        'mcq_pass_percent',
+        'mcq_max_attempts',
+        'mcq_shuffle',
+        'mcq_time_limit_minutes',
+        'mcq_show_answers',
+    ];
+
     protected static function booted(): void
     {
         static::saving(function (Submodule $submodule): void {
-            if ($submodule->type === 'mcq_test') {
-                return;
+            $submodule->normalizeContentAttributes();
+        });
+    }
+
+    public function normalizeContentAttributes(): void
+    {
+        $allowed = self::contentFieldsForType($this->type);
+
+        foreach (self::CONTENT_FIELDS as $field) {
+            if (in_array($field, $allowed, true)) {
+                continue;
             }
 
-            $submodule->mcq_pass_percent = null;
-            $submodule->mcq_max_attempts = null;
-            $submodule->mcq_time_limit_minutes = null;
-            $submodule->mcq_shuffle = false;
-            $submodule->mcq_show_answers = 'after_attempts';
-        });
+            if (in_array($field, ['requires_proof_upload', 'mcq_shuffle'], true)) {
+                $this->{$field} = false;
+
+                continue;
+            }
+
+            if ($field === 'mcq_show_answers') {
+                $this->{$field} = 'after_attempts';
+
+                continue;
+            }
+
+            $this->{$field} = null;
+        }
+    }
+
+    /** @return list<string> */
+    private static function contentFieldsForType(?string $type): array
+    {
+        return match ($type) {
+            self::TYPE_LECTURE => ['overview'],
+            'video' => ['external_url'],
+            'external_course' => ['external_url', 'requires_proof_upload'],
+            'live_session' => ['external_url', 'link_visible_time'],
+            'mcq_test' => [
+                'mcq_pass_percent',
+                'mcq_max_attempts',
+                'mcq_shuffle',
+                'mcq_time_limit_minutes',
+                'mcq_show_answers',
+            ],
+            'report_upload', 'test_case', 'assignment', 'industry_visit', 'poster' => ['overview', 'file_path'],
+            default => [],
+        };
     }
 
     public static function deliveryModeOptions(): array

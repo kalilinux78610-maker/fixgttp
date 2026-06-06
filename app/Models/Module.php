@@ -71,6 +71,8 @@ class Module extends Model
 
         static::saved(function (Module $module): void {
             if ($module->use_submodules) {
+                $module->mcqQuestions()->delete();
+
                 return;
             }
 

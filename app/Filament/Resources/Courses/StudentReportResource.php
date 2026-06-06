@@ -7,7 +7,7 @@ use App\Models\Course;
 use App\Models\Module;
 use App\Models\School;
 use App\Models\Student;
-use App\Models\StudentProgress;
+use App\Support\CurriculumApi;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
@@ -77,23 +77,32 @@ class StudentReportResource extends Resource
                         $courseId = request()->query('tableFilters')['course_id']['value'] ?? null;
                         
                         if ($courseId) {
-                            $course = \App\Models\Course::with('modules.submodules')->find($courseId);
-                            $total = $course?->modules->count() ?? 0;
-                            $completed = $course
-                                ? $course->modules->filter(
-                                    fn (\App\Models\Module $module): bool => $module->isCompletedByUser($record->user_id)
-                                )->count()
-                                : 0;
+                            $course = Course::with('modules.submodules')->find($courseId);
+                            if (! $course) {
+                                return '0 / 0';
+                            }
+
+                            $total = $course->modules->count();
+                            $completed = $course->modules->filter(
+                                fn (Module $module): bool => $module->isCompletedByUser($record->user_id)
+                            )->count();
 
                             return "{$completed} / {$total}";
                         }
-                        
-                        $totalModules = \App\Models\Module::count();
-                        $completedModules = \App\Models\StudentProgress::where('user_id', $record->user_id)
-                            ->where('status', 'approved')
-                            ->count();
-                        
-                        return "{$completedModules} Total Completed";
+
+                        $courses = Course::query()
+                            ->visibleInStudentReport($record)
+                            ->with('modules.submodules')
+                            ->get();
+
+                        $total = $courses->sum(fn (Course $course): int => $course->modules->count());
+                        $completed = $courses->sum(
+                            fn (Course $course): int => $course->modules->filter(
+                                fn (Module $module): bool => $module->isCompletedByUser($record->user_id)
+                            )->count()
+                        );
+
+                        return "{$completed} / {$total} units";
                     })
                     ->badge()
                     ->color('info'),
@@ -163,21 +172,26 @@ class StudentReportResource extends Resource
                     ->action(function ($record, array $data) {
                         // Handled in modal
                     })
-                    ->modalContent(fn ($record) => view('filament.resources.student-report.progress-modal', [
-                        'student' => $record->load(['user', 'school', 'schoolClass']),
-                        'courses' => Course::query()
-                            ->where('status', 'published')
-                            ->where(function ($q) use ($record) {
-                                $q->where('enrollment_type', 'open')
-                                    ->orWhere(function ($sq) use ($record) {
-                                        $sq->where('enrollment_type', 'invite')
-                                            ->whereHas('institutes', fn ($iq) => $iq->where('schools.id', $record->school_id));
-                                    })
-                                    ->orWhereHas('studentProgress', fn ($sq) => $sq->where('user_id', $record->user_id));
-                            })
+                    ->modalContent(function ($record) {
+                        $student = $record->load(['user', 'school', 'schoolClass']);
+                        $courses = Course::query()
+                            ->visibleInStudentReport($student)
                             ->withCurriculum()
-                            ->get(),
-                    ])),
+                            ->get();
+
+                        return view('filament.resources.student-report.progress-modal', [
+                            'student' => $student,
+                            'courses' => $courses,
+                            'submissions' => CurriculumApi::indexSubmissionsForUser(
+                                $student->user_id,
+                                $courses->pluck('id')
+                            ),
+                            'mcqPassed' => CurriculumApi::indexPassedMcqForUser(
+                                $student->user_id,
+                                $courses->pluck('id')
+                            ),
+                        ]);
+                    }),
             ]);
     }
 

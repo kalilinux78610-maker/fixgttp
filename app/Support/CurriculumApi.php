@@ -2,12 +2,95 @@
 
 namespace App\Support;
 
+use App\Models\McqAttempt;
 use App\Models\Module;
+use App\Models\ModuleCriteria;
 use App\Models\StudentProgress;
 use App\Models\Submodule;
+use Illuminate\Support\Collection;
 
 class CurriculumApi
 {
+    /**
+     * Latest submission per module / session / criterion (for admin progress UI).
+     *
+     * @return array<string, StudentProgress>
+     */
+    public static function indexSubmissionsForUser(int $userId, Collection|array $courseIds): array
+    {
+        if ($courseIds instanceof Collection) {
+            $courseIds = $courseIds->all();
+        }
+
+        if ($courseIds === []) {
+            return [];
+        }
+
+        $index = [];
+
+        StudentProgress::query()
+            ->where('user_id', $userId)
+            ->whereIn('course_id', $courseIds)
+            ->orderByDesc('id')
+            ->get()
+            ->each(function (StudentProgress $progress) use (&$index): void {
+                $key = match (true) {
+                    $progress->criteria_id && $progress->submodule_id => 'submodule:'.$progress->submodule_id.':criteria:'.$progress->criteria_id,
+                    (bool) $progress->criteria_id => 'criteria:'.$progress->criteria_id,
+                    (bool) $progress->submodule_id => 'submodule:'.$progress->submodule_id,
+                    default => 'module:'.$progress->module_id,
+                };
+
+                $index[$key] ??= $progress;
+            });
+
+        return $index;
+    }
+
+    /**
+     * Passed MCQ attempts keyed by module:{id} or submodule:{id}.
+     *
+     * @return array<string, McqAttempt>
+     */
+    public static function indexPassedMcqForUser(int $userId, Collection|array $courseIds): array
+    {
+        if ($courseIds instanceof Collection) {
+            $courseIds = $courseIds->all();
+        }
+
+        if ($courseIds === []) {
+            return [];
+        }
+
+        $moduleIds = Module::query()
+            ->whereIn('course_id', $courseIds)
+            ->pluck('id');
+
+        if ($moduleIds->isEmpty()) {
+            return [];
+        }
+
+        $index = [];
+
+        McqAttempt::query()
+            ->where('user_id', $userId)
+            ->where('passed', true)
+            ->where(function ($q) use ($moduleIds): void {
+                $q->whereIn('module_id', $moduleIds)
+                    ->orWhereHas('submodule', fn ($sq) => $sq->whereIn('module_id', $moduleIds));
+            })
+            ->orderByDesc('id')
+            ->get()
+            ->each(function (McqAttempt $attempt) use (&$index): void {
+                $key = $attempt->submodule_id
+                    ? 'submodule:'.$attempt->submodule_id
+                    : 'module:'.$attempt->module_id;
+
+                $index[$key] ??= $attempt;
+            });
+
+        return $index;
+    }
     public static function storageUrl(?string $path): ?string
     {
         return $path ? asset('storage/'.$path) : null;
@@ -58,16 +141,11 @@ class CurriculumApi
      */
     public static function submodule(Submodule $submodule, ?int $userId = null): array
     {
-        $submission = null;
-        if ($userId) {
-            $submission = StudentProgress::query()
-                ->where('user_id', $userId)
-                ->where('submodule_id', $submodule->id)
-                ->latest('id')
-                ->first();
-        }
+        $submission = $userId
+            ? self::latestSubmission($userId, $submodule->module_id, $submodule->id)
+            : null;
 
-        return [
+        return array_merge([
             'id' => $submodule->id,
             'module_id' => $submodule->module_id,
             'title' => $submodule->title,
@@ -82,10 +160,6 @@ class CurriculumApi
             'link_visible_time' => $submodule->link_visible_time,
             'requires_proof_upload' => (bool) $submodule->requires_proof_upload,
             'is_completed' => $userId ? $submodule->isCompletedByUser($userId) : false,
-            'status' => $submission?->status ?? 'pending',
-            'proof_url' => $submission?->file_path ? self::storageUrl($submission->file_path) : null,
-            'submitted_at' => $submission?->submitted_at,
-            'submission_id' => $submission?->id,
             'mcq_pass_percent' => $submodule->mcq_pass_percent,
             'mcq_max_attempts' => $submodule->mcq_max_attempts,
             'mcq_shuffle' => (bool) $submodule->mcq_shuffle,
@@ -101,7 +175,7 @@ class CurriculumApi
                     return $data;
                 })->values()->all()
                 : [],
-        ];
+        ], self::submissionProgressFields($submission));
     }
 
     /**
@@ -137,17 +211,31 @@ class CurriculumApi
                 ->all();
         } else {
             $payload = array_merge($payload, self::standaloneModuleContent($module));
+
+            if ($userId) {
+                $submission = self::latestSubmission($userId, $module->id);
+                $payload = array_merge($payload, self::submissionProgressFields($submission));
+                $payload['is_completed'] = $module->isCompletedByUser($userId);
+            }
         }
 
         if ($module->relationLoaded('criterias')) {
-            $payload['criterias'] = $module->criterias->map(fn ($criteria): array => [
-                'id' => $criteria->id,
-                'label' => $criteria->label,
-                'input_type' => $criteria->input_type,
-                'is_required' => (bool) $criteria->is_required,
-                'needs_approval' => (bool) $criteria->needs_approval,
-                'order' => $criteria->order,
-            ])->values()->all();
+            $payload['criterias'] = $module->criterias
+                ->map(fn (ModuleCriteria $criteria): array => array_merge([
+                    'id' => $criteria->id,
+                    'label' => $criteria->label,
+                    'input_type' => $criteria->input_type,
+                    'is_required' => (bool) $criteria->is_required,
+                    'needs_approval' => (bool) $criteria->needs_approval,
+                    'order' => $criteria->order,
+                ], $userId
+                    ? self::submissionProgressFields(
+                        self::latestSubmission($userId, $module->id, criteriaId: $criteria->id)
+                    )
+                    : ['status' => 'pending', 'submission_id' => null, 'proof_url' => null, 'submitted_at' => null]
+                ))
+                ->values()
+                ->all();
         }
 
         if ($module->relationLoaded('mcqQuestions')) {
@@ -167,6 +255,44 @@ class CurriculumApi
     /**
      * @return array<string, mixed>
      */
+    public static function latestSubmission(
+        int $userId,
+        int $moduleId,
+        ?int $submoduleId = null,
+        ?int $criteriaId = null,
+    ): ?StudentProgress {
+        $query = StudentProgress::query()
+            ->where('user_id', $userId)
+            ->where('module_id', $moduleId);
+
+        if ($criteriaId) {
+            $query->where('criteria_id', $criteriaId);
+        } else {
+            $query->whereNull('criteria_id');
+        }
+
+        if ($submoduleId) {
+            $query->where('submodule_id', $submoduleId);
+        } else {
+            $query->whereNull('submodule_id');
+        }
+
+        return $query->latest('id')->first();
+    }
+
+    /**
+     * @return array{status: string, submission_id: int|null, proof_url: string|null, submitted_at: mixed}
+     */
+    public static function submissionProgressFields(?StudentProgress $submission): array
+    {
+        return [
+            'status' => $submission?->status ?? 'pending',
+            'submission_id' => $submission?->id,
+            'proof_url' => $submission?->file_path ? self::storageUrl($submission->file_path) : null,
+            'submitted_at' => $submission?->submitted_at,
+        ];
+    }
+
     protected static function standaloneModuleContent(Module $module): array
     {
         return [

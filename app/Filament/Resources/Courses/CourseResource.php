@@ -2,42 +2,39 @@
 
 namespace App\Filament\Resources\Courses;
 
-use App\Filament\Resources\Courses\Pages;
-use App\Filament\Resources\Courses\RelationManagers;
 use App\Filament\Resources\Courses\Schemas\CourseCurriculumSchema;
 use App\Filament\Support\FileUploadLimits;
 use App\Models\Course;
 use App\Models\Submodule;
 use BackedEnum;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Resources\Resource;
-use Filament\Tables;
-use Filament\Tables\Table;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\ImageColumn;
-use Filament\Tables\Filters\TrashedFilter;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\RichEditor;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Filament\Schemas\Components\Utilities\Get;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Storage;
 
 class CourseResource extends Resource
@@ -65,7 +62,7 @@ class CourseResource extends Resource
                         RichEditor::make('description')
                             ->label('Course details')
                             ->columnSpanFull(),
-                       FileUpload::make('course_details_pdf')
+                        FileUpload::make('course_details_pdf')
                             ->label('Course details (PDF)')
                             ->acceptedFileTypes(['application/pdf'])
                             ->disk('public')
@@ -73,14 +70,14 @@ class CourseResource extends Resource
                             ->maxSize(FileUploadLimits::PDF_KB)
                             ->helperText('Maximum file size: 10 MB')
                             ->validationMessages(FileUploadLimits::pdfMessages()),
-                       FileUpload::make('cover_image')
+                        FileUpload::make('cover_image')
                             ->label('Cover image')
                             ->image()
                             ->disk('public')
                             ->directory('courses')
                             ->helperText('Maximum file size: 2 MB')
                             ->maxSize(FileUploadLimits::IMAGE_KB)
-                            ->validationMessages(FileUploadLimits::imageMessages())
+                            ->validationMessages(FileUploadLimits::imageMessages()),
                     ])->columns(2),
 
                 Section::make('Settings')
@@ -225,6 +222,31 @@ class CourseResource extends Resource
                                     ->badge()
                                     ->formatStateUsing(fn (?string $state): string => $state ? (Submodule::typeOptions()[$state] ?? $state) : '—')
                                     ->visible(fn ($record): bool => ! $record->use_submodules),
+                                TextEntry::make('overview')
+                                    ->label(fn ($record): string => match (true) {
+                                        $record->type === Submodule::TYPE_LECTURE => 'Lecture overview',
+                                        in_array($record->type, Submodule::studentSubmissionTypes(), true) => 'Activity instructions',
+                                        default => 'Overview',
+                                    })
+                                    ->html()
+                                    ->visible(fn ($record): bool => ! $record->use_submodules
+                                        && filled($record->overview)
+                                        && (
+                                            $record->type === Submodule::TYPE_LECTURE
+                                            || in_array($record->type, Submodule::studentSubmissionTypes(), true)
+                                        ))
+                                    ->columnSpanFull(),
+                                TextEntry::make('external_url')
+                                    ->label('URL')
+                                    ->url(fn ($state) => $state)
+                                    ->visible(fn ($record): bool => ! $record->use_submodules && filled($record->external_url))
+                                    ->columnSpanFull(),
+                                TextEntry::make('file_path')
+                                    ->label('Reference file')
+                                    ->formatStateUsing(fn (?string $state): string => $state ? basename($state) : '—')
+                                    ->url(fn ($record): ?string => $record->file_path ? asset('storage/'.$record->file_path) : null, shouldOpenInNewTab: true)
+                                    ->visible(fn ($record): bool => ! $record->use_submodules && filled($record->file_path))
+                                    ->columnSpanFull(),
                                 TextEntry::make('duration_hours')
                                     ->label('Duration')
                                     ->suffix(' hrs'),
@@ -260,9 +282,17 @@ class CourseResource extends Resource
                                             ->visible(fn ($record): bool => filled($record->external_url))
                                             ->columnSpanFull(),
                                         TextEntry::make('overview')
-                                            ->label('Lecture overview')
+                                            ->label(fn ($record): string => match (true) {
+                                                $record->type === Submodule::TYPE_LECTURE => 'Lecture overview',
+                                                in_array($record->type, Submodule::studentSubmissionTypes(), true) => 'Activity instructions',
+                                                default => 'Overview',
+                                            })
                                             ->html()
-                                            ->visible(fn ($record): bool => $record->type === Submodule::TYPE_LECTURE)
+                                            ->visible(fn ($record): bool => filled($record->overview)
+                                                && (
+                                                    $record->type === Submodule::TYPE_LECTURE
+                                                    || in_array($record->type, Submodule::studentSubmissionTypes(), true)
+                                                ))
                                             ->columnSpanFull(),
                                         TextEntry::make('file_path')
                                             ->label('Uploaded file')
@@ -286,7 +316,7 @@ class CourseResource extends Resource
         return $table
             ->columns([
                 ImageColumn::make('cover_image')
-                ->disk('public'),
+                    ->disk('public'),
                 TextColumn::make('title')
                     ->label('Course Title')
                     ->searchable()
@@ -378,6 +408,8 @@ class CourseResource extends Resource
             ->with([
                 'modules' => fn ($q) => $q->orderBy('order'),
                 'modules.submodules' => fn ($q) => $q->orderBy('order'),
+                'modules.submodules.mcqQuestions.options',
+                'modules.mcqQuestions.options',
             ])
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,

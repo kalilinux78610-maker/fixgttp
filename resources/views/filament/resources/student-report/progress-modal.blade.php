@@ -24,7 +24,7 @@
         </div>
     </div>
 
-    @foreach($courses as $course)
+    @forelse($courses as $course)
         @php
             $progress = $course->calculateProgress($student->user_id);
             $modules = $course->modules;
@@ -52,28 +52,92 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                         @foreach($modules as $module)
-                            @if($module->use_submodules && $module->submodules->isNotEmpty())
+                            @php
+                                $criterias = $module->criterias ?? collect();
+                            @endphp
+
+                            @if($module->use_submodules)
                                 <tr class="bg-gray-50/30 dark:bg-gray-800/30">
                                     <td class="px-6 py-3 font-semibold text-gray-700 dark:text-gray-200" colspan="4">
                                         {{ $module->title }}
-                                        <span class="ml-2 text-xs font-normal text-gray-500">({{ $module->submodules->count() }} sessions)</span>
+                                        <span class="ml-2 text-xs font-normal text-gray-500">
+                                            ({{ $module->submodules->count() }} sessions{{ $criterias->isNotEmpty() ? ', graded criteria' : '' }})
+                                        </span>
                                     </td>
                                 </tr>
-                                @foreach($module->submodules->sortBy('order') as $submodule)
+
+                                @forelse($module->submodules->sortBy('order') as $submodule)
+                                    @if($criterias->isNotEmpty())
+                                        @foreach($criterias as $criteria)
+                                            @php
+                                                $submissionKey = 'submodule:' . $submodule->id . ':criteria:' . $criteria->id;
+                                                $submission = $submissions[$submissionKey] ?? null;
+                                                $mcqPassed = ($submodule->type === 'mcq_test') && isset($mcqPassed['submodule:' . $submodule->id]);
+                                            @endphp
+                                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
+                                                <td class="px-6 py-3 pl-10">
+                                                    <span class="text-gray-400 mr-2">↳</span>{{ $submodule->title }}
+                                                    <span class="block text-xs text-gray-500 mt-0.5">{{ $criteria->label }}</span>
+                                                </td>
+                                                <td class="px-6 py-3 text-center text-xs">
+                                                    {{ Submodule::typeOptions()[$submodule->type] ?? $submodule->type }}
+                                                </td>
+                                                <td class="px-6 py-3 text-center">
+                                                    @include('filament.resources.student-report.partials.submission-status', [
+                                                        'submission' => $submission,
+                                                        'mcqPassed' => $mcqPassed,
+                                                    ])
+                                                </td>
+                                                <td class="px-6 py-3 text-right">
+                                                    @include('filament.resources.student-report.partials.submission-actions', ['submission' => $submission])
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    @else
+                                        @php
+                                            $submission = $submissions['submodule:' . $submodule->id] ?? null;
+                                            $mcqPassed = ($submodule->type === 'mcq_test') && isset($mcqPassed['submodule:' . $submodule->id]);
+                                        @endphp
+                                        <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
+                                            <td class="px-6 py-3 pl-10">
+                                                <span class="text-gray-400 mr-2">↳</span>{{ $submodule->title }}
+                                            </td>
+                                            <td class="px-6 py-3 text-center text-xs">
+                                                {{ Submodule::typeOptions()[$submodule->type] ?? $submodule->type }}
+                                                <span class="block text-gray-400">{{ Submodule::deliveryModeOptions()[$submodule->delivery_mode] ?? '' }}</span>
+                                            </td>
+                                            <td class="px-6 py-3 text-center">
+                                                @include('filament.resources.student-report.partials.submission-status', [
+                                                    'submission' => $submission,
+                                                    'mcqPassed' => $mcqPassed,
+                                                ])
+                                            </td>
+                                            <td class="px-6 py-3 text-right">
+                                                @include('filament.resources.student-report.partials.submission-actions', ['submission' => $submission])
+                                            </td>
+                                        </tr>
+                                    @endif
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="px-6 py-3 pl-10 text-gray-400 italic">No sessions defined for this unit.</td>
+                                    </tr>
+                                @endforelse
+                            @elseif($criterias->isNotEmpty())
+                                <tr class="bg-gray-50/30 dark:bg-gray-800/30">
+                                    <td class="px-6 py-3 font-semibold text-gray-700 dark:text-gray-200" colspan="4">
+                                        {{ $module->title }}
+                                        <span class="ml-2 text-xs font-normal text-gray-500">(graded criteria)</span>
+                                    </td>
+                                </tr>
+                                @foreach($criterias as $criteria)
                                     @php
-                                        $submission = $student->user->studentProgress()
-                                            ->where('submodule_id', $submodule->id)
-                                            ->latest('id')
-                                            ->first();
+                                        $submission = $submissions['criteria:' . $criteria->id] ?? null;
                                     @endphp
                                     <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
                                         <td class="px-6 py-3 pl-10">
-                                            <span class="text-gray-400 mr-2">↳</span>{{ $submodule->title }}
+                                            <span class="text-gray-400 mr-2">↳</span>{{ $criteria->label }}
                                         </td>
-                                        <td class="px-6 py-3 text-center text-xs">
-                                            {{ Submodule::typeOptions()[$submodule->type] ?? $submodule->type }}
-                                            <span class="block text-gray-400">{{ Submodule::deliveryModeOptions()[$submodule->delivery_mode] ?? '' }}</span>
-                                        </td>
+                                        <td class="px-6 py-3 text-center text-xs">{{ $criteria->input_type }}</td>
                                         <td class="px-6 py-3 text-center">
                                             @include('filament.resources.student-report.partials.submission-status', ['submission' => $submission])
                                         </td>
@@ -84,11 +148,9 @@
                                 @endforeach
                             @else
                                 @php
-                                    $submission = $student->user->studentProgress()
-                                        ->where('module_id', $module->id)
-                                        ->whereNull('submodule_id')
-                                        ->latest('id')
-                                        ->first();
+                                    $submission = $submissions['module:' . $module->id] ?? null;
+                                    $isMcq = $module->type === 'mcq_test' || $module->mcq_enabled;
+                                    $mcqPassedRow = $isMcq && isset($mcqPassed['module:' . $module->id]);
                                 @endphp
                                 <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
                                     <td class="px-6 py-4 font-medium">{{ $module->title }}</td>
@@ -96,7 +158,10 @@
                                         {{ $module->type ? (Submodule::typeOptions()[$module->type] ?? $module->type) : '—' }}
                                     </td>
                                     <td class="px-6 py-4 text-center">
-                                        @include('filament.resources.student-report.partials.submission-status', ['submission' => $submission])
+                                        @include('filament.resources.student-report.partials.submission-status', [
+                                            'submission' => $submission,
+                                            'mcqPassed' => $mcqPassedRow,
+                                        ])
                                     </td>
                                     <td class="px-6 py-4 text-right">
                                         @include('filament.resources.student-report.partials.submission-actions', ['submission' => $submission])
@@ -108,5 +173,7 @@
                 </table>
             </div>
         </div>
-    @endforeach
+    @empty
+        <p class="text-gray-500 text-sm">No published courses are available for this student.</p>
+    @endforelse
 </div>
