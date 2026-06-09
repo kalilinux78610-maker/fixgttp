@@ -42,6 +42,34 @@ class UserResource extends Resource
         ];
     }
 
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if ($user->hasRole('Super Admin')) {
+            return $query;
+        }
+
+        if ($user->hasRole('Admin')) {
+            return $query->whereDoesntHave('roles', fn ($q) => $q->where('name', 'Super Admin'));
+        }
+
+        if ($user->hasRole('Principal')) {
+            return $query->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin', 'National Coordinator']));
+        }
+
+        if ($user->hasRole('National Coordinator')) {
+            return $query->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin']));
+        }
+
+        if ($user->hasRole('Faculty')) {
+            return $query->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin', 'Principal', 'Faculty']));
+        }
+
+        return $query;
+    }
+
     public static function getPages(): array
     {
         return [

@@ -43,7 +43,33 @@ class EditStudent extends EditRecord
             $record->user->update($userPayload);
         }
 
-        unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry'], $data['is_alumni']);
+        $institute = $data['institute'] ?? $record->user?->institute ?? 'school';
+
+        if ($institute === 'college') {
+            $data['class_id'] = null;
+            $data['section'] = null;
+        } elseif ($institute === 'school') {
+            $data['program'] = null;
+            $data['department'] = null;
+            $data['semester'] = null;
+            
+            if (isset($data['class_group']) && isset($data['section'])) {
+                $parts = explode('|', $data['class_group']);
+                if (count($parts) === 2) {
+                    $cls = \App\Models\SchoolClass::where('institute', 'school')
+                        ->where('school_id', $data['school_id'] ?? $record->school_id)
+                        ->where('name', $parts[0])
+                        ->where('academic_year', $parts[1])
+                        ->where('section', $data['section'])
+                        ->first();
+                    if ($cls) {
+                        $data['class_id'] = $cls->id;
+                    }
+                }
+            }
+        }
+
+        unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry'], $data['is_alumni'], $data['class_group']);
         $record->update($data);
 
         return $record;

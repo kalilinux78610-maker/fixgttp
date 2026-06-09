@@ -35,7 +35,7 @@ class AuthController extends Controller
 
         if (!$user->is_active) {
             return response()->json([
-                'error' => 'Your account is inactive. Please contact Super Admin.'
+                'error' => 'Your account is currently inactive. Please reach out to the Management Team for support.'
             ], 403);
         }
 

@@ -31,19 +31,19 @@ class FacultiesTable
                     ->circular()
                     ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('institute')
-                        ->label('Institute')
-                        ->formatStateUsing(fn (string $state): string => ucfirst($state))
-                        ->badge()
-                        ->color(fn (string $state): string => match ($state) {
-                            'school' => 'primary',
-                            'college' => 'success',
-                            default => 'gray',
-                        })
-                        ->searchable()
-                        ->sortable()
-                        ->toggleable(isToggledHiddenByDefault: false), 
+                    ->label('Institute')
+                    ->formatStateUsing(fn(string $state): string => ucfirst($state))
+                    ->badge()
+                    ->color(fn(string $state): string => match ($state) {
+                        'school' => 'primary',
+                        'college' => 'success',
+                        default => 'gray',
+                    })
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('school.name')
-                ->label('Institute Name')
+                    ->label('Institute Name')
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('user.name')
@@ -56,22 +56,26 @@ class FacultiesTable
                     ->searchable()
                     ->sortable()
                     ->toggleable(),
-                    TextColumn::make('class_id')
-                        ->label('class')
-                        ->formatStateUsing(function ($state) {
-                            $class = \App\Models\SchoolClass::find($state);
-                            return $class ? $class->name : 'N/A';
-                        })
-                        ->searchable()
-                        ->sortable()
-                        ->toggleable(),
-                        TextColumn::make('section')
-                            ->label('section')
-                            
-                            ->searchable()
-                            ->sortable()
-                            ->toggleable(),
-               
+                TextColumn::make('class_id')
+                    ->label('class')
+                    ->formatStateUsing(function ($state) {
+                        $class = \App\Models\SchoolClass::find($state);
+                        return $class ? $class->name : 'N/A';
+                    })
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('section')
+                    ->label('section')
+
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('program')
+                    ->sortable()
+                    ->searchable()
+                    ->toggleable(),
+
                 TextColumn::make('department')
                     ->sortable()
                     ->searchable()
@@ -80,10 +84,7 @@ class FacultiesTable
                     ->sortable()
                     ->searchable()
                     ->toggleable(),
-                TextColumn::make('program')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable(),
+
                 IconColumn::make('is_active')
                     ->boolean()
                     ->sortable()
@@ -113,7 +114,7 @@ class FacultiesTable
                                 }
                                 return $query->pluck('name', 'id')->toArray();
                             })
-                            ->visible(fn ($get) => $get('type') === 'school')
+                            ->visible(fn($get) => $get('type') === 'school')
                             ->searchable(),
                         Select::make('college_id')
                             ->label('Select College Name')
@@ -129,14 +130,14 @@ class FacultiesTable
                                 }
                                 return $query->pluck('name', 'id')->toArray();
                             })
-                            ->visible(fn ($get) => $get('type') === 'college')
+                            ->visible(fn($get) => $get('type') === 'college')
                             ->searchable(),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
-                            ->when($data['type'], fn ($q) => $q->where('institute', $data['type']))
-                            ->when($data['school_id'], fn ($q) => $q->where('school_id', $data['school_id']))
-                            ->when($data['college_id'], fn ($q) => $q->where('school_id', $data['college_id']));
+                            ->when($data['type'], fn($q) => $q->where('institute', $data['type']))
+                            ->when($data['school_id'], fn($q) => $q->where('school_id', $data['school_id']))
+                            ->when($data['college_id'], fn($q) => $q->where('school_id', $data['college_id']));
                     }),
                 // SelectFilter::make('class_id')
                 //     ->label('Class / Program')
@@ -162,15 +163,15 @@ class FacultiesTable
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-                 ActionGroup::make([
+                ActionGroup::make([
                     Action::make('export_csv')
                         ->label('CSV')
                         ->icon('heroicon-o-document-text')
                         ->url(fn($livewire) => route('export.faculties', array_filter([
-                            'format'  => 'csv',
-                            'search'  => $livewire->tableSearch ?? null,
+                            'format' => 'csv',
+                            'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                            'columns' => (function($livewire) {
+                            'columns' => (function ($livewire) {
                                 $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
                                 $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
                                 $tableColumns = $livewire->tableColumns ?? [];
@@ -187,7 +188,7 @@ class FacultiesTable
                                 }
                                 return implode(',', $visible);
                             })($livewire),
-                            'page'     => $livewire->getTablePage(),
+                            'page' => $livewire->getTablePage(),
                             'per_page' => $livewire->tableRecordsPerPage ?? 10,
                         ])))
                         ->openUrlInNewTab(),
@@ -195,10 +196,10 @@ class FacultiesTable
                         ->label('Excel')
                         ->icon('heroicon-o-table-cells')
                         ->url(fn($livewire) => route('export.faculties', array_filter([
-                            'format'  => 'xlsx',
-                            'search'  => $livewire->tableSearch ?? null,
+                            'format' => 'xlsx',
+                            'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                            'columns' => (function($livewire) {
+                            'columns' => (function ($livewire) {
                                 $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
                                 $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
                                 $tableColumns = $livewire->tableColumns ?? [];
@@ -215,7 +216,7 @@ class FacultiesTable
                                 }
                                 return implode(',', $visible);
                             })($livewire),
-                            'page'     => $livewire->getTablePage(),
+                            'page' => $livewire->getTablePage(),
                             'per_page' => $livewire->tableRecordsPerPage ?? 10,
                         ])))
                         ->openUrlInNewTab(),
@@ -223,10 +224,10 @@ class FacultiesTable
                         ->label('PDF')
                         ->icon('heroicon-o-document-arrow-down')
                         ->url(fn($livewire) => route('export.faculties', array_filter([
-                            'format'  => 'pdf',
-                            'search'  => $livewire->tableSearch ?? null,
+                            'format' => 'pdf',
+                            'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                            'columns' => (function($livewire) {
+                            'columns' => (function ($livewire) {
                                 $defaultVisible = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
                                 $allCols = ['institute', 'school.name', 'user.name', 'user.email', 'class_id', 'section', 'department', 'semester', 'program', 'is_active'];
                                 $tableColumns = $livewire->tableColumns ?? [];
@@ -243,15 +244,15 @@ class FacultiesTable
                                 }
                                 return implode(',', $visible);
                             })($livewire),
-                            'page'     => $livewire->getTablePage(),
+                            'page' => $livewire->getTablePage(),
                             'per_page' => $livewire->tableRecordsPerPage ?? 10,
                         ])))
                         ->openUrlInNewTab(),
                 ])
-                ->label('Download')
-                ->icon('heroicon-o-arrow-down-tray')
-                ->button()
-                ->color('primary'),
+                    ->label('Download')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->button()
+                    ->color('primary'),
             ]);
     }
 }

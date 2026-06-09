@@ -1,7 +1,7 @@
 <?php
- 
+
 namespace App\Filament\Resources\SchoolClasses\Schemas;
- 
+
 use Filament\Schemas\Schema;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -10,16 +10,16 @@ use App\Models\School;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Validation\Rule;
- 
+
 class SchoolClassForm
 {
     public static function configure(Schema $schema): Schema
     {
         $user = Auth::user();
- 
+
         return $schema
             ->components([
- 
+
                 Select::make('institute')
                     ->label('Institute')
                     ->options([
@@ -44,22 +44,22 @@ class SchoolClassForm
                         return $user->school?->institute ?? 'school';
                     })
                     ->live()
-                    ->afterStateUpdated(fn (Set $set) => $set('school_id', null))
+                    ->afterStateUpdated(fn(Set $set) => $set('school_id', null))
                     ->searchable()
                     ->preload(),
- 
+
                 Select::make('school_id')
                     ->label(fn(Get $get) => $get('institute') === 'college'
                         ? 'College'
                         : 'School')
                     ->options(function (Get $get) use ($user) {
- 
+
                         $query = School::query();
- 
+
                         if ($get('institute')) {
                             $query->where('institute', $get('institute'));
                         }
- 
+
                         if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
                             // No restriction
                         } elseif ($user->coordinatedSchools()->exists()) {
@@ -67,7 +67,7 @@ class SchoolClassForm
                         } elseif ($user->school_id) {
                             $query->where('id', $user->school_id);
                         }
- 
+
                         return $query->pluck('name', 'id')->toArray();
                     })
                     ->default(function () {
@@ -85,8 +85,8 @@ class SchoolClassForm
                     ->searchable()
                     ->preload()
                     ->live(),
- 
-               TextInput::make('name')
+
+                TextInput::make('name')
                     ->label('Class Name')
                     ->required(fn(Get $get) => $get('institute') === 'school')
                     ->hidden(fn(Get $get) => $get('institute') === 'college')
@@ -94,7 +94,7 @@ class SchoolClassForm
                     ->maxLength(255)
                     ->placeholder('e.g. Grade 10')
                     ->rules([
-                        fn (Get $get, $record) => Rule::unique((new \App\Models\SchoolClass())->getTable(), 'name')
+                        fn(Get $get, $record) => Rule::unique((new \App\Models\SchoolClass())->getTable(), 'name')
                             ->where(function ($query) use ($get) {
                                 return $query
                                     ->where('school_id', $get('school_id'))
@@ -106,7 +106,7 @@ class SchoolClassForm
                     ->validationMessages([
                         'unique' => 'This class already exists for the selected school, section, and academic year.',
                     ]),
- 
+
                 TextInput::make('section')
                     ->label('Section')
                     ->required(fn(Get $get) => $get('institute') === 'school')
@@ -118,16 +118,16 @@ class SchoolClassForm
                     ->validationMessages([
                         'regex' => 'Section cannot contain negative values.',
                     ]),
- 
+
                 TextInput::make('program')
                     ->label('Program')
                     ->required(fn(Get $get) => $get('institute') === 'college')
-                     ->extraInputAttributes(['required' => false])
+                    ->extraInputAttributes(['required' => false])
                     ->hidden(fn(Get $get) => $get('institute') === 'school')
                     ->maxLength(255)
                     ->placeholder('e.g. B.Tech ')
                     ->rules([
-                        fn (Get $get, $record) => Rule::unique((new \App\Models\SchoolClass())->getTable(), 'program')
+                        fn(Get $get, $record) => Rule::unique((new \App\Models\SchoolClass())->getTable(), 'program')
                             ->where(function ($query) use ($get) {
                                 return $query
                                     ->where('school_id', $get('school_id'))
@@ -140,16 +140,16 @@ class SchoolClassForm
                     ->validationMessages([
                         'unique' => 'This class already exists for the selected college, department, program, semester, and academic year.',
                     ]),
- 
+
                 TextInput::make('department')
                     ->label('Department')
                     ->required(fn(Get $get) => $get('institute') === 'college')
-                    ->extraInputAttributes(['required'=> false])
+                    ->extraInputAttributes(['required' => false])
                     ->hidden(fn(Get $get) => $get('institute') === 'school')
                     ->maxLength(255)
                     ->placeholder('e.g. Computer Science'),
- 
-               Select::make('semester')
+
+                Select::make('semester')
                     ->label('Semester')
                     ->options([
                         '1' => 'Semester 1',
@@ -162,13 +162,13 @@ class SchoolClassForm
                         '8' => 'Semester 8',
                     ])
                     ->required(fn(Get $get) => $get('institute') === 'college')
-                    ->extraInputAttributes(['required'=> false])
+                    ->extraInputAttributes(['required' => false])
                     ->hidden(fn(Get $get) => $get('institute') === 'school'),
- 
-               TextInput::make('academic_year')
+
+                TextInput::make('academic_year')
                     ->label('Academic Year')
                     ->required()
-                    ->extraInputAttributes(['required'=> false])
+                    ->extraInputAttributes(['required' => false])
                     ->maxLength(20)
                     ->placeholder('e.g. 2025-2026')
                     ->rule('regex:/^\d{4}-\d{4}$/')

@@ -39,7 +39,24 @@ class CreateStudent extends CreateRecord
 
         $data['user_id'] = $user->id;
 
-        unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry'], $data['is_alumni']);
+        if (isset($data['institute']) && $data['institute'] === 'school') {
+            if (isset($data['class_group']) && isset($data['section'])) {
+                $parts = explode('|', $data['class_group']);
+                if (count($parts) === 2) {
+                    $cls = \App\Models\SchoolClass::where('institute', 'school')
+                        ->where('school_id', $data['school_id'])
+                        ->where('name', $parts[0])
+                        ->where('academic_year', $parts[1])
+                        ->where('section', $data['section'])
+                        ->first();
+                    if ($cls) {
+                        $data['class_id'] = $cls->id;
+                    }
+                }
+            }
+        }
+
+        unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry'], $data['is_alumni'], $data['class_group']);
 
         return $data;
     }

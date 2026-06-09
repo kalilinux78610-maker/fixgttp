@@ -22,22 +22,22 @@ class SchoolsTable
                     ->label('Logo')
                     ->circular()
                     ->disk('public')
-                    
+
                     ->width(50)
                     ->height(50)
                     ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('institute')
-                        ->label('Institute')
-                        ->formatStateUsing(fn (string $state): string => ucfirst($state))
-                        ->badge()
-                        ->color(fn (string $state): string => match ($state) {
-                            'school' => 'primary',
-                            'college' => 'success',
-                            default => 'gray',
-                        })
-                        ->searchable()
-                        ->sortable()
-                        ->toggleable(isToggledHiddenByDefault: false), 
+                    ->label('Institute')
+                    ->formatStateUsing(fn(string $state): string => ucfirst($state))
+                    ->badge()
+                    ->color(fn(string $state): string => match ($state) {
+                        'school' => 'primary',
+                        'college' => 'success',
+                        default => 'gray',
+                    })
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
 
                 TextColumn::make('name')
                     ->searchable()
@@ -48,19 +48,20 @@ class SchoolsTable
                     ->searchable()
                     ->sortable()
                     ->limit(40)
-                    ->tooltip(fn ($record) => $record->address)
+                    ->tooltip(fn($record) => $record->address)
                     ->wrap()
                     ->toggleable(isToggledHiddenByDefault: false),
 
 
-               TextColumn::make('phone')
+                TextColumn::make('phone')
                     ->toggleable(isToggledHiddenByDefault: false),
-               TextColumn::make('email')
+                TextColumn::make('email')
                     ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('principal.name')
+                TextColumn::make('principals.name')
                     ->label('Principal Name')
                     ->searchable()
                     ->sortable()
+                    ->badge()  
                     ->toggleable(isToggledHiddenByDefault: false),
 
 
@@ -68,6 +69,7 @@ class SchoolsTable
                     ->label('National Coordinator')
                     ->searchable()
                     ->sortable()
+                    ->badge()
                     ->toggleable(isToggledHiddenByDefault: false),
 
 
@@ -89,7 +91,7 @@ class SchoolsTable
                 ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make()
-                    ->hidden(fn (\App\Models\School $record) => $record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists())
+                    ->hidden(fn(\App\Models\School $record) => $record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists())
                     ->before(function ($action, \App\Models\School $record) {
                         if ($record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists()) {
                             \Filament\Notifications\Notification::make()
@@ -97,7 +99,7 @@ class SchoolsTable
                                 ->title('Cannot delete institute')
                                 ->body('This institute cannot be deleted because it has associated students, faculties, or classes.')
                                 ->send();
-                            
+
                             $action->halt();
                         }
                     })
@@ -109,14 +111,14 @@ class SchoolsTable
                             $cannotDelete = $records->filter(function ($record) {
                                 return $record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists();
                             });
-                            
+
                             if ($cannotDelete->isNotEmpty()) {
                                 \Filament\Notifications\Notification::make()
                                     ->warning()
                                     ->title('Action cancelled')
                                     ->body('One or more selected institutes have associated students, faculties, or classes and cannot be deleted.')
                                     ->send();
-                                
+
                                 $action->halt();
                             }
                         }),
@@ -126,12 +128,12 @@ class SchoolsTable
                         ->label('CSV')
                         ->icon('heroicon-o-document-text')
                         ->url(fn($livewire) => route('export.schools', array_filter([
-                            'format'  => 'csv',
-                            'search'  => $livewire->tableSearch ?? null,
+                            'format' => 'csv',
+                            'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                            'columns' => (function($livewire) {
-                                $defaultVisible = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name'];
-                                $allCols = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name','created_at','updated_at'];
+                            'columns' => (function ($livewire) {
+                                $defaultVisible = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name'];
+                                $allCols = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name', 'created_at', 'updated_at'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];
@@ -154,12 +156,12 @@ class SchoolsTable
                         ->label('Excel')
                         ->icon('heroicon-o-table-cells')
                         ->url(fn($livewire) => route('export.schools', array_filter([
-                            'format'  => 'xlsx',
-                            'search'  => $livewire->tableSearch ?? null,
+                            'format' => 'xlsx',
+                            'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                            'columns' => (function($livewire) {
-                                $defaultVisible = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name'];
-                                $allCols = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name','created_at','updated_at'];
+                            'columns' => (function ($livewire) {
+                                $defaultVisible = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name'];
+                                $allCols = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name', 'created_at', 'updated_at'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];
@@ -182,12 +184,12 @@ class SchoolsTable
                         ->label('PDF')
                         ->icon('heroicon-o-document-arrow-down')
                         ->url(fn($livewire) => route('export.schools', array_filter([
-                            'format'  => 'pdf',
-                            'search'  => $livewire->tableSearch ?? null,
+                            'format' => 'pdf',
+                            'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                            'columns' => (function($livewire) {
-                                $defaultVisible = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name'];
-                                $allCols = ['institute','name','address','phone','email','principal.name','nationalCoordinator.name','created_at','updated_at'];
+                            'columns' => (function ($livewire) {
+                                $defaultVisible = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name'];
+                                $allCols = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name', 'created_at', 'updated_at'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];
@@ -202,15 +204,15 @@ class SchoolsTable
                                 }
                                 return implode(',', $visible);
                             })($livewire),
-                           'page' => $livewire->getTablePage(),
+                            'page' => $livewire->getTablePage(),
                             'per_page' => $livewire->tableRecordsPerPage ?? 10,
                         ])))
                         ->openUrlInNewTab(),
                 ])
-                ->label('Download')
-                ->icon('heroicon-o-arrow-down-tray')
-                ->button()
-                ->color('primary'),
+                    ->label('Download')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->button()
+                    ->color('primary'),
             ]);
     }
 }

@@ -13,17 +13,17 @@ class CreateUser extends CreateRecord
 {
     protected static string $resource = UserResource::class;
 
-   protected function mutateFormDataBeforeCreate(array $data): array
+    protected function mutateFormDataBeforeCreate(array $data): array
     {
         $password = bin2hex(random_bytes(5));
         $data['password'] = Hash::make($password);
-        
+
         $this->temporaryPassword = $password;
 
-    return $data;
-}
+        return $data;
+    }
 
-  protected function afterCreate(): void
+    protected function afterCreate(): void
     {
         $user = $this->record;
 
@@ -51,39 +51,39 @@ class CreateUser extends CreateRecord
         // National Coordinator
         // =========================
 
-    if ($user->hasRole('National Coordinator')) {
+        if ($user->hasRole('National Coordinator')) {
 
-        $selectedSchools = $data['coordinated_schools'] ?? [];
-        $selectedColleges = $data['coordinated_colleges'] ?? [];
+            $selectedSchools = $data['coordinated_schools'] ?? [];
+            $selectedColleges = $data['coordinated_colleges'] ?? [];
 
-        $allSelectedIds = array_filter(
-            array_merge($selectedSchools, $selectedColleges)
-        );
+            $allSelectedIds = array_filter(
+                array_merge($selectedSchools, $selectedColleges)
+            );
 
-        if (!empty($allSelectedIds)) {
+            if (!empty($allSelectedIds)) {
 
-            \App\Models\School::whereIn('id', $allSelectedIds)
-                ->update([
-                    'national_coordinator_id' => $user->id
-                ]);
+                \App\Models\School::whereIn('id', $allSelectedIds)
+                    ->update([
+                        'national_coordinator_id' => $user->id
+                    ]);
+            }
         }
+
+        $user->load('school');
+
+        Mail::to($user->email)
+            ->send(new NewUserCreatedMail(
+                $user,
+                $this->temporaryPassword
+            ));
+
+        Notification::make()
+            ->title('New User Created')
+            ->body("User {$user->name} has been added and email sent.")
+            ->success()
+            ->send();
     }
 
-    $user->load('school');
-
-    Mail::to($user->email)
-        ->send(new NewUserCreatedMail(
-            $user,
-            $this->temporaryPassword
-        ));
-
-    Notification::make()
-        ->title('New User Created')
-        ->body("User {$user->name} has been added and email sent.")
-        ->success()
-        ->send();
-}
-    
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');

@@ -41,18 +41,38 @@ class EditFaculty extends EditRecord
         $record->user->update($userPayload);
     }
 
-    unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry']);
+    $institute = $data['institute'] ?? $record->institute ?? 'school';
 
-    // ✅ Yeh add karo
-    if ($data['institute'] === 'school') {
+    if ($institute === 'school') {
         $data['department'] = null;
         $data['program'] = null;
         $data['semester'] = null;
+
+        if (!empty($data['class_group']) && !empty($data['section'])) {
+            $groups = (array) $data['class_group'];
+            $sections = (array) $data['section'];
+            $classIds = [];
+            foreach ($groups as $group) {
+                $parts = explode('|', $group);
+                if (count($parts) === 2) {
+                    $ids = \App\Models\SchoolClass::where('institute', 'school')
+                        ->where('school_id', $data['school_id'] ?? $record->school_id)
+                        ->where('name', $parts[0])
+                        ->where('academic_year', $parts[1])
+                        ->whereIn('section', $sections)
+                        ->pluck('id')->toArray();
+                    $classIds = array_merge($classIds, $ids);
+                }
+            }
+            $data['class_id'] = array_values(array_unique($classIds));
+        }
     }
-    if ($data['institute'] === 'college') {
+    if ($institute === 'college') {
         $data['class_id'] = null;
         $data['section'] = null;
     }
+
+    unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry'], $data['class_group']);
 
     $record->update($data);
 

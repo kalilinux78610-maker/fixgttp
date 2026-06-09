@@ -379,14 +379,19 @@ class DataExportController extends Controller
         $allColumns = [
             'institute' => ['label' => 'Institute',             'value' => fn($r) => $r->school?->institute ?? '-'],
             'user.name'        => ['label' => 'Name',             'value' => fn($r) => $r->user?->name ?? '-'],
+            
             'admission_number' => ['label' => 'Admission Number', 'value' => fn($r) => $r->admission_number ?? '-'],
             'school.name'      => ['label' => 'School',           'value' => fn($r) => $r->school?->name ?? '-'],
             'schoolClass.name' => ['label' => 'Class',            'value' => fn($r) => $r->schoolClass?->name ?? '-'],
+            'section' => ['label' => 'Section',            'value' => fn($r) => $r->section ?? '-'],
+            'program' => ['label' => 'Program',            'value' => fn($r) => $r->program ?? '-'],
+            'department' => ['label' => 'Department',            'value' => fn($r) => $r->department ?? '-'],
+            'semester' => ['label' => 'Semester',            'value' => fn($r) => $r->semester ?? '-'],
             'roll_number'      => ['label' => 'Roll Number',      'value' => fn($r) => $r->roll_number ?? '-'],
             'is_active'        => ['label' => 'Active',           'value' => fn($r) => $r->is_active ? 'Yes' : 'No'],
         ];
 
-        $defaultVisibleKeys = ['user.name', 'school.name', 'schoolClass.name', 'roll_number', 'is_active'];
+        $defaultVisibleKeys = ['user.name', 'school.name', 'schoolClass.name','section','program','department','semester','roll_number', 'is_active'];
         $requestedCols = $request->get('columns');
         $activeKeys = $requestedCols
             ? explode(',', $requestedCols)
@@ -477,9 +482,10 @@ class DataExportController extends Controller
             return $classes ?: '-';
         }],
         'section'    => ['label' => 'Section',        'value' => fn($r) => $formatJson($r->section)],
+        'program'    => ['label' => 'Program',        'value' => fn($r) => $formatJson($r->program)],
+
         'department' => ['label' => 'Department',     'value' => fn($r) => $formatJson($r->department)],
         'semester'   => ['label' => 'Semester',       'value' => fn($r) => $formatJson($r->semester)],
-        'program'    => ['label' => 'Program',        'value' => fn($r) => $formatJson($r->program)],
         'is_active'  => ['label' => 'Active',         'value' => fn($r) => $r->is_active ? 'Yes' : 'No'],
     ];
 

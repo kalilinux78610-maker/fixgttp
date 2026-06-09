@@ -29,18 +29,18 @@ class StudentsTable
                     ->disk('public')
                     ->circular()
                     ->toggleable(isToggledHiddenByDefault: false),
-                 TextColumn::make('institute')
-                        ->label('Institute')
-                        ->formatStateUsing(fn (string $state): string => ucfirst($state))
-                        ->badge()
-                        ->color(fn (string $state): string => match ($state) {
-                            'school' => 'primary',
-                            'college' => 'success',
-                            default => 'gray',
-                        })
-                        ->searchable()
-                        ->sortable()
-                        ->toggleable(isToggledHiddenByDefault: false), 
+                TextColumn::make('institute')
+                    ->label('Institute')
+                    ->formatStateUsing(fn(string $state): string => ucfirst($state))
+                    ->badge()
+                    ->color(fn(string $state): string => match ($state) {
+                        'school' => 'primary',
+                        'college' => 'success',
+                        default => 'gray',
+                    })
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('school.name')
                     ->label('Institute Name')
                     ->sortable()
@@ -55,9 +55,25 @@ class StudentsTable
                 //     ->searchable()
                 //     ->sortable()
                 //     ->toggleable(isToggledHiddenByDefault: true),
-               
+
                 TextColumn::make('schoolClass.name')
                     ->label('Class')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+                TextColumn::make('section')
+                    ->label('Section')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+                TextColumn::make('program')
+                    ->label('Program')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+                TextColumn::make('department')
+                    ->label('Department')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+                TextColumn::make('semester')
+                    ->label('Semester')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: false),
                 TextColumn::make('roll_number')
@@ -94,7 +110,7 @@ class StudentsTable
                                 }
                                 return $query->pluck('name', 'id')->toArray();
                             })
-                            ->visible(fn ($get) => $get('type') === 'school')
+                            ->visible(fn($get) => $get('type') === 'school')
                             ->searchable(),
                         Select::make('college_id')
                             ->label('Select College Name')
@@ -110,14 +126,14 @@ class StudentsTable
                                 }
                                 return $query->pluck('name', 'id')->toArray();
                             })
-                            ->visible(fn ($get) => $get('type') === 'college')
+                            ->visible(fn($get) => $get('type') === 'college')
                             ->searchable(),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
-                            ->when($data['type'], fn ($q) => $q->where('institute', $data['type']))
-                            ->when($data['school_id'], fn ($q) => $q->where('school_id', $data['school_id']))
-                            ->when($data['college_id'], fn ($q) => $q->where('school_id', $data['college_id']));
+                            ->when($data['type'], fn($q) => $q->where('institute', $data['type']))
+                            ->when($data['school_id'], fn($q) => $q->where('school_id', $data['school_id']))
+                            ->when($data['college_id'], fn($q) => $q->where('school_id', $data['college_id']));
                     }),
                 // SelectFilter::make('class_id')
                 //     ->label('Class / Program')
@@ -149,12 +165,12 @@ class StudentsTable
                         ->label('CSV')
                         ->icon('heroicon-o-document-text')
                         ->url(fn($livewire) => route('export.students', array_filter([
-                            'format'  => 'csv',
-                            'search'  => $livewire->tableSearch ?? null,
+                            'format' => 'csv',
+                            'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                            'columns' => (function($livewire) {
-                                $defaultVisible = ['institute','user.name', 'school.name', 'schoolClass.name', 'roll_number', 'is_active'];
-                                $allCols = ['institute','user.name', 'admission_number', 'school.name', 'schoolClass.name', 'roll_number', 'is_active'];
+                            'columns' => (function ($livewire) {
+                                $defaultVisible = ['institute', 'user.name', 'school.name', 'schoolClass.name', 'section', 'program', 'department', 'semester', 'roll_number', 'is_active'];
+                                $allCols = ['institute', 'user.name', 'admission_number', 'school.name', 'schoolClass.name', 'section', 'program', 'department', 'semester', 'roll_number', 'is_active'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];
@@ -177,12 +193,12 @@ class StudentsTable
                         ->label('Excel')
                         ->icon('heroicon-o-table-cells')
                         ->url(fn($livewire) => route('export.students', array_filter([
-                            'format'  => 'xlsx',
-                            'search'  => $livewire->tableSearch ?? null,
+                            'format' => 'xlsx',
+                            'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                            'columns' => (function($livewire) {
-                                $defaultVisible = ['institute','user.name', 'school.name', 'schoolClass.name', 'roll_number', 'is_active'];
-                                $allCols = ['institute','user.name', 'admission_number', 'school.name', 'schoolClass.name', 'roll_number', 'is_active'];
+                            'columns' => (function ($livewire) {
+                                $defaultVisible = ['institute', 'user.name', 'school.name', 'schoolClass.name', 'section', 'program', 'department', 'semester', 'roll_number', 'is_active'];
+                                $allCols = ['institute', 'user.name', 'admission_number', 'school.name', 'schoolClass.name', 'section', 'program', 'department', 'semester', 'roll_number', 'is_active'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];
@@ -205,12 +221,12 @@ class StudentsTable
                         ->label('PDF')
                         ->icon('heroicon-o-document-arrow-down')
                         ->url(fn($livewire) => route('export.students', array_filter([
-                            'format'  => 'pdf',
-                            'search'  => $livewire->tableSearch ?? null,
+                            'format' => 'pdf',
+                            'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
-                            'columns' => (function($livewire) {
-                                $defaultVisible = ['institute','user.name', 'school.name', 'schoolClass.name', 'roll_number', 'is_active'];
-                                $allCols = ['institute','user.name', 'admission_number', 'school.name', 'schoolClass.name', 'roll_number', 'is_active'];
+                            'columns' => (function ($livewire) {
+                                $defaultVisible = ['institute', 'user.name', 'school.name', 'schoolClass.name', 'section', 'program', 'department', 'semester', 'roll_number', 'is_active'];
+                                $allCols = ['institute', 'user.name', 'admission_number', 'school.name', 'schoolClass.name', 'section', 'program', 'department', 'semester', 'roll_number', 'is_active'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];
@@ -230,10 +246,10 @@ class StudentsTable
                         ])))
                         ->openUrlInNewTab(),
                 ])
-                ->label('Download')
-                ->icon('heroicon-o-arrow-down-tray')
-                ->button()
-                ->color('primary'),
+                    ->label('Download')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->button()
+                    ->color('primary'),
             ]);
     }
 }

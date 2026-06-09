@@ -86,10 +86,16 @@ class School extends Model
         return $this->belongsToMany(Course::class, 'course_institute', 'institute_id', 'course_id')
             ->withTimestamps();
     }
-
    public function principal(): HasOne
     {
         return $this->hasOne(User::class)
+            ->whereHas('roles', function ($query) {
+                $query->where('name', 'Principal');
+            });
+    }
+    public function principals(): HasMany
+    {
+        return $this->hasMany(User::class)
             ->whereHas('roles', function ($query) {
                 $query->where('name', 'Principal');
             });
@@ -99,5 +105,5 @@ class School extends Model
     {
         return $this->belongsTo(User::class, 'national_coordinator_id');
     }
-    
+
 }

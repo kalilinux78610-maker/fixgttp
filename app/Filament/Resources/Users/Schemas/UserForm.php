@@ -21,7 +21,7 @@ class UserForm
     {
         return $schema
             ->components([
-                 Select::make('roles')       
+            Select::make('roles')       
                 ->label('Roles')
                 ->relationship(
                     name: 'roles',
@@ -30,9 +30,9 @@ class UserForm
                         if (! auth()->user()?->hasRole('Super Admin')) {
                             $query->where('name', '!=', 'Super Admin');
                         }
-                        if (! $record || ! $record->hasRole('Student')) {
-                            $query->where('name', '!=', 'Student');
-                        }
+
+                        $query->whereNotIn('name', ['Student', 'Faculty']);
+
                         $query->orderBy('name', 'asc');
                     },
                 )

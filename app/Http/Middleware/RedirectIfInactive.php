@@ -19,7 +19,7 @@ class RedirectIfInactive
             $request->session()->regenerateToken();
 
             return redirect()->to('/admin/login')
-                ->with('error', 'Your account is inactive. Please contact Super Admin.');
+                ->with('error', 'Your account is currently inactive. Please reach out to the Management Team for support.');
         }
 
         return $next($request);

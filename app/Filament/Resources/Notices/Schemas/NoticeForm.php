@@ -35,23 +35,25 @@ class NoticeForm
                             )
                         ) {
                             return [
-                                'school'  => 'School',
+                                'school' => 'School',
                                 'college' => 'College',
-                                'both'    => 'Both (School & College)', // ✅
+                                'both' => 'Both (School & College)', // ✅
                             ];
                         }
                         return [
-                            'school'  => 'School',
+                            'school' => 'School',
                             'college' => 'College',
                         ];
                     })
                     ->default(function () {
                         $user = auth()->user();
-                        if ($user->hasRole(['Super Admin', 'Admin'])) return 'school';
+                        if ($user->hasRole(['Super Admin', 'Admin']))
+                            return 'school';
                         if ($user->coordinatedSchools()->exists()) {
-                            $hasSchools  = $user->coordinatedSchools()->where('institute', 'school')->exists();
+                            $hasSchools = $user->coordinatedSchools()->where('institute', 'school')->exists();
                             $hasColleges = $user->coordinatedSchools()->where('institute', 'college')->exists();
-                            if ($hasColleges && !$hasSchools) return 'college';
+                            if ($hasColleges && !$hasSchools)
+                                return 'college';
                             return 'school';
                         }
                         return $user->school?->institute ?? 'school';
@@ -85,7 +87,8 @@ class NoticeForm
                     })
                     ->default(function () {
                         $user = auth()->user();
-                        if ($user->hasRole(['Super Admin', 'Admin'])) return [];
+                        if ($user->hasRole(['Super Admin', 'Admin']))
+                            return [];
                         if ($user->coordinatedSchools()->count() === 1) {
                             return [$user->coordinatedSchools()->first()->id];
                         }
@@ -97,8 +100,8 @@ class NoticeForm
                     ->multiple()
                     ->searchable()
                     ->preload()
-                    ->visible(fn (Get $get) => in_array($get('institute'), ['school', 'both'])) // ✅
-                    ->required(fn (Get $get) => in_array($get('institute'), ['school', 'both']))
+                    ->visible(fn(Get $get) => in_array($get('institute'), ['school', 'both'])) // ✅
+                    ->required(fn(Get $get) => in_array($get('institute'), ['school', 'both']))
                     ->extraInputAttributes(['required' => false])
                     ->live()
                     ->afterStateUpdated(function (Set $set) {
@@ -122,7 +125,8 @@ class NoticeForm
                     })
                     ->default(function () {
                         $user = auth()->user();
-                        if ($user->hasRole(['Super Admin', 'Admin'])) return [];
+                        if ($user->hasRole(['Super Admin', 'Admin']))
+                            return [];
                         if ($user->school_id && $user->school?->institute === 'college') {
                             return [$user->school_id];
                         }
@@ -131,8 +135,8 @@ class NoticeForm
                     ->multiple()
                     ->searchable()
                     ->preload()
-                    ->visible(fn (Get $get) => in_array($get('institute'), ['college', 'both'])) // ✅
-                    ->required(fn (Get $get) => in_array($get('institute'), ['college', 'both']))
+                    ->visible(fn(Get $get) => in_array($get('institute'), ['college', 'both'])) // ✅
+                    ->required(fn(Get $get) => in_array($get('institute'), ['college', 'both']))
                     ->extraInputAttributes(['required' => false])
                     ->live()
                     ->afterStateUpdated(function (Set $set) {
@@ -153,10 +157,10 @@ class NoticeForm
 
                 Select::make('type')
                     ->options([
-                        'news'         => 'News',
-                        'event'        => 'Event',
+                        'news' => 'News',
+                        'event' => 'Event',
                         'announcement' => 'Announcement',
-                        'alert'        => 'Alert',
+                        'alert' => 'Alert',
                     ])
                     ->default('announcement')
                     ->required()
@@ -164,9 +168,9 @@ class NoticeForm
 
                 Select::make('target_audience')
                     ->options([
-                        'all'          => 'All',
-                        'faculty'      => 'Faculty',
-                        'students'     => 'Students',
+                        'all' => 'All',
+                        'faculty' => 'Faculty',
+                        'students' => 'Students',
                         'coordinators' => 'Coordinators',
                     ])
                     ->default('all')
@@ -179,35 +183,39 @@ class NoticeForm
                     ->options(function (Get $get) {
                         $schoolIds = (array) $get('school_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'school');
-                        if (!empty($schoolIds)) $query->whereIn('school_id', $schoolIds);
+                        if (!empty($schoolIds))
+                            $query->whereIn('school_id', $schoolIds);
                         return $query->pluck('name', 'name')->unique()->toArray();
                     })
                     ->searchable()
                     ->multiple()
                     ->live()
-                    ->afterStateUpdated(fn (Set $set) => $set('target_section', null))
-                    ->visible(fn (Get $get) => in_array($get('institute'), ['school', 'both'])), // ✅
+                    ->afterStateUpdated(fn(Set $set) => $set('target_section', null))
+                    ->visible(fn(Get $get) => in_array($get('institute'), ['school', 'both'])), // ✅
 
                 Select::make('target_section')
                     ->label('Target Section')
                     ->options(function (Get $get) {
                         $schoolIds = (array) $get('school_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'school')->whereNotNull('section');
-                        if (!empty($schoolIds)) $query->whereIn('school_id', $schoolIds);
+                        if (!empty($schoolIds))
+                            $query->whereIn('school_id', $schoolIds);
                         $targetClass = (array) $get('target_class');
-                        if (!empty($targetClass)) $query->whereIn('name', $targetClass);
+                        if (!empty($targetClass))
+                            $query->whereIn('name', $targetClass);
                         return $query->pluck('section', 'section')->unique()->toArray();
                     })
                     ->searchable()
                     ->multiple()
-                    ->visible(fn (Get $get) => in_array($get('institute'), ['school', 'both'])), // ✅
+                    ->visible(fn(Get $get) => in_array($get('institute'), ['school', 'both'])), // ✅
 
                 Select::make('target_program')
                     ->label('Target Program')
                     ->options(function (Get $get) {
                         $collegeIds = (array) $get('college_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'college')->whereNotNull('program');
-                        if (!empty($collegeIds)) $query->whereIn('school_id', $collegeIds);
+                        if (!empty($collegeIds))
+                            $query->whereIn('school_id', $collegeIds);
                         return $query->pluck('program', 'program')->unique()->toArray();
                     })
                     ->searchable()
@@ -217,43 +225,50 @@ class NoticeForm
                         $set('target_department', null);
                         $set('target_semester', null);
                     })
-                    ->visible(fn (Get $get) => in_array($get('institute'), ['college', 'both'])), // ✅
+                    ->visible(fn(Get $get) => in_array($get('institute'), ['college', 'both'])), // ✅
 
                 Select::make('target_department')
                     ->label('Target Department')
                     ->options(function (Get $get) {
-                        if (!$get('target_program')) return [];
+                        if (!$get('target_program'))
+                            return [];
                         $collegeIds = (array) $get('college_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'college')->whereNotNull('department');
-                        if (!empty($collegeIds)) $query->whereIn('school_id', $collegeIds);
+                        if (!empty($collegeIds))
+                            $query->whereIn('school_id', $collegeIds);
                         $targetProgram = (array) $get('target_program');
-                        if (!empty($targetProgram)) $query->whereIn('program', $targetProgram);
+                        if (!empty($targetProgram))
+                            $query->whereIn('program', $targetProgram);
                         return $query->pluck('department', 'department')->unique()->toArray();
                     })
                     ->searchable()
                     ->multiple()
                     ->live()
-                    ->afterStateUpdated(fn (Set $set) => $set('target_semester', null))
-                    ->visible(fn (Get $get) => in_array($get('institute'), ['college', 'both'])), // ✅
+                    ->afterStateUpdated(fn(Set $set) => $set('target_semester', null))
+                    ->visible(fn(Get $get) => in_array($get('institute'), ['college', 'both'])), // ✅
 
                 Select::make('target_semester')
                     ->label('Target Semester')
                     ->options(function (Get $get) {
-                        if (!$get('target_program') || !$get('target_department')) return [];
+                        if (!$get('target_program') || !$get('target_department'))
+                            return [];
                         $collegeIds = (array) $get('college_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'college')->whereNotNull('semester');
-                        if (!empty($collegeIds)) $query->whereIn('school_id', $collegeIds);
+                        if (!empty($collegeIds))
+                            $query->whereIn('school_id', $collegeIds);
                         $targetProgram = (array) $get('target_program');
-                        if (!empty($targetProgram)) $query->whereIn('program', $targetProgram);
+                        if (!empty($targetProgram))
+                            $query->whereIn('program', $targetProgram);
                         $targetDepartment = (array) $get('target_department');
-                        if (!empty($targetDepartment)) $query->whereIn('department', $targetDepartment);
+                        if (!empty($targetDepartment))
+                            $query->whereIn('department', $targetDepartment);
                         return $query->pluck('semester', 'semester')->unique()->toArray();
                     })
                     ->searchable()
                     ->multiple()
-                    ->visible(fn (Get $get) => in_array($get('institute'), ['college', 'both'])), // ✅
+                    ->visible(fn(Get $get) => in_array($get('institute'), ['college', 'both'])), // ✅
 
-              
+
 
 
                 DateTimePicker::make('publish_at')
@@ -282,9 +297,9 @@ class NoticeForm
                     ->dehydrated()
                     ->extraInputAttributes(['required' => false])
                     ->required(),
-                 Toggle::make('send_push')
-                     ->label('Send Push Notification')
-                     ->default(false),
+                Toggle::make('send_push')
+                    ->label('Send Push Notification')
+                    ->default(false),
             ]);
     }
 }

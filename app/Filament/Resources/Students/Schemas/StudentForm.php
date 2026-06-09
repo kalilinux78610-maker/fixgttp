@@ -104,46 +104,65 @@ class StudentForm
                     }),
 
                 // Only for School
-                Select::make('class_id')
+                Select::make('class_group')
                     ->label('Class')
                     ->options(function (Get $get) {
                         return \App\Models\SchoolClass::where('institute', 'school')
                             ->where('school_id', $get('school_id'))
+                            ->select('name', 'academic_year')
+                            ->distinct()
                             ->get()
                             ->mapWithKeys(function ($class) {
+                                $key = $class->name . '|' . $class->academic_year;
                                 return [
-                                    $class->id => "{$class->name} - AY {$class->academic_year}",
+                                    $key => "{$class->name} - AY {$class->academic_year}",
                                 ];
                             })
                             ->toArray();
                     })
                     ->live()
                     ->extraInputAttributes(['required' => false])
-                    ->afterStateUpdated(fn (Set $set) => $set('section', null))
+                    ->afterStateUpdated(fn(Set $set) => $set('section', null))
+                    ->afterStateHydrated(function (Select $component, ?\Illuminate\Database\Eloquent\Model $record) {
+                        if ($record && $record->class_id) {
+                            $schoolClass = \App\Models\SchoolClass::find($record->class_id);
+                            if ($schoolClass) {
+                                $component->state($schoolClass->name . '|' . $schoolClass->academic_year);
+                            }
+                        }
+                    })
                     ->required(fn(Get $get) => $get('institute') === 'school')
                     ->hidden(fn(Get $get) => $get('institute') === 'college')
                     ->searchable()
                     ->preload(),
 
-               Select::make('section')
+                Select::make('section')
                     ->label('Section')
                     ->extraInputAttributes(['required' => false])
                     ->options(function (Get $get) {
-
-                        if (blank($get('class_id'))) {
+                        if (blank($get('class_group'))) {
                             return [];
                         }
 
-                        return \App\Models\SchoolClass::where('id', $get('class_id'))
+                        $parts = explode('|', $get('class_group'));
+                        if (count($parts) !== 2)
+                            return [];
+
+                        return \App\Models\SchoolClass::where('institute', 'school')
+                            ->where('school_id', $get('school_id'))
+                            ->where('name', $parts[0])
+                            ->where('academic_year', $parts[1])
                             ->whereNotNull('section')
                             ->pluck('section', 'section')
                             ->toArray();
                     })
-                    ->required(fn (Get $get) =>
+                    ->required(
+                        fn(Get $get) =>
                         $get('institute') === 'school'
                     )
-                    ->hidden(fn (Get $get) =>
-                        $get('institute') === 'college' || blank($get('class_id'))
+                    ->hidden(
+                        fn(Get $get) =>
+                        $get('institute') === 'college' || blank($get('class_group'))
                     )
                     ->searchable()
                     ->preload()
@@ -166,13 +185,13 @@ class StudentForm
                         $set('department', null);
                         $set('semester', null);
                     })
-                    ->required(fn (Get $get) => $get('institute') === 'college')
-                    ->hidden(fn (Get $get) => $get('institute') === 'school'),
+                    ->required(fn(Get $get) => $get('institute') === 'college')
+                    ->hidden(fn(Get $get) => $get('institute') === 'school'),
 
                 Select::make('department')
                     ->label('Department')
                     ->options(function (Get $get) {
-                        if (! $get('program')) {
+                        if (!$get('program')) {
                             return [];
                         }
                         return \App\Models\SchoolClass::where('institute', 'college')
@@ -184,16 +203,16 @@ class StudentForm
                             ->toArray();
                     })
                     ->live()
-                    ->afterStateUpdated(fn (Set $set) => $set('semester', null))
-                    ->required(fn (Get $get) => $get('institute') === 'college')
+                    ->afterStateUpdated(fn(Set $set) => $set('semester', null))
+                    ->required(fn(Get $get) => $get('institute') === 'college')
                     ->extraInputAttributes(['required' => false])
-                    ->hidden(fn (Get $get) => $get('institute') === 'school'),
+                    ->hidden(fn(Get $get) => $get('institute') === 'school'),
 
                 Select::make('semester')
                     ->label('Semester')
                     ->extraInputAttributes(['required' => false])
                     ->options(function (Get $get) {
-                        if (! $get('program') || ! $get('department')) {
+                        if (!$get('program') || !$get('department')) {
                             return [];
                         }
                         return \App\Models\SchoolClass::where('institute', 'college')
@@ -205,8 +224,8 @@ class StudentForm
                             ->unique()
                             ->toArray();
                     })
-                    ->required(fn (Get $get) => $get('institute') === 'college')
-                    ->hidden(fn (Get $get) => $get('institute') === 'school'),
+                    ->required(fn(Get $get) => $get('institute') === 'college')
+                    ->hidden(fn(Get $get) => $get('institute') === 'school'),
                 TextInput::make('name')
                     ->required()
                     ->extraInputAttributes(['required' => false]),
@@ -245,50 +264,63 @@ class StudentForm
                         'min_date' => 'Passport expiry date must be today or a future date.',
                     ]),
 
-              
 
-             TextInput::make('roll_number')
-                ->label(fn (Get $get) => $get('institute') === 'college'
-                    ? 'Enrollment Number'
-                    : 'Roll Number')
-                ->live()
-                ->maxLength(255)
-                ->extraInputAttributes(['required' => false])
-                ->required()
-                ->rules([
-                    fn (Get $get, $record) => Rule::unique('students', 'roll_number')
-                        ->where(function ($query) use ($get) {
-                            return $query
-                                ->where('school_id', $get('school_id'))
-                                ->where('class_id', $get('class_id'))
-                                ->where('section', $get('section'));
-                        })
-                        ->ignore($record?->id),
-                ])
-                ->rule('regex:/^[A-Za-z0-9\/]+$/')
-                ->validationMessages([
-                    'regex' => 'PLEASE ENTER A VALID ROLL NUMBER.',
-                    'unique' => 'This roll number already exists for the selected class and section.',
-                ])
-                ->validationAttribute(
-                    fn (Get $get) => $get('institute') === 'college'
+
+                TextInput::make('roll_number')
+                    ->label(fn(Get $get) => $get('institute') === 'college'
+                        ? 'Enrollment Number'
+                        : 'Roll Number')
+                    ->live()
+                    ->maxLength(255)
+                    ->extraInputAttributes(['required' => false])
+                    ->required()
+                    ->rules([
+                        fn(Get $get, $record) => Rule::unique('students', 'roll_number')
+                            ->where(function ($query) use ($get) {
+                                $classId = null;
+                                if ($get('institute') === 'school' && $get('class_group') && $get('section')) {
+                                    $parts = explode('|', $get('class_group'));
+                                    if (count($parts) === 2) {
+                                        $cls = \App\Models\SchoolClass::where('institute', 'school')
+                                            ->where('school_id', $get('school_id'))
+                                            ->where('name', $parts[0])
+                                            ->where('academic_year', $parts[1])
+                                            ->where('section', $get('section'))
+                                            ->first();
+                                        $classId = $cls?->id;
+                                    }
+                                }
+                                return $query
+                                    ->where('school_id', $get('school_id'))
+                                    ->where('class_id', $classId)
+                                    ->where('section', $get('section'));
+                            })
+                            ->ignore($record?->id),
+                    ])
+                    ->rule('regex:/^[A-Za-z0-9\/]+$/')
+                    ->validationMessages([
+                        'regex' => 'PLEASE ENTER A VALID ROLL NUMBER.',
+                        'unique' => 'This roll number already exists for the selected class and section.',
+                    ])
+                    ->validationAttribute(
+                        fn(Get $get) => $get('institute') === 'college'
                         ? 'Enrollment Number'
                         : 'Roll Number'
-                ),
+                    ),
 
-              DatePicker::make('date_of_birth')
-                        ->required()
-                        ->extraInputAttributes(['required' => false])
-                        ->rule(fn() => 'after_or_equal:' . now()->subYears(120)->toDateString())
-                        ->rule(fn() => 'before_or_equal:' . today()->toDateString())
-                        ->validationMessages([
-                            'after_or_equal' => 'Please enter a valid date of birth.',
-                            'before_or_equal' => 'Date of birth cannot be in the future.',
-                        ]),
+                DatePicker::make('date_of_birth')
+                    ->required()
+                    ->extraInputAttributes(['required' => false])
+                    ->rule(fn() => 'after_or_equal:' . now()->subYears(120)->toDateString())
+                    ->rule(fn() => 'before_or_equal:' . today()->toDateString())
+                    ->validationMessages([
+                        'after_or_equal' => 'Please enter a valid date of birth.',
+                        'before_or_equal' => 'Date of birth cannot be in the future.',
+                    ]),
 
                 Select::make('gender')
                     ->required()
-                    ->extraInputAttributes(['required'=> false])
+                    ->extraInputAttributes(['required' => false])
                     ->options([
                         'male' => 'Male',
                         'female' => 'Female',
@@ -309,11 +341,12 @@ class StudentForm
                     ])
                     ->searchable()
                     ->placeholder('Select Blood Group'),
-                    
-               TextInput::make('mobile_number')
+
+                TextInput::make('mobile_number')
                     ->label('Mobile Number')
                     ->live()
-                    ->afterStateUpdated(fn ($state, $set) =>
+                    ->afterStateUpdated(
+                        fn($state, $set) =>
                         $set('mobile_number', preg_replace('/[^0-9]/', '', $state))
                     )
                     ->maxLength(10)
@@ -324,11 +357,12 @@ class StudentForm
                     ->label('Alternative Mobile Number')
                     ->tel()
                     ->live()
-                    ->afterStateUpdated(fn ($state, $set) =>
+                    ->afterStateUpdated(
+                        fn($state, $set) =>
                         $set('alternative_mobile_number', preg_replace('/[^0-9]/', '', $state))
                     )
                     ->maxLength(10)
-                    ->regex('/^[0-9]{10}$/') 
+                    ->regex('/^[0-9]{10}$/')
                     ->helperText('Enter a 10-digit phone number'),
 
                 TextInput::make('father_name')
@@ -339,11 +373,12 @@ class StudentForm
                     ->label('Father Mobile Number')
                     ->tel()
                     ->live()
-                    ->afterStateUpdated(fn ($state, $set) =>
+                    ->afterStateUpdated(
+                        fn($state, $set) =>
                         $set('father_contact_number', preg_replace('/[^0-9]/', '', $state))
                     )
                     ->maxLength(10)
-                    ->regex('/^[0-9]{10}$/') 
+                    ->regex('/^[0-9]{10}$/')
                     ->helperText('Enter a 10-digit phone number'),
 
                 TextInput::make('parent_name')
@@ -353,17 +388,18 @@ class StudentForm
                 TextInput::make('parent_mobile')
                     ->label('Mother Mobile Number')
                     ->tel()
-                     ->live()
-                    ->afterStateUpdated(fn ($state, $set) =>
+                    ->live()
+                    ->afterStateUpdated(
+                        fn($state, $set) =>
                         $set('parent_mobile', preg_replace('/[^0-9]/', '', $state))
                     )
                     ->maxLength(10)
-                    ->regex('/^[0-9]{10}$/') 
+                    ->regex('/^[0-9]{10}$/')
                     ->helperText('Enter a 10-digit phone number'),
 
                 TextInput::make('city')
                     ->required()
-                    ->extraInputAttributes(['required'=> false]),
+                    ->extraInputAttributes(['required' => false]),
 
                 TextInput::make('state'),
 

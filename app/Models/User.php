@@ -38,7 +38,7 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
 
     public function hasEmailAuthentication(): bool
     {
-        return true; 
+        return true;
     }
 
     protected $appends = ['role'];
@@ -68,7 +68,7 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
         'role_level',
         'is_alumni',
         'institute',
-        
+
     ];
 
     protected $hidden = [
@@ -78,14 +78,14 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
 
     protected $casts = [
         'email_verified_at' => 'datetime',
-        'password'          => 'hashed',
-        'is_active'         => 'boolean',
-        'passport_expiry'   => 'date',
-        'role_level'        => 'integer',
-        'is_alumni'         => 'boolean',
+        'password' => 'hashed',
+        'is_active' => 'boolean',
+        'passport_expiry' => 'date',
+        'role_level' => 'integer',
+        'is_alumni' => 'boolean',
     ];
 
-   
+
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);
@@ -116,8 +116,8 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
     public function assignedProjects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class, 'project_student', 'student_id', 'project_id')
-                    ->withPivot(['status', 'submission_notes', 'submission_file', 'submitted_at', 'reviewed_at', 'reviewed_by', 'feedback', 'grade'])
-                    ->withTimestamps();
+            ->withPivot(['status', 'submission_notes', 'submission_file', 'submitted_at', 'reviewed_at', 'reviewed_by', 'feedback', 'grade'])
+            ->withTimestamps();
     }
 
     public function createdProjects(): HasMany

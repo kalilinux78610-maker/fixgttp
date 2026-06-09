@@ -45,37 +45,37 @@ class EditUser extends EditRecord
             ]);
         }
 
-        unset($data['coordinatedSchools']);
-        $record->update($data);
+        $roles = $this->form->getRawState()['roles'] ?? [];
+        $isCoordinator = \Spatie\Permission\Models\Role::whereIn('id', (array) $roles)
+            ->where('name', 'National Coordinator')
+            ->exists();
 
-        return $record;
-    }
-
-    protected function afterSave(): void
-    {
-        $user = $this->record;
-
-        if ($user->hasRole('National Coordinator')) {
-            $data = $this->form->getRawState();
-            $selectedSchools = $data['coordinated_schools'] ?? [];
-            $selectedColleges = $data['coordinated_colleges'] ?? [];
-            $allSelectedIds = array_filter(array_merge($selectedSchools, $selectedColleges));
+        if ($isCoordinator) {
+            $formData = $this->form->getRawState();
+            $selectedSchools = $formData['coordinated_schools'] ?? [];
+            $selectedColleges = $formData['coordinated_colleges'] ?? [];
+            $allSelectedIds = array_filter(array_merge((array) $selectedSchools, (array) $selectedColleges));
 
             // Disassociate schools that are no longer coordinated by this user
-            \App\Models\School::where('national_coordinator_id', $user->id)
+            \App\Models\School::where('national_coordinator_id', $record->id)
                 ->whereNotIn('id', $allSelectedIds)
                 ->update(['national_coordinator_id' => null]);
 
             // Associate newly selected schools/colleges
             if (!empty($allSelectedIds)) {
                 \App\Models\School::whereIn('id', $allSelectedIds)
-                    ->update(['national_coordinator_id' => $user->id]);
+                    ->update(['national_coordinator_id' => $record->id]);
             }
         } else {
             // If they are no longer a coordinator, remove all associations
-            \App\Models\School::where('national_coordinator_id', $user->id)
+            \App\Models\School::where('national_coordinator_id', $record->id)
                 ->update(['national_coordinator_id' => null]);
         }
+
+        unset($data['coordinatedSchools']);
+        $record->update($data);
+
+        return $record;
     }
 
     protected function getHeaderActions(): array

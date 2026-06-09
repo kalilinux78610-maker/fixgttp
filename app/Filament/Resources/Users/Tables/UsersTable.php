@@ -14,7 +14,11 @@ class UsersTable
     public static function configure(Table $table): Table
     {
         return $table
-        
+         ->modifyQueryUsing(function ($query) {
+        $query->whereDoesntHave('roles', function ($q) {
+            $q->whereIn('name', ['Student', 'Faculty']);
+        });
+    })
             ->columns([
                 ImageColumn::make('avatar')
                     ->getStateUsing(fn ($record) => $record->avatar
@@ -49,63 +53,12 @@ class UsersTable
                 //
             ])
             ->recordActions([
-                EditAction::make()
-                    ->visible(function ($record) {
-                        $authUser = auth()->user();
-
-                        if ($authUser->hasRole('Super Admin')) {
-                            return true;
-                        }
-
-                        if ($authUser->hasRole('Admin')) {
-                            return ! $record->hasRole('Super Admin');
-                        }
-
-                        if ($authUser->hasRole('Principal')) {
-                            return ! $record->hasAnyRole(['Super Admin', 'Admin','National Coordinator']);
-                        }
-
-                        if ($authUser->hasRole('National Coordinator')) {
-                            return ! $record->hasAnyRole(['Super Admin', 'Admin']);
-                        }
-
-                        if ($authUser->hasRole('Faculty')) {
-                            return ! $record->hasAnyRole(['Super Admin', 'Admin', 'Principal', 'Faculty']);
-                        }
-
-                        return false;
-                    }),
-
-                DeleteAction::make()
-                    ->visible(function ($record) {
-                        $authUser = auth()->user();
-
-                        if ($authUser->hasRole('Super Admin')) {
-                            return true;
-                        }
-
-                        if ($authUser->hasRole('Admin')) {
-                            return ! $record->hasRole('Super Admin');
-                        }
-
-                        if ($authUser->hasRole('Principal')) {
-                            return ! $record->hasAnyRole(['Super Admin', 'Admin','National Coordinator']);
-                        }
-
-                        if ($authUser->hasRole('National Coordinator')) {
-                            return ! $record->hasAnyRole(['Super Admin', 'Admin']);
-                        }
-
-                        if ($authUser->hasRole('Faculty')) {
-                            return ! $record->hasAnyRole(['Super Admin', 'Admin', 'Principal', 'Faculty']);
-                        }
-
-                        return false;
-                    }),
+                EditAction::make(),
+                DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()                   
                 ]),
             ]);
     }
