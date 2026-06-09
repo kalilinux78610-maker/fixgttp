@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use App\Mail\OtpMail;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
@@ -25,13 +26,29 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
+        $throttleKey = 'login|' . $request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return response()->json(['error' => 'Too many login attempts. Please try again later.'], 429);
+        }
+
         $user = User::where('email', $request->email)->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
+        if (!$user) {
+            Hash::check($request->password, 'dummy_hash_to_prevent_timing_attack_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx');
+            RateLimiter::hit($throttleKey, 60);
             return response()->json([
                 'error' => 'Invalid credentials'
             ], 401);
         }
+
+        if (!Hash::check($request->password, $user->password)) {
+            RateLimiter::hit($throttleKey, 60);
+            return response()->json([
+                'error' => 'Invalid credentials'
+            ], 401);
+        }
+
+        RateLimiter::clear($throttleKey);
 
         if (!$user->is_active) {
             return response()->json([
@@ -128,23 +145,31 @@ class AuthController extends Controller
             'otp'     => 'required|string|size:6',
         ]);
 
+        $throttleKey = 'verify_otp|' . $request->user_id;
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return response()->json(['error' => 'Too many attempts. Please try again later.'], 429);
+        }
+
         $userId = $request->user_id;
 
         $storedOtp = Cache::get("login_otp_{$userId}");
 
         if (! $storedOtp) {
+            RateLimiter::hit($throttleKey, 60);
             return response()->json([
                 'error' => 'OTP expired or not found'
             ], 401);
         }
 
         if (! hash_equals((string) $storedOtp, (string) $request->otp)) {
+            RateLimiter::hit($throttleKey, 60);
             return response()->json([
                 'error' => 'Invalid OTP'
             ], 401);
         }
 
         // OTP correct
+        RateLimiter::clear($throttleKey);
         Cache::forget("login_otp_{$userId}");
 
         $user = User::find($userId);
@@ -222,6 +247,12 @@ class AuthController extends Controller
             ], 404);
         }
 
+        if (!$user->is_active) {
+            return response()->json([
+                'error' => 'Your account is inactive. Please contact Super Admin.'
+            ], 403);
+        }
+
         // Generate OTP
         $otp = (string) random_int(100000, 999999);
 
@@ -284,21 +315,30 @@ class AuthController extends Controller
             ], 404);
         }
 
+        $throttleKey = 'reset_pass|' . $user->id;
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return response()->json(['error' => 'Too many attempts. Please try again later.'], 429);
+        }
+
         // Get OTP from cache
         $cachedOtp = Cache::get("password_reset_otp_{$user->id}");
 
         // Check OTP exists and matches
         if (!$cachedOtp) {
+            RateLimiter::hit($throttleKey, 60);
             return response()->json([
                 'error' => 'OTP expired. Please request a new one.'
             ], 422);
         }
 
         if (!hash_equals((string) $cachedOtp, (string) $request->otp)) {
+            RateLimiter::hit($throttleKey, 60);
             return response()->json([
                 'error' => 'Invalid OTP'
             ], 422);
         }
+
+        RateLimiter::clear($throttleKey);
 
         // Update password
         $user->password = Hash::make($request->password);

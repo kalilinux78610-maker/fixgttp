@@ -16,4 +16,18 @@ class CreateCourse extends CreateRecord
     {
         return $this->getResource()::getUrl('index');
     }
+
+    protected function afterCreate(): void
+    {
+        $user = auth()->user();
+
+        if ($user->hasRole('National Coordinator')) {
+            $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
+            if (!empty($schoolIds)) {
+                $this->record->institutes()->syncWithoutDetaching($schoolIds);
+            }
+        } elseif ($user->school_id) {
+            $this->record->institutes()->syncWithoutDetaching([$user->school_id]);
+        }
+    }
 }

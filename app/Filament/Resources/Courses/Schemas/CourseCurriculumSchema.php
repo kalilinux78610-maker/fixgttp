@@ -168,13 +168,7 @@ class CourseCurriculumSchema
                         ->extraInputAttributes(['required' => false])
                         ->validationMessages(['required' => 'Unit title is required.'])
                         ->maxLength(255)
-                        ->columnSpan(2),
-                    TextInput::make('order')
-                        ->label('Order')
-                        ->numeric()
-                        ->default(1)
-                        ->helperText('Lower numbers appear first.')
-                        ->columnSpan(1),
+                        ->columnSpan(3),
                 ]),
 
                 self::unitStepSection('2. How is this unit structured?', 'This choice controls what you see in step 4 (Content).', [
@@ -364,12 +358,7 @@ class CourseCurriculumSchema
                             ->extraInputAttributes(['required' => false])
                             ->validationMessages(['required' => 'Session title is required.'])
                             ->maxLength(255)
-                            ->columnSpan(2),
-                        TextInput::make('order')
-                            ->label('Order')
-                            ->numeric()
-                            ->default(1)
-                            ->columnSpan(1),
+                            ->columnSpanFull(),
                         Select::make('type')
                             ->label('Content type')
                             ->options(Submodule::typeOptions())
@@ -389,7 +378,7 @@ class CourseCurriculumSchema
                             ->rules([Rule::in(array_keys(Submodule::deliveryModeOptions()))])
                             ->columnSpan(1),
                     ])
-                    ->columns(3)
+                    ->columns(2)
                     ->columnSpanFull(),
                 Section::make('Session content')
                     ->description(fn (Get $get): string => match (true) {
@@ -598,7 +587,6 @@ class CourseCurriculumSchema
                     ->maxSize(FileUploadLimits::IMAGE_KB)
                     ->validationMessages(FileUploadLimits::imageMessages()),
                 TextInput::make('points')->numeric()->default(1),
-                TextInput::make('order')->numeric()->default(1),
                 Textarea::make('explanation')->columnSpanFull(),
                 Repeater::make('options')
                     ->relationship('options')
@@ -606,9 +594,8 @@ class CourseCurriculumSchema
                     ->schema([
                         TextInput::make('option_text')->required()->columnSpan(3),
                         Toggle::make('is_correct')->label('Correct?')->columnSpan(1),
-                        TextInput::make('order')->numeric()->default(1)->columnSpan(1),
                     ])
-                    ->columns(5)
+                    ->columns(4)
                     ->defaultItems(4)
                     ->columnSpanFull()
                     ->reorderable('order'),

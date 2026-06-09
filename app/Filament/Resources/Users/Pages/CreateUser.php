@@ -15,6 +15,10 @@ class CreateUser extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        if (empty($data['school_id']) && auth()->user()->school_id) {
+            $data['school_id'] = auth()->user()->school_id;
+        }
+
         $password = bin2hex(random_bytes(5));
         $data['password'] = Hash::make($password);
 

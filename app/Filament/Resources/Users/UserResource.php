@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class UserResource extends Resource
 {
@@ -42,7 +43,7 @@ class UserResource extends Resource
         ];
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery();
         $user = auth()->user();
@@ -55,19 +56,23 @@ class UserResource extends Resource
             return $query->whereDoesntHave('roles', fn ($q) => $q->where('name', 'Super Admin'));
         }
 
-        if ($user->hasRole('Principal')) {
-            return $query->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin', 'National Coordinator']));
+        if ($user->hasRole('National Coordinator')) {
+            $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
+            return $query->whereIn('school_id', $schoolIds)
+                         ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin']));
         }
 
-        if ($user->hasRole('National Coordinator')) {
-            return $query->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin']));
+        if ($user->hasRole('Principal')) {
+            return $query->where('school_id', $user->school_id)
+                         ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin', 'National Coordinator']));
         }
 
         if ($user->hasRole('Faculty')) {
-            return $query->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin', 'Principal', 'Faculty']));
+            return $query->where('school_id', $user->school_id)
+                         ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin', 'Principal', 'Faculty']));
         }
 
-        return $query;
+        return $query->where('school_id', $user->school_id);
     }
 
     public static function getPages(): array

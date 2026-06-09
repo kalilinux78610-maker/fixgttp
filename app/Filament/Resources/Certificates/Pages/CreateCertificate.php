@@ -13,4 +13,10 @@ class CreateCertificate extends CreateRecord
     {
         return $this->getResource()::getUrl('index');
     }
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $data['approved_by'] = auth()->id();
+        return $data;
+    }
 }

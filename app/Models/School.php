@@ -29,6 +29,7 @@ class School extends Model
         'logo',
         'is_active',
         'institute',
+        'national_coordinator_id',
     ];
 
     protected $casts = [
