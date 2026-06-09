@@ -145,7 +145,9 @@ class Module extends Model
 
     public function mcqQuestions()
     {
-        return $this->hasMany(McqQuestion::class, 'module_id')->orderBy('order');
+        return $this->hasMany(McqQuestion::class, 'module_id')
+            ->whereNull('submodule_id')
+            ->orderBy('order');
     }
 
     public function studentProgress()
