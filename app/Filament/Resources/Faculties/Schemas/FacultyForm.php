@@ -13,6 +13,7 @@ use App\Filament\Support\FileUploadLimits;
 use App\Models\School;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Forms\Components\Repeater;
 
 class FacultyForm
 {
@@ -100,78 +101,85 @@ class FacultyForm
                         $set('semester', []);
                     }),
 
-                Select::make('class_group')
-                    ->label('Class')
-                    ->multiple()
-                    ->options(function (Get $get) {
-                        return \App\Models\SchoolClass::where('institute', 'school')
-                            ->where('school_id', $get('school_id'))
-                            ->select('name', 'academic_year')
-                            ->distinct()
-                            ->get()
-                            ->mapWithKeys(function ($class) {
-                                $key = $class->name . '|' . $class->academic_year;
-                                return [
-                                    $key => "{$class->name} - AY {$class->academic_year}",
-                                ];
+                Repeater::make('class_assignments')
+                    ->label('Class Assignments')
+                    ->schema([
+                        Select::make('class_group')
+                            ->label('Class')
+                            ->options(function (Get $get) {
+                                // Since we are in a repeater, the parent form holds school_id.
+                                // We need to go up one level to get the school_id.
+                                // Repeater items don't have their own school_id.
+                                // Filament's Get $get usually refers to the repeater item data,
+                                // so we use $get('../../school_id') to access the parent's school_id.
+                                $schoolId = $get('../../school_id');
+                                if (!$schoolId) return [];
+
+                                return \App\Models\SchoolClass::where('institute', 'school')
+                                    ->where('school_id', $schoolId)
+                                    ->select('name', 'academic_year')
+                                    ->distinct()
+                                    ->get()
+                                    ->mapWithKeys(function ($class) {
+                                        $key = $class->name . '|' . $class->academic_year;
+                                        return [
+                                            $key => "{$class->name} - AY {$class->academic_year}",
+                                        ];
+                                    })
+                                    ->toArray();
                             })
-                            ->toArray();
-                    })
-                    ->live()
-                    ->afterStateUpdated(fn(Set $set) => $set('section', []))
-                    ->afterStateHydrated(function (Select $component, ?\Illuminate\Database\Eloquent\Model $record) {
+                            ->live()
+                            ->afterStateUpdated(fn(Set $set) => $set('section', null))
+                            ->required()
+                            ->searchable()
+                            ->preload(),
+
+                        Select::make('section')
+                            ->label('Section')
+                            ->options(function (Get $get) {
+                                if (blank($get('class_group'))) {
+                                    return [];
+                                }
+
+                                $schoolId = $get('../../school_id');
+                                $parts = explode('|', $get('class_group'));
+                                if (count($parts) !== 2) return [];
+
+                                return \App\Models\SchoolClass::where('institute', 'school')
+                                    ->where('school_id', $schoolId)
+                                    ->where('name', $parts[0])
+                                    ->where('academic_year', $parts[1])
+                                    ->whereNotNull('section')
+                                    ->pluck('section', 'section')
+                                    ->unique()
+                                    ->toArray();
+                            })
+                            ->required()
+                            ->searchable()
+                            ->preload(),
+                    ])
+                    ->addActionLabel('Add Class')
+                    ->columns(2)
+                    ->hidden(fn(Get $get) => $get('institute') === 'college')
+                    ->dehydrateStateUsing(fn($state, Get $get) => $get('institute') === 'school' ? $state : null)
+                    ->afterStateHydrated(function (\Filament\Forms\Components\Repeater $component, ?\Illuminate\Database\Eloquent\Model $record) {
                         if ($record && !empty($record->class_id)) {
                             $ids = is_string($record->class_id) ? json_decode($record->class_id, true) : $record->class_id;
                             if (is_array($ids)) {
                                 $classes = \App\Models\SchoolClass::whereIn('id', $ids)->get();
-                                $groups = [];
+                                $assignments = [];
                                 foreach ($classes as $class) {
-                                    $groups[] = $class->name . '|' . $class->academic_year;
+                                    if ($class->section) {
+                                        $assignments[] = [
+                                            'class_group' => $class->name . '|' . $class->academic_year,
+                                            'section' => $class->section,
+                                        ];
+                                    }
                                 }
-                                $component->state(array_unique($groups));
+                                $component->state($assignments);
                             }
                         }
-                    })
-                    ->hidden(fn(Get $get) => $get('institute') === 'college')
-                    ->required()
-                    ->searchable()
-                    ->preload(),
-
-                Select::make('section')
-                    ->label('Section')
-                    ->required()
-                    ->multiple()
-                    ->options(function (Get $get) {
-                        if (blank($get('class_group'))) {
-                            return [];
-                        }
-
-                        $groups = (array) $get('class_group');
-                        $query = \App\Models\SchoolClass::where('institute', 'school')
-                            ->where('school_id', $get('school_id'))
-                            ->whereNotNull('section');
-
-                        $query->where(function ($q) use ($groups) {
-                            foreach ($groups as $group) {
-                                $parts = explode('|', $group);
-                                if (count($parts) === 2) {
-                                    $q->orWhere(function ($subq) use ($parts) {
-                                        $subq->where('name', $parts[0])
-                                            ->where('academic_year', $parts[1]);
-                                    });
-                                }
-                            }
-                        });
-
-                        return $query->pluck('section', 'section')->unique()->toArray();
-                    })
-                    ->hidden(
-                        fn(Get $get) =>
-                        $get('institute') === 'college' || blank($get('class_group'))
-                    )
-                    ->searchable()
-                    ->preload()
-                    ->dehydrateStateUsing(fn($state, Get $get) => $get('institute') === 'school' ? $state : null),
+                    }),
 
                 // Only for College
                 Select::make('program')

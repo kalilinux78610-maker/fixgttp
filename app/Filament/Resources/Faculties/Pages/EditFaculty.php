@@ -48,23 +48,25 @@ class EditFaculty extends EditRecord
         $data['program'] = null;
         $data['semester'] = null;
 
-        if (!empty($data['class_group']) && !empty($data['section'])) {
-            $groups = (array) $data['class_group'];
-            $sections = (array) $data['section'];
+        if (!empty($data['class_assignments'])) {
             $classIds = [];
-            foreach ($groups as $group) {
-                $parts = explode('|', $group);
+            $allSections = [];
+            foreach ($data['class_assignments'] as $assignment) {
+                if (empty($assignment['class_group']) || empty($assignment['section'])) continue;
+                $parts = explode('|', $assignment['class_group']);
                 if (count($parts) === 2) {
                     $ids = \App\Models\SchoolClass::where('institute', 'school')
                         ->where('school_id', $data['school_id'] ?? $record->school_id)
                         ->where('name', $parts[0])
                         ->where('academic_year', $parts[1])
-                        ->whereIn('section', $sections)
+                        ->where('section', $assignment['section'])
                         ->pluck('id')->toArray();
                     $classIds = array_merge($classIds, $ids);
+                    $allSections[] = $assignment['section'];
                 }
             }
             $data['class_id'] = array_values(array_unique($classIds));
+            $data['section'] = array_values(array_unique($allSections));
         }
     }
     if ($institute === 'college') {
@@ -72,7 +74,7 @@ class EditFaculty extends EditRecord
         $data['section'] = null;
     }
 
-    unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry'], $data['class_group']);
+    unset($data['name'], $data['email'], $data['passport_number'], $data['passport_expiry'], $data['class_assignments']);
 
     $record->update($data);
 
