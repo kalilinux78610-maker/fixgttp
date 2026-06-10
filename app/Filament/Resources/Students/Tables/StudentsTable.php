@@ -10,6 +10,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\BulkAction;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Tables\Filters\Filter;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Filament\Actions\ViewAction;
 use App\Models\School;
 use Filament\Tables\Columns\ImageColumn;
+
 class StudentsTable
 {
     public static function configure(Table $table): Table
@@ -88,6 +90,7 @@ class StudentsTable
             ])
             ->filters([
                 Filter::make('institute_filter')
+                    ->hidden(fn () => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
                     ->form([
                         Select::make('type')
                             ->label('Institute Type')
@@ -159,6 +162,103 @@ class StudentsTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
+                    BulkAction::make('promote_students')
+                        ->label('Promote Students')
+                        ->icon('heroicon-o-academic-cap')
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalHeading('Promote Selected Students')
+                        ->modalDescription('Select the new academic year and class for the selected students.')
+                        ->form([
+                            Select::make('academic_year')
+                                ->label('Select New Academic Year')
+                                ->options(function () {
+                                    return \App\Models\SchoolClass::whereNotNull('academic_year')
+                                        ->distinct()
+                                        ->pluck('academic_year', 'academic_year')
+                                        ->toArray();
+                                })
+                                ->required()
+                                ->live()
+                                ->afterStateUpdated(fn (\Filament\Schemas\Components\Utilities\Set $set) => $set('new_class_id', null)),
+                            Select::make('new_class_id')
+                                ->label('Select New Class')
+                                ->options(function (\Filament\Schemas\Components\Utilities\Get $get) {
+                                    if (!$get('academic_year')) return [];
+                                    $user = auth()->user();
+                                    $query = \App\Models\SchoolClass::where('academic_year', $get('academic_year'));
+                                    
+                                    if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+                                        // All
+                                    } elseif ($user->coordinatedSchools()->exists()) {
+                                        $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
+                                        $query->whereIn('school_id', $schoolIds);
+                                    } else {
+                                        $query->where('school_id', $user->school_id);
+                                    }
+
+                                    return $query->get()->mapWithKeys(function ($class) {
+                                        $label = $class->institute === 'school' 
+                                            ? "{$class->name} - Sec {$class->section}" 
+                                            : "{$class->program} - Dept {$class->department} - Sem {$class->semester}";
+                                        return [$class->id => "{$class->school->name} | {$label}"];
+                                    })->toArray();
+                                })
+                                ->required()
+                                ->searchable(),
+                        ])
+                       ->action(function (\Illuminate\Database\Eloquent\Collection $records, array $data): void {
+                                $newClass = \App\Models\SchoolClass::find($data['new_class_id']);
+                                if (!$newClass) return;
+
+                                $alreadySameYear = [];
+                                $promoted = 0;
+
+                                foreach ($records as $record) {
+                                    $currentAcademicYear = $record->schoolClass?->academic_year;
+
+                                    if ($currentAcademicYear === $newClass->academic_year && $record->class_id === $newClass->id) {
+                                        $alreadySameYear[] = $record->user?->name ?? "Student #{$record->id}";
+                                        continue;
+                                    }
+
+                                    $record->update([
+                                        'class_id'   => $newClass->id,
+                                        'section'    => $newClass->section,
+                                        'program'    => $newClass->program,
+                                        'department' => $newClass->department,
+                                        'semester'   => $newClass->semester,
+                                        'institute'  => $newClass->institute, 
+                                        'school_id'  => $newClass->school_id, 
+                                    ]);
+
+                                    $promoted++;
+                                }
+
+                                if (!empty($alreadySameYear)) {
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('Already in same class!')
+                                        ->body('These students are already in this class & year: ' . implode(', ', $alreadySameYear))
+                                        ->warning()
+                                        // ->persistent()
+                                        ->send();
+                                }
+
+                                if ($promoted > 0) {
+                                    \Filament\Notifications\Notification::make()
+                                        ->title("{$promoted} student(s) promoted successfully!")
+                                        ->success()
+                                        ->send();
+                                }
+
+                                if ($promoted === 0 && empty($alreadySameYear)) {
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('No students were promoted.')
+                                        ->warning()
+                                        ->send();
+                                }
+                            })
+                        ->deselectRecordsAfterCompletion(),
                 ]),
                 ActionGroup::make([
                     Action::make('export_csv')

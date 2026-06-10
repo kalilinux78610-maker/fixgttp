@@ -14,7 +14,9 @@ class CreateSchool extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        $data['national_coordinator_id'] = auth()->id();
+        if (auth()->user()->hasRole('National Coordinator')) {
+            $data['national_coordinator_id'] = auth()->id();
+        }
 
         if (isset($data['principal'])) {
             $this->principalData = $data['principal'];

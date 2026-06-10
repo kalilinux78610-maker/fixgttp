@@ -23,7 +23,7 @@ class StudentResource extends Resource
     protected static string|\UnitEnum|null $navigationGroup = 'Institute Management';
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $recordTitleAttribute = 'admission_number';
+    protected static ?string $recordTitleAttribute = 'user.name';
 
     public static function form(Schema $schema): Schema
     {

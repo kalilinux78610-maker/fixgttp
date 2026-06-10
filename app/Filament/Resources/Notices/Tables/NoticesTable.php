@@ -107,6 +107,7 @@ class NoticesTable
                     ]),
 
                 Filter::make('institute_filter')
+                    ->hidden(fn () => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
                     ->form([
                         Select::make('institute_type')
                             ->label('Institute Type')

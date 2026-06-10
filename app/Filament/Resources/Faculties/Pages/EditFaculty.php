@@ -83,7 +83,7 @@ class EditFaculty extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            Actions\DeleteAction::make()->visible(fn () => auth()->user()->can('delete_faculties')), 
         ];
     }
      protected function getRedirectUrl(): string

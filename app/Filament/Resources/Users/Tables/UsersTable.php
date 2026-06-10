@@ -14,11 +14,7 @@ class UsersTable
     public static function configure(Table $table): Table
     {
         return $table
-         ->modifyQueryUsing(function ($query) {
-        $query->whereDoesntHave('roles', function ($q) {
-            $q->whereIn('name', ['Student', 'Faculty']);
-        });
-    })
+
             ->columns([
                 ImageColumn::make('avatar')
                     ->getStateUsing(fn ($record) => $record->avatar

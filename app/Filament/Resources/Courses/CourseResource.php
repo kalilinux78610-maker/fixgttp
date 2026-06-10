@@ -348,15 +348,15 @@ class CourseResource extends Resource
                 ViewAction::make()
                     ->slideOver(),
                 EditAction::make(),
-                DeleteAction::make(),
-                RestoreAction::make(),
-                ForceDeleteAction::make(),
+                DeleteAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
+                RestoreAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
+                ForceDeleteAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                    RestoreBulkAction::make(),
-                    ForceDeleteBulkAction::make(),
+                    DeleteBulkAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
+                    RestoreBulkAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
+                    ForceDeleteBulkAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
                 ]),
             ]);
     }

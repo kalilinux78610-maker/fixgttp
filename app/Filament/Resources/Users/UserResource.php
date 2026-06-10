@@ -49,30 +49,32 @@ class UserResource extends Resource
         $user = auth()->user();
 
         if ($user->hasRole('Super Admin')) {
-            return $query;
+            return $query->whereDoesntHave('roles', fn ($r) => $r->whereIn('name', ['Student', 'Faculty']));
         }
 
         if ($user->hasRole('Admin')) {
-            return $query->whereDoesntHave('roles', fn ($q) => $q->where('name', 'Super Admin'));
+            return $query->whereHas('roles', fn ($r) => $r->whereIn('name', ['Admin', 'National Coordinator', 'Principal']));
         }
 
         if ($user->hasRole('National Coordinator')) {
             $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
-            return $query->whereIn('school_id', $schoolIds)
-                         ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin']));
+            $principalIds = User::whereHas('roles', fn ($r) => $r->where('name', 'Principal'))
+                               ->whereIn('school_id', $schoolIds)
+                               ->pluck('id')
+                               ->toArray();
+            $visibleIds = array_unique(array_merge([$user->id], $principalIds));
+            return $query->whereIn('users.id', $visibleIds);
         }
 
         if ($user->hasRole('Principal')) {
-            return $query->where('school_id', $user->school_id)
-                         ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin', 'National Coordinator']));
+            $ncId = $user->school?->national_coordinator_id;
+            $visibleIds = [$user->id];
+            if ($ncId) {
+                $visibleIds[] = $ncId;
+            }
+            return $query->whereIn('users.id', $visibleIds);
         }
-
-        if ($user->hasRole('Faculty')) {
-            return $query->where('school_id', $user->school_id)
-                         ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['Super Admin', 'Admin', 'Principal', 'Faculty']));
-        }
-
-        return $query->where('school_id', $user->school_id);
+        return $query->where('users.id', $user->id);
     }
 
     public static function getPages(): array

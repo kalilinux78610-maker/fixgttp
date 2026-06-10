@@ -134,31 +134,47 @@ class FacultyForm
                             ->searchable()
                             ->preload(),
 
-                        Select::make('section')
-                            ->label('Section')
-                            ->options(function (Get $get) {
-                                if (blank($get('class_group'))) {
-                                    return [];
-                                }
+                      Select::make('section')
+                        ->label('Section')
+                        ->options(function (Get $get) {
+                            if (blank($get('class_group'))) {
+                                return [];
+                            }
 
-                                $schoolId = $get('../../school_id');
-                                $parts = explode('|', $get('class_group'));
-                                if (count($parts) !== 2) return [];
+                            $schoolId = $get('../../school_id');
+                            $parts = explode('|', $get('class_group'));
+                            if (count($parts) !== 2) return [];
 
-                                return \App\Models\SchoolClass::where('institute', 'school')
-                                    ->where('school_id', $schoolId)
-                                    ->where('name', $parts[0])
-                                    ->where('academic_year', $parts[1])
-                                    ->whereNotNull('section')
-                                    ->pluck('section', 'section')
-                                    ->unique()
-                                    ->toArray();
-                            })
-                            ->required()
-                            ->searchable()
-                            ->preload(),
+                            $allAssignments = $get('../../class_assignments') ?? [];
+                            $currentGroup = $get('class_group');
+                           $currentSection = $get('section'); 
+
+                        $usedSections = collect($allAssignments)
+                            ->filter(fn($item) => 
+                                ($item['class_group'] ?? null) === $currentGroup &&
+                                !blank($item['section'] ?? null) &&
+                                ($item['section'] ?? null) !== $currentSection  
+                            )
+                            ->pluck('section')
+                            ->toArray();
+
+                        return \App\Models\SchoolClass::where('institute', 'school')
+                            ->where('school_id', $schoolId)
+                            ->where('name', $parts[0])
+                            ->where('academic_year', $parts[1])
+                            ->whereNotNull('section')
+                            ->whereNotIn('section', $usedSections) 
+                            ->pluck('section', 'section')
+                            ->unique()
+                            ->toArray();
+                    })
+                    ->live() 
+                    ->required()
+                    ->searchable()
+                    ->preload(),
                     ])
                     ->addActionLabel('Add Class')
+                    ->minItems(fn(Get $get) => $get('institute') === 'college' ? 0 : 1)
                     ->columns(2)
                     ->hidden(fn(Get $get) => $get('institute') === 'college')
                     ->dehydrateStateUsing(fn($state, Get $get) => $get('institute') === 'school' ? $state : null)

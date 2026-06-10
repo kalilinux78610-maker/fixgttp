@@ -84,6 +84,7 @@ class SchoolClassesTable
 
             ->filters([
                 Filter::make('institute_filter')
+                    ->hidden(fn () => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
                     ->form([
                         Select::make('type')
                             ->label('Institute Type')

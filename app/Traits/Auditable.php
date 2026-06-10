@@ -18,8 +18,9 @@ trait Auditable
             $oldValues = array_intersect_key($model->getOriginal(), $model->getDirty());
             $newValues = $model->getDirty();
             
-            // Remove timestamps from diff if not needed
+            // Remove timestamps and remember_token from diff if not needed
             unset($oldValues['updated_at'], $newValues['updated_at']);
+            unset($oldValues['remember_token'], $newValues['remember_token']);
 
             if (!empty($newValues)) {
                 $model->logActivity('updated', $oldValues, $newValues);
@@ -33,9 +34,18 @@ trait Auditable
 
     protected function logActivity($event, $old = null, $new = null)
     {
+        $userId = Auth::id();
+        $userName = Auth::user()?->name;
+
+        // Fallback for password resets where the user is not authenticated yet
+        if (!$userId && $this instanceof \App\Models\User) {
+            $userId = $this->id;
+            $userName = $this->name;
+        }
+
         AuditLog::create([
-            'user_id' => Auth::id(),
-            'user_name' => Auth::user()?->name,
+            'user_id' => $userId,
+            'user_name' => $userName ?? 'System',
             'event' => $event,
             'model_type' => get_class($this),
             'model_id' => $this->id,

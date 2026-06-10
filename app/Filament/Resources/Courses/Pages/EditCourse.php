@@ -16,9 +16,9 @@ class EditCourse extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
-            Actions\RestoreAction::make(),
-            Actions\ForceDeleteAction::make(),
+            Actions\DeleteAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
+            Actions\RestoreAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
+            Actions\ForceDeleteAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
         ];
     }
 
