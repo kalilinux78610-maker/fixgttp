@@ -101,6 +101,17 @@ class SchoolForm
                 Toggle::make('is_active')
                     ->label('Active')
                     ->default(true),
+
+                Select::make('national_coordinator_id')
+                    ->label('National Coordinator')
+                    ->relationship(
+                        name: 'nationalCoordinator',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn ($query) => $query->role('National Coordinator'),
+                    )
+                    ->searchable()
+                    ->preload()
+                    ->visible(fn () => auth()->user()?->hasAnyRole(['Super Admin', 'Admin'])),
             ]);
     }
 }
