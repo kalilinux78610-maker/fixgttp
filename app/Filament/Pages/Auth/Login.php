@@ -81,8 +81,8 @@ class Login extends BaseLogin
         $data = $this->form->getState();
 
         $credentials = [
-            'email' => $data['email'],
-            'password' => $data['password'],
+            'email' => trim($data['email'] ?? ''),
+            'password' => trim($data['password'] ?? ''),
         ];
 
         if (!Auth::validate($credentials)) {

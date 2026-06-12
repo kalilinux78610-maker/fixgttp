@@ -21,6 +21,11 @@ class AuthController extends Controller
    public function login(Request $request)
 {
     try {
+        $request->merge([
+            'email' => trim($request->email),
+            'password' => trim($request->password),
+        ]);
+
         $request->validate([
             'email'    => 'required|email',
             'password' => 'required',
