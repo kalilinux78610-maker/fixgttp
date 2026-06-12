@@ -134,41 +134,64 @@ class FacultyForm
                             ->searchable()
                             ->preload(),
 
-                      Select::make('section')
-                        ->label('Section')
-                        ->options(function (Get $get) {
-                            if (blank($get('class_group'))) {
-                                return [];
-                            }
+                     Select::make('section')
+                    ->label('Section')
+                    ->options(function (Get $get) {
+                        if (blank($get('class_group'))) {
+                            return [];
+                        }
 
-                            $schoolId = $get('../../school_id');
-                            $parts = explode('|', $get('class_group'));
-                            if (count($parts) !== 2) return [];
+                        $schoolId = $get('../../school_id');
+                        $parts = explode('|', $get('class_group'));
+                        if (count($parts) !== 2) return [];
 
-                            $allAssignments = $get('../../class_assignments') ?? [];
-                            $currentGroup = $get('class_group');
-                           $currentSection = $get('section'); 
+                        $allAssignments = $get('../../class_assignments') ?? [];
+                        $currentGroup = $get('class_group');
+                        $currentSection = $get('section');
 
-                        $usedSections = collect($allAssignments)
-                            ->filter(fn($item) => 
+                        $usedSectionsInForm = collect($allAssignments)
+                            ->filter(fn($item) =>
                                 ($item['class_group'] ?? null) === $currentGroup &&
                                 !blank($item['section'] ?? null) &&
-                                ($item['section'] ?? null) !== $currentSection  
+                                ($item['section'] ?? null) !== $currentSection
                             )
                             ->pluck('section')
                             ->toArray();
+
+                        $currentFacultyId = $get('../../id'); 
+
+                        $assignedSectionsInDB = collect(
+                            \App\Models\Faculty::where('school_id', $schoolId)
+                                ->when($currentFacultyId, fn($q) => $q->where('id', '!=', $currentFacultyId))
+                                ->whereNotNull('class_id')
+                                ->pluck('class_id')
+                        )
+                        ->flatMap(fn($classId) => is_string($classId) ? json_decode($classId, true) : $classId)
+                        ->filter()
+                        ->unique()
+                        ->pipe(function ($ids) use ($parts) {
+                            if ($ids->isEmpty()) return collect();
+                            return \App\Models\SchoolClass::whereIn('id', $ids->toArray())
+                                ->where('name', $parts[0])
+                                ->where('academic_year', $parts[1])
+                                ->whereNotNull('section')
+                                ->pluck('section');
+                        })
+                        ->toArray();
+
+                        $excludeSections = array_unique(array_merge($usedSectionsInForm, $assignedSectionsInDB));
 
                         return \App\Models\SchoolClass::where('institute', 'school')
                             ->where('school_id', $schoolId)
                             ->where('name', $parts[0])
                             ->where('academic_year', $parts[1])
                             ->whereNotNull('section')
-                            ->whereNotIn('section', $usedSections) 
+                            ->whereNotIn('section', $excludeSections)
                             ->pluck('section', 'section')
                             ->unique()
                             ->toArray();
                     })
-                    ->live() 
+                    ->live()
                     ->required()
                     ->searchable()
                     ->preload(),

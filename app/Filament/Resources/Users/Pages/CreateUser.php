@@ -65,11 +65,7 @@ class CreateUser extends CreateRecord
             );
 
             if (!empty($allSelectedIds)) {
-
-                \App\Models\School::whereIn('id', $allSelectedIds)
-                    ->update([
-                        'national_coordinator_id' => $user->id
-                    ]);
+                $user->coordinatedSchools()->sync($allSelectedIds);
             }
         }
 

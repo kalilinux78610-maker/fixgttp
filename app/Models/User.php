@@ -91,9 +91,16 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
         return $this->belongsTo(School::class);
     }
 
-    public function coordinatedSchools(): HasMany
+    public function coordinatedSchools(): BelongsToMany
     {
-        return $this->hasMany(School::class, 'national_coordinator_id');
+        return $this->belongsToMany(School::class, 'national_coordinator_school', 'user_id', 'school_id')
+            ->withTimestamps();
+    }
+
+    public function enrolledCourses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'course_user', 'user_id', 'course_id')
+            ->withTimestamps();
     }
 
     public function student(): \Illuminate\Database\Eloquent\Relations\HasOne

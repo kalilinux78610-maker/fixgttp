@@ -22,7 +22,7 @@ class CreateCourse extends CreateRecord
         $user = auth()->user();
 
         if ($user->hasRole('National Coordinator')) {
-            $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
+            $schoolIds = $user->coordinatedSchools()->pluck('schools.id')->toArray();
             if (!empty($schoolIds)) {
                 $this->record->institutes()->syncWithoutDetaching($schoolIds);
             }

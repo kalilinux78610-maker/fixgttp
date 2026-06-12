@@ -57,7 +57,7 @@ class UserResource extends Resource
         }
 
         if ($user->hasRole('National Coordinator')) {
-            $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
+            $schoolIds = $user->coordinatedSchools()->pluck('schools.id')->toArray();
             $principalIds = User::whereHas('roles', fn ($r) => $r->where('name', 'Principal'))
                                ->whereIn('school_id', $schoolIds)
                                ->pluck('id')

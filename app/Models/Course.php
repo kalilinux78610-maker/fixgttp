@@ -23,10 +23,12 @@ class Course extends Model
         'end_date',
         'enrollment_type',
         'status',
+        'is_enrollable',
     ];
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',
+        'is_enrollable' => 'boolean',
     ];
     /**
      * UI labels for enrollment_type values (keys must match DB: open, invite, batch).
@@ -56,6 +58,12 @@ class Course extends Model
             ->withTimestamps();
     }
 
+    public function enrolledUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'course_user', 'course_id', 'user_id')
+            ->withTimestamps();
+    }
+
     public function modules()
     {
         return $this->hasMany(Module::class)->orderBy('order');
@@ -68,7 +76,7 @@ class Course extends Model
 
     public static function resolveSchoolId(?User $user): ?int
     {
-        if (! $user) {
+        if (!$user) {
             return null;
         }
 
@@ -86,9 +94,9 @@ class Course extends Model
                 $q->where('enrollment_type', 'open')
                     ->orWhere(function (Builder $sq) use ($student): void {
                         $sq->where('enrollment_type', 'invite')
-                            ->whereHas('institutes', fn (Builder $iq) => $iq->where('schools.id', $student->school_id));
+                            ->whereHas('institutes', fn(Builder $iq) => $iq->where('schools.id', $student->school_id));
                     })
-                    ->orWhereHas('studentProgress', fn (Builder $sq) => $sq->where('user_id', $student->user_id));
+                    ->orWhereHas('studentProgress', fn(Builder $sq) => $sq->where('user_id', $student->user_id));
             });
     }
 
@@ -99,7 +107,7 @@ class Course extends Model
     {
         $query->where('status', 'published');
 
-        if (! $user) {
+        if (!$user) {
             return $query->where('enrollment_type', 'open');
         }
 
@@ -111,7 +119,7 @@ class Course extends Model
             if ($schoolId) {
                 $q->orWhere(function (Builder $sq) use ($schoolId): void {
                     $sq->where('enrollment_type', 'invite')
-                        ->whereHas('institutes', fn (Builder $iq) => $iq->where('schools.id', $schoolId));
+                        ->whereHas('institutes', fn(Builder $iq) => $iq->where('schools.id', $schoolId));
                 });
             }
         });
@@ -127,7 +135,7 @@ class Course extends Model
             return true;
         }
 
-        if (! $user) {
+        if (!$user) {
             return false;
         }
 
@@ -141,7 +149,7 @@ class Course extends Model
 
         $schoolId = static::resolveSchoolId($user);
 
-        if (! $schoolId) {
+        if (!$schoolId) {
             return false;
         }
 
@@ -175,7 +183,7 @@ class Course extends Model
         }
 
         $completed = $modules->filter(
-            fn (Module $module): bool => $module->isCompletedByUser($userId)
+            fn(Module $module): bool => $module->isCompletedByUser($userId)
         )->count();
 
         return round(($completed / $total) * 100, 2);

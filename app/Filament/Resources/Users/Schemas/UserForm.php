@@ -124,7 +124,7 @@ class UserForm
                     )
                     ->afterStateHydrated(function (Select $component, ?\Illuminate\Database\Eloquent\Model $record) {
                         if (!$record) return;
-                        $component->state($record->coordinatedSchools()->where('institute', 'school')->pluck('id')->toArray());
+                        $component->state($record->coordinatedSchools()->where('institute', 'school')->pluck('schools.id')->toArray());
                     })
                     ->dehydrated(false),
 
@@ -140,7 +140,7 @@ class UserForm
                     )
                     ->afterStateHydrated(function (Select $component, ?\Illuminate\Database\Eloquent\Model $record) {
                         if (!$record) return;
-                        $component->state($record->coordinatedSchools()->where('institute', 'college')->pluck('id')->toArray());
+                        $component->state($record->coordinatedSchools()->where('institute', 'college')->pluck('schools.id')->toArray());
                     })
                     ->dehydrated(false),
 

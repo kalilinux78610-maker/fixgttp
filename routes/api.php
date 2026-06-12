@@ -51,6 +51,7 @@ Route::middleware('auth:api')->group(function () {
     Route::get('classes',      [ClassController::class,       'index']);
     Route::get('courses',      [CourseController::class,      'index']);
     Route::get('courses/{id}', [CourseController::class,      'show']);
+    Route::post('courses/{id}/enroll', [CourseController::class, 'enroll']);
     Route::get('events',       [EventController::class,       'index']);
     Route::get('events/{id}',  [EventController::class,       'show']);
 

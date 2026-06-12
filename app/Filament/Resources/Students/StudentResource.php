@@ -51,7 +51,7 @@ class StudentResource extends Resource
         }
 
         if ($user->coordinatedSchools()->exists()) {
-            $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
+            $schoolIds = $user->coordinatedSchools()->pluck('schools.id')->toArray();
             return $query->whereIn('school_id', $schoolIds);
         }
 

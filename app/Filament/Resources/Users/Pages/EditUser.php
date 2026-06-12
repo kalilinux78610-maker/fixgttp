@@ -56,20 +56,11 @@ class EditUser extends EditRecord
             $selectedColleges = $formData['coordinated_colleges'] ?? [];
             $allSelectedIds = array_filter(array_merge((array) $selectedSchools, (array) $selectedColleges));
 
-            // Disassociate schools that are no longer coordinated by this user
-            \App\Models\School::where('national_coordinator_id', $record->id)
-                ->whereNotIn('id', $allSelectedIds)
-                ->update(['national_coordinator_id' => null]);
-
-            // Associate newly selected schools/colleges
-            if (!empty($allSelectedIds)) {
-                \App\Models\School::whereIn('id', $allSelectedIds)
-                    ->update(['national_coordinator_id' => $record->id]);
-            }
+            // Sync selected schools/colleges
+            $record->coordinatedSchools()->sync($allSelectedIds);
         } else {
             // If they are no longer a coordinator, remove all associations
-            \App\Models\School::where('national_coordinator_id', $record->id)
-                ->update(['national_coordinator_id' => null]);
+            $record->coordinatedSchools()->detach();
         }
 
         unset($data['coordinatedSchools']);

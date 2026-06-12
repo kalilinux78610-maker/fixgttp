@@ -65,10 +65,9 @@ class SchoolsTable
                     ->toggleable(isToggledHiddenByDefault: false),
 
 
-                TextColumn::make('nationalCoordinator.name')
-                    ->label('National Coordinator')
+                TextColumn::make('nationalCoordinators.name')
+                    ->label('National Coordinators')
                     ->searchable()
-                    ->sortable()
                     ->badge()
                     ->toggleable(isToggledHiddenByDefault: false),
 
@@ -132,8 +131,8 @@ class SchoolsTable
                             'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
                             'columns' => (function ($livewire) {
-                                $defaultVisible = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name'];
-                                $allCols = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name', 'created_at', 'updated_at'];
+                                $defaultVisible = ['institute', 'name', 'address', 'phone', 'email', 'principals.name', 'nationalCoordinators.name'];
+                                $allCols = ['institute', 'name', 'address', 'phone', 'email', 'principals.name', 'nationalCoordinators.name', 'created_at', 'updated_at'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];
@@ -160,8 +159,8 @@ class SchoolsTable
                             'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
                             'columns' => (function ($livewire) {
-                                $defaultVisible = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name'];
-                                $allCols = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name', 'created_at', 'updated_at'];
+                                $defaultVisible = ['institute', 'name', 'address', 'phone', 'email', 'principals.name', 'nationalCoordinators.name'];
+                                $allCols = ['institute', 'name', 'address', 'phone', 'email', 'principals.name', 'nationalCoordinators.name', 'created_at', 'updated_at'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];
@@ -188,8 +187,8 @@ class SchoolsTable
                             'search' => $livewire->tableSearch ?? null,
                             'filters' => !empty($livewire->tableFilters) ? json_encode($livewire->tableFilters) : null,
                             'columns' => (function ($livewire) {
-                                $defaultVisible = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name'];
-                                $allCols = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name', 'created_at', 'updated_at'];
+                                $defaultVisible = ['institute', 'name', 'address', 'phone', 'email', 'principals.name', 'nationalCoordinators.name'];
+                                $allCols = ['institute', 'name', 'address', 'phone', 'email', 'principals.name', 'nationalCoordinators.name', 'created_at', 'updated_at'];
                                 $tableColumns = $livewire->tableColumns ?? [];
                                 if (!empty($tableColumns)) {
                                     $visible = [];

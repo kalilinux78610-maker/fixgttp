@@ -102,9 +102,10 @@ class School extends Model
             });
     }
 
-    public function nationalCoordinator(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function nationalCoordinators(): BelongsToMany
     {
-        return $this->belongsTo(User::class, 'national_coordinator_id');
+        return $this->belongsToMany(User::class, 'national_coordinator_school', 'school_id', 'user_id')
+            ->withTimestamps();
     }
 
 }

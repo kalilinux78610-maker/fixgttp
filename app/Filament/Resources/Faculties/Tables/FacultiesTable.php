@@ -92,7 +92,7 @@ class FacultiesTable
             ])
             ->filters([
                 Filter::make('institute_filter')
-                    ->hidden(fn () => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
+                    ->hidden(fn() => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
                     ->form([
                         Select::make('type')
                             ->label('Institute Type')
@@ -158,11 +158,11 @@ class FacultiesTable
                         return $data;
                     }),
                 EditAction::make(),
-                DeleteAction::make()->visible(fn () => auth()->user()->can('delete_faculties')),
+                DeleteAction::make()->visible(fn() => auth()->user()->can('delete_faculties')),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->visible(fn () => auth()->user()->can('delete_faculties')),
+                    DeleteBulkAction::make()->visible(fn() => auth()->user()->can('delete_faculties')),
                 ]),
                 ActionGroup::make([
                     Action::make('export_csv')

@@ -24,11 +24,13 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -127,8 +129,8 @@ class CourseResource extends Resource
                             ->relationship('institutes', 'name')
                             ->preload()
                             ->searchable()
-                            ->visible(fn (Get $get): bool => $get('enrollment_type') === 'invite')
-                            ->required(fn (Get $get): bool => $get('enrollment_type') === 'invite')
+                            ->visible(fn(Get $get): bool => $get('enrollment_type') === 'invite')
+                            ->required(fn(Get $get): bool => $get('enrollment_type') === 'invite')
                             ->helperText('Select all institutes that should have access to this course.')
                             ->validationMessages([
                                 'required' => 'At least one institute is required.',
@@ -144,6 +146,9 @@ class CourseResource extends Resource
                                 'required' => 'Status is required.',
                             ])
                             ->default('draft'),
+                        Toggle::make('is_enrollable')
+                            ->label('Is Enrollable')
+                            ->helperText('Turn this on to show the Enroll button in the mobile app.'),
                     ])->columns(3),
                 CourseCurriculumSchema::section(),
             ]);
@@ -169,8 +174,8 @@ class CourseResource extends Resource
                             ->placeholder('No description'),
                         TextEntry::make('course_details_pdf')
                             ->label('Course details (PDF)')
-                            ->formatStateUsing(fn (?string $state): ?string => filled($state) ? 'Open PDF' : null)
-                            ->url(fn (?string $state): ?string => filled($state) ? Storage::disk('public')->url($state) : null)
+                            ->formatStateUsing(fn(?string $state): ?string => filled($state) ? 'Open PDF' : null)
+                            ->url(fn(?string $state): ?string => filled($state) ? Storage::disk('public')->url($state) : null)
                             ->openUrlInNewTab()
                             ->placeholder('No PDF uploaded'),
                     ])
@@ -186,20 +191,25 @@ class CourseResource extends Resource
                         TextEntry::make('enrollment_type')
                             ->label('Course Access Scope')
                             ->badge()
-                            ->formatStateUsing(fn (?string $state): string => Course::enrollmentTypeLabel($state)),
+                            ->formatStateUsing(fn(?string $state): string => Course::enrollmentTypeLabel($state)),
                         TextEntry::make('institutes.name')
                             ->label('Institutes')
                             ->badge()
                             ->separator(',')
-                            ->visible(fn (Course $record): bool => $record->enrollment_type === 'invite'),
+                            ->visible(fn(Course $record): bool => $record->enrollment_type === 'invite'),
                         TextEntry::make('status')
                             ->badge()
-                            ->formatStateUsing(fn (string $state): string => ucfirst($state))
-                            ->color(fn (string $state): string => match ($state) {
+                            ->formatStateUsing(fn(string $state): string => ucfirst($state))
+                            ->color(fn(string $state): string => match ($state) {
                                 'published' => 'success',
                                 'draft' => 'warning',
                                 default => 'gray',
                             }),
+                        TextEntry::make('is_enrollable')
+                            ->label('Enrollable')
+                            ->formatStateUsing(fn(bool $state) => $state ? 'Yes' : 'No')
+                            ->badge()
+                            ->color(fn(bool $state) => $state ? 'success' : 'gray'),
                     ])
                     ->columns(3)
                     ->columnSpanFull(),
@@ -216,20 +226,20 @@ class CourseResource extends Resource
                                     ->label('Order'),
                                 TextEntry::make('use_submodules')
                                     ->label('Structure')
-                                    ->formatStateUsing(fn (?bool $state): string => $state ? 'Multiple sessions' : 'Single unit'),
+                                    ->formatStateUsing(fn(?bool $state): string => $state ? 'Multiple sessions' : 'Single unit'),
                                 TextEntry::make('type')
                                     ->label('Content type')
                                     ->badge()
-                                    ->formatStateUsing(fn (?string $state): string => $state ? (Submodule::typeOptions()[$state] ?? $state) : '—')
-                                    ->visible(fn ($record): bool => ! $record->use_submodules),
+                                    ->formatStateUsing(fn(?string $state): string => $state ? (Submodule::typeOptions()[$state] ?? $state) : '—')
+                                    ->visible(fn($record): bool => !$record->use_submodules),
                                 TextEntry::make('overview')
-                                    ->label(fn ($record): string => match (true) {
+                                    ->label(fn($record): string => match (true) {
                                         $record->type === Submodule::TYPE_LECTURE => 'Lecture overview',
                                         in_array($record->type, Submodule::studentSubmissionTypes(), true) => 'Activity instructions',
                                         default => 'Overview',
                                     })
                                     ->html()
-                                    ->visible(fn ($record): bool => ! $record->use_submodules
+                                    ->visible(fn($record): bool => !$record->use_submodules
                                         && filled($record->overview)
                                         && (
                                             $record->type === Submodule::TYPE_LECTURE
@@ -238,14 +248,14 @@ class CourseResource extends Resource
                                     ->columnSpanFull(),
                                 TextEntry::make('external_url')
                                     ->label('URL')
-                                    ->url(fn ($state) => $state)
-                                    ->visible(fn ($record): bool => ! $record->use_submodules && filled($record->external_url))
+                                    ->url(fn($state) => $state)
+                                    ->visible(fn($record): bool => !$record->use_submodules && filled($record->external_url))
                                     ->columnSpanFull(),
                                 TextEntry::make('file_path')
                                     ->label('Reference file')
-                                    ->formatStateUsing(fn (?string $state): string => $state ? basename($state) : '—')
-                                    ->url(fn ($record): ?string => $record->file_path ? asset('storage/'.$record->file_path) : null, shouldOpenInNewTab: true)
-                                    ->visible(fn ($record): bool => ! $record->use_submodules && filled($record->file_path))
+                                    ->formatStateUsing(fn(?string $state): string => $state ? basename($state) : '—')
+                                    ->url(fn($record): ?string => $record->file_path ? asset('storage/' . $record->file_path) : null, shouldOpenInNewTab: true)
+                                    ->visible(fn($record): bool => !$record->use_submodules && filled($record->file_path))
                                     ->columnSpanFull(),
                                 TextEntry::make('duration_hours')
                                     ->label('Duration')
@@ -272,23 +282,23 @@ class CourseResource extends Resource
                                             ->label('Order'),
                                         TextEntry::make('type')
                                             ->badge()
-                                            ->formatStateUsing(fn (string $state): string => Submodule::typeOptions()[$state] ?? $state),
+                                            ->formatStateUsing(fn(string $state): string => Submodule::typeOptions()[$state] ?? $state),
                                         TextEntry::make('delivery_mode')
                                             ->badge()
-                                            ->formatStateUsing(fn (string $state): string => Submodule::deliveryModeOptions()[$state] ?? $state),
+                                            ->formatStateUsing(fn(string $state): string => Submodule::deliveryModeOptions()[$state] ?? $state),
                                         TextEntry::make('external_url')
                                             ->label('URL')
-                                            ->url(fn ($state) => $state)
-                                            ->visible(fn ($record): bool => filled($record->external_url))
+                                            ->url(fn($state) => $state)
+                                            ->visible(fn($record): bool => filled($record->external_url))
                                             ->columnSpanFull(),
                                         TextEntry::make('overview')
-                                            ->label(fn ($record): string => match (true) {
+                                            ->label(fn($record): string => match (true) {
                                                 $record->type === Submodule::TYPE_LECTURE => 'Lecture overview',
                                                 in_array($record->type, Submodule::studentSubmissionTypes(), true) => 'Activity instructions',
                                                 default => 'Overview',
                                             })
                                             ->html()
-                                            ->visible(fn ($record): bool => filled($record->overview)
+                                            ->visible(fn($record): bool => filled($record->overview)
                                                 && (
                                                     $record->type === Submodule::TYPE_LECTURE
                                                     || in_array($record->type, Submodule::studentSubmissionTypes(), true)
@@ -296,12 +306,12 @@ class CourseResource extends Resource
                                             ->columnSpanFull(),
                                         TextEntry::make('file_path')
                                             ->label('Uploaded file')
-                                            ->formatStateUsing(fn (?string $state): string => $state ? basename($state) : '—')
-                                            ->url(fn ($record): ?string => $record->file_path ? asset('storage/'.$record->file_path) : null, shouldOpenInNewTab: true)
-                                            ->visible(fn ($record): bool => filled($record->file_path))
+                                            ->formatStateUsing(fn(?string $state): string => $state ? basename($state) : '—')
+                                            ->url(fn($record): ?string => $record->file_path ? asset('storage/' . $record->file_path) : null, shouldOpenInNewTab: true)
+                                            ->visible(fn($record): bool => filled($record->file_path))
                                             ->columnSpanFull(),
                                     ])
-                                    ->visible(fn ($record): bool => (bool) $record->use_submodules)
+                                    ->visible(fn($record): bool => (bool) $record->use_submodules)
                                     ->columnSpanFull(),
                             ])
                             ->columns(2)
@@ -324,14 +334,18 @@ class CourseResource extends Resource
                 TextColumn::make('enrollment_type')
                     ->label('Course Access Scope')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state): string => Course::enrollmentTypeLabel($state)),
+                    ->formatStateUsing(fn(?string $state): string => Course::enrollmentTypeLabel($state)),
                 TextColumn::make('status')
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
+                    ->color(fn(string $state): string => match ($state) {
                         'published' => 'success',
                         'draft' => 'warning',
                         default => 'gray',
                     }),
+                IconColumn::make('is_enrollable')
+                    ->label('Enrollable')
+                    ->boolean()
+                    ->sortable(),
                 TextColumn::make('start_date')
                     ->date()
                     ->sortable(),
@@ -348,15 +362,15 @@ class CourseResource extends Resource
                 ViewAction::make()
                     ->slideOver(),
                 EditAction::make(),
-                DeleteAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
-                RestoreAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
-                ForceDeleteAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
+                DeleteAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
+                RestoreAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
+                ForceDeleteAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
-                    RestoreBulkAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
-                    ForceDeleteBulkAction::make()->visible(fn () => auth()->user()->can('delete_courses')),
+                    DeleteBulkAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
+                    RestoreBulkAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
+                    ForceDeleteBulkAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
                 ]),
             ]);
     }
@@ -406,8 +420,8 @@ class CourseResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with([
-                'modules' => fn ($q) => $q->orderBy('order'),
-                'modules.submodules' => fn ($q) => $q->orderBy('order'),
+                'modules' => fn($q) => $q->orderBy('order'),
+                'modules.submodules' => fn($q) => $q->orderBy('order'),
                 'modules.submodules.mcqQuestions.options',
                 'modules.mcqQuestions.options',
             ])

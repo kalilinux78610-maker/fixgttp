@@ -44,7 +44,9 @@ class SchoolController extends Controller
                 $user->hasRole('National Coordinator', 'web') ||
                 $user->hasRole('National Coordinator', 'api')
             ) {
-                $query->where('national_coordinator_id', $user->id);
+                $query->whereHas('nationalCoordinators', function ($q) use ($user) {
+                    $q->where('users.id', $user->id);
+                });
             }
 
             else {
@@ -62,10 +64,11 @@ class SchoolController extends Controller
                 ->withCount('students')
                 ->with([
                     'users' => fn ($q) => $q
-                        ->role(['Principal', 'Faculty', 'National Coordinator'], 'web')
+                        ->role(['Principal', 'Faculty'], 'web')
                         ->select('id', 'name', 'school_id'),
 
                     'users.roles:id,name',
+                    'nationalCoordinators:id,name'
                 ])
                 ->get()
                 ->map(function ($school) {
@@ -82,10 +85,10 @@ class SchoolController extends Controller
                         'logo'               => $school->logo,
                         'total_principals'   => $grouped->get('Principal', collect())->count(),
                         'total_faculties'    => $grouped->get('Faculty', collect())->count(),
-                        'total_coordinators' => $grouped->get('National Coordinator', collect())->count(),
+                        'total_coordinators' => $school->nationalCoordinators->count(),
                         'total_students'     => $school->students_count,
                         'principals'         => $grouped->get('Principal', collect())->pluck('name')->values(),
-                        'coordinators'       => $grouped->get('National Coordinator', collect())->pluck('name')->values(),
+                        'coordinators'       => $school->nationalCoordinators->pluck('name')->values(),
                         'created_at'         => $school->created_at,
                     ];
                 });

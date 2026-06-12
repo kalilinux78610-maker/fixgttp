@@ -174,7 +174,7 @@ class DataExportController extends Controller
         if ($user) {
             if (! ($user->hasRole('Super Admin') || $user->hasRole('Admin'))) {
                 if ($user->coordinatedSchools()->exists()) {
-                    $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
+                    $schoolIds = $user->coordinatedSchools()->pluck('schools.id')->toArray();
                     $query->whereIn('school_id', $schoolIds);
                 } else {
                     $query->where('school_id', $user->school_id);
@@ -253,13 +253,13 @@ class DataExportController extends Controller
  public function exportSchools(Request $request)
 {
     $format = $request->get('format', 'csv');
-    $query = School::with(['principal', 'nationalCoordinator']);
+    $query = School::with(['principals', 'nationalCoordinators']);
 
     $user = auth()->user();
     if ($user) {
         if (!($user->hasRole('Super Admin') || $user->hasRole('Admin'))) {
             if ($user->hasRole('National Coordinator')) {
-                $query->where('national_coordinator_id', $user->id);
+                $query->whereHas('nationalCoordinators', fn($q) => $q->where('users.id', $user->id));
             } else {
                 $query->where('id', $user->school_id);
             }
@@ -272,8 +272,8 @@ class DataExportController extends Controller
             $q->where('institute', 'like', "%{$search}%")
               ->orWhere('name', 'like', "%{$search}%")
               ->orWhere('address', 'like', "%{$search}%")
-              ->orWhereHas('principal', fn($q2) => $q2->where('name', 'like', "%{$search}%"))
-              ->orWhereHas('nationalCoordinator', fn($q2) => $q2->where('name', 'like', "%{$search}%"));
+              ->orWhereHas('principals', fn($q2) => $q2->where('name', 'like', "%{$search}%"))
+              ->orWhereHas('nationalCoordinators', fn($q2) => $q2->where('name', 'like', "%{$search}%"));
         });
     }
 
@@ -300,14 +300,14 @@ class DataExportController extends Controller
         'address'                => ['label' => 'Address',               'value' => fn($r) => $r->address ?? '-'],
         'phone'                  => ['label' => 'Phone',                 'value' => fn($r) => $r->phone ?? '-'],
         'email'                  => ['label' => 'Email',                 'value' => fn($r) => $r->email ?? '-'],
-        'principal.name'         => ['label' => 'Principal Name',        'value' => fn($r) => $r->principal?->name ?? '-'],
-        'nationalCoordinator.name' => ['label' => 'National Coordinator','value' => fn($r) => $r->nationalCoordinator?->name ?? '-'],
+        'principals.name'        => ['label' => 'Principal Name',        'value' => fn($r) => $r->principals->pluck('name')->implode(', ') ?: '-'],
+        'nationalCoordinators.name' => ['label' => 'National Coordinators','value' => fn($r) => $r->nationalCoordinators->pluck('name')->implode(', ') ?: '-'],
         'created_at'             => ['label' => 'Created At',            'value' => fn($r) => $r->created_at?->format('Y-m-d') ?? '-'],
         'updated_at'             => ['label' => 'Updated At',            'value' => fn($r) => $r->updated_at?->format('Y-m-d') ?? '-'],
     ];
 
     // Get visible columns from URL — fallback to default-visible only (matches isToggledHiddenByDefault: false)
-    $defaultVisibleKeys = ['institute', 'name', 'address', 'phone', 'email', 'principal.name', 'nationalCoordinator.name'];
+    $defaultVisibleKeys = ['institute', 'name', 'address', 'phone', 'email', 'principals.name', 'nationalCoordinators.name'];
     $requestedCols = $request->get('columns');
     $activeKeys = $requestedCols
         ? explode(',', $requestedCols)
@@ -342,7 +342,7 @@ class DataExportController extends Controller
         if ($user) {
             if (! ($user->hasRole('Super Admin') || $user->hasRole('Admin'))) {
                 if ($user->coordinatedSchools()->exists()) {
-                    $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
+                    $schoolIds = $user->coordinatedSchools()->pluck('schools.id')->toArray();
                     $query->whereIn('school_id', $schoolIds);
                 } else {
                     $query->where('school_id', $user->school_id);
@@ -425,7 +425,7 @@ class DataExportController extends Controller
     if ($user) {
         if (!($user->hasRole('Super Admin') || $user->hasRole('Admin'))) {
             if ($user->coordinatedSchools()->exists()) {
-                $schoolIds = $user->coordinatedSchools()->pluck('id')->toArray();
+                $schoolIds = $user->coordinatedSchools()->pluck('schools.id')->toArray();
                 $query->whereIn('school_id', $schoolIds);
             } else {
                 $query->where('school_id', $user->school_id);

@@ -19,6 +19,7 @@ class CourseController extends Controller
 
         $courses = Course::query()
             ->publishedForUser($user)
+            ->when($user, fn($q) => $q->withExists(['enrolledUsers as is_enrolled' => fn($eq) => $eq->where('users.id', $user->id)]))
             ->withCount(['modules', 'submodules'])
             ->get();
 
@@ -35,6 +36,8 @@ class CourseController extends Controller
                 'end_date' => $course->end_date,
                 'enrollment_type' => $course->enrollment_type,
                 'status' => $course->status,
+                'is_enrollable' => $course->is_enrollable,
+                'is_enrolled' => (bool) ($course->is_enrolled ?? false),
                 'modules_count' => $course->modules_count,
                 'sessions_count' => $course->submodules_count,
                 'progress_percentage' => $userId ? $course->calculateProgress($userId) : 0,
@@ -55,6 +58,7 @@ class CourseController extends Controller
         $user = auth('api')->user();
 
         $course = Course::with(CurriculumApi::courseWithCurriculumRelations())
+            ->when($user, fn($q) => $q->withExists(['enrolledUsers as is_enrolled' => fn($eq) => $eq->where('users.id', $user->id)]))
             ->where('status', 'published')
             ->find($id);
 
@@ -87,11 +91,50 @@ class CourseController extends Controller
                 'end_date' => $course->end_date,
                 'enrollment_type' => $course->enrollment_type,
                 'status' => $course->status,
+                'is_enrollable' => $course->is_enrollable,
+                'is_enrolled' => (bool) ($course->is_enrolled ?? false),
                 'progress_percentage' => $userId ? $course->calculateProgress($userId) : 0,
                 'modules' => $course->modules
                     ->map(fn ($module) => CurriculumApi::module($module, $userId))
                     ->values(),
             ],
+        ]);
+    }
+
+    /**
+     * Enroll the authenticated user into the specified course.
+     */
+    public function enroll(Request $request, $id): JsonResponse
+    {
+        $user = auth('api')->user();
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized',
+            ], 401);
+        }
+
+        $course = Course::find($id);
+
+        if (! $course || ! $course->is_enrollable || $course->status !== 'published') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Course is not available for enrollment',
+            ], 400);
+        }
+
+        if (! $course->isAccessibleToUser($user)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have access to this course',
+            ], 403);
+        }
+
+        $course->enrolledUsers()->syncWithoutDetaching([$user->id]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Successfully enrolled in course',
         ]);
     }
 }
