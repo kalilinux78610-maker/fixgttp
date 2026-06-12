@@ -138,6 +138,33 @@ class StudentsTable
                             ->when($data['school_id'], fn($q) => $q->where('school_id', $data['school_id']))
                             ->when($data['college_id'], fn($q) => $q->where('school_id', $data['college_id']));
                     }),
+                     Filter::make('class_filter')
+                    ->label('Class')
+                    ->visible(fn() => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
+                    ->form([
+                        Select::make('class_id')
+                            ->label('Select Class')
+                            ->options(function () {
+                                $user = auth()->user();
+
+                                return \App\Models\SchoolClass::where('school_id', $user->school_id)
+                                    ->get()
+                                    ->mapWithKeys(function ($class) {
+                                        $label = $class->name
+                                            . ($class->section ? ' - ' . $class->section : '')
+                                            . ' (AY ' . $class->academic_year . ')';
+
+                                        return [$class->id => $label];
+                                    })
+                                    ->toArray();
+                            })
+                            ->searchable(),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query->when($data['class_id'], function ($q, $classId) {
+                            return $q->where('class_id', $classId);
+                        });
+                    }),
                 // SelectFilter::make('class_id')
                 //     ->label('Class / Program')
                 //     ->options(function () {
