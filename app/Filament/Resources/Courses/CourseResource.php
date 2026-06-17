@@ -52,6 +52,7 @@ class CourseResource extends Resource
         return $schema
             ->schema([
                 Section::make('Course Details')
+                    ->aside()
                     ->schema([
                         TextInput::make('title')
                             ->label('Course Title')
@@ -83,6 +84,7 @@ class CourseResource extends Resource
                     ])->columns(2),
 
                 Section::make('Settings')
+                    ->aside()
                     ->schema([
                         DatePicker::make('start_date')
                             ->label('Start Date')
@@ -175,7 +177,7 @@ class CourseResource extends Resource
                         TextEntry::make('course_details_pdf')
                             ->label('Course details (PDF)')
                             ->formatStateUsing(fn(?string $state): ?string => filled($state) ? 'Open PDF' : null)
-                            ->url(fn(?string $state): ?string => filled($state) ? Storage::disk('public')->url($state) : null)
+                            ->url(fn(?string $state): ?string => filled($state) ? asset('storage/' . $state) : null)
                             ->openUrlInNewTab()
                             ->placeholder('No PDF uploaded'),
                     ])
@@ -361,16 +363,16 @@ class CourseResource extends Resource
             ->recordActions([
                 ViewAction::make()
                     ->slideOver(),
-                EditAction::make(),
-                DeleteAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
-                RestoreAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
-                ForceDeleteAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
+                EditAction::make()->slideOver(),
+                DeleteAction::make()->visible(function() { /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user(); return $u->can('delete_courses'); }),
+                RestoreAction::make()->visible(function() { /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user(); return $u->can('delete_courses'); }),
+                ForceDeleteAction::make()->visible(function() { /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user(); return $u->can('delete_courses'); }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
-                    RestoreBulkAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
-                    ForceDeleteBulkAction::make()->visible(fn() => auth()->user()->can('delete_courses')),
+                    DeleteBulkAction::make()->visible(function() { /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user(); return $u->can('delete_courses'); }),
+                    RestoreBulkAction::make()->visible(function() { /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user(); return $u->can('delete_courses'); }),
+                    ForceDeleteBulkAction::make()->visible(function() { /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user(); return $u->can('delete_courses'); }),
                 ]),
             ]);
     }
@@ -393,27 +395,32 @@ class CourseResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('view_courses');
+        /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user();
+        return $u->hasRole('Super Admin') || $u->hasPermissionTo('view_courses');
     }
 
-    public static function canView($record): bool
+    public static function canView(\Illuminate\Database\Eloquent\Model $record): bool
     {
-        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('view_courses');
+        /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user();
+        return $u->hasRole('Super Admin') || $u->hasPermissionTo('view_courses');
     }
 
     public static function canCreate(): bool
     {
-        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('create_courses');
+        /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user();
+        return $u->hasRole('Super Admin') || $u->hasPermissionTo('create_courses');
     }
 
-    public static function canEdit($record): bool
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
     {
-        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('edit_courses');
+        /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user();
+        return $u->hasRole('Super Admin') || $u->hasPermissionTo('edit_courses');
     }
 
-    public static function canDelete($record): bool
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
     {
-        return auth()->user()->hasRole('Super Admin') || auth()->user()->hasPermissionTo('delete_courses');
+        /** @var \App\Models\User $u */ $u = \Illuminate\Support\Facades\Auth::user();
+        return $u->hasRole('Super Admin') || $u->hasPermissionTo('delete_courses');
     }
 
     public static function getEloquentQuery(): Builder

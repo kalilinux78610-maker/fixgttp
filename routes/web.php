@@ -3,7 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CertificatesController;
 // Route::get("/", function () { return view('welcome'); })->name('home');
-Route::redirect('/', 'admin')->name('login');
+Route::redirect('/', '/admin');
+Route::redirect('/login', '/admin/login')->name('login');
 
 Route::get('/export/certificates', [CertificatesController::class, 'export'])->name('export.certificates');
 

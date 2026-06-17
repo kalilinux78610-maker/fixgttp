@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Homework extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'homeworks'; 
     protected $fillable = [
         'school_id',
@@ -16,6 +19,9 @@ class Homework extends Model
         'description',
         'due_date',
     ];
+
+    protected $casts = [];
+
 
     public function school()
     {

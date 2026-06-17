@@ -26,14 +26,16 @@ return new class extends Migration
         }
 
         if (! Schema::hasColumn('student_progress', 'submodule_id')) {
-            // MySQL uses the composite unique (user_id, criteria_id) for the user_id FK.
-            if (! $this->indexExists('student_progress', 'student_progress_user_id_index')) {
-                DB::statement('ALTER TABLE `student_progress` ADD INDEX `student_progress_user_id_index` (`user_id`)');
-            }
+            if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                // MySQL uses the composite unique (user_id, criteria_id) for the user_id FK.
+                if (! $this->indexExists('student_progress', 'student_progress_user_id_index')) {
+                    DB::statement('ALTER TABLE `student_progress` ADD INDEX `student_progress_user_id_index` (`user_id`)');
+                }
 
-            $this->dropStudentProgressCriteriaForeignKey();
-            $this->dropOrphanCriteriaIdIndex();
-            $this->dropStudentProgressUserCriteriaUnique();
+                $this->dropStudentProgressCriteriaForeignKey();
+                $this->dropOrphanCriteriaIdIndex();
+                $this->dropStudentProgressUserCriteriaUnique();
+            }
 
             if (Schema::getConnection()->getDriverName() === 'mysql') {
                 DB::statement('ALTER TABLE `student_progress` MODIFY `criteria_id` BIGINT UNSIGNED NULL');
@@ -43,20 +45,24 @@ return new class extends Migration
                 $table->unsignedBigInteger('submodule_id')->nullable()->after('module_id');
             });
 
-            if (! $this->indexExists('student_progress', 'student_progress_criteria_id_foreign')) {
-                DB::statement('ALTER TABLE `student_progress` ADD INDEX `student_progress_criteria_id_foreign` (`criteria_id`)');
+            if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                if (! $this->indexExists('student_progress', 'student_progress_criteria_id_foreign')) {
+                    DB::statement('ALTER TABLE `student_progress` ADD INDEX `student_progress_criteria_id_foreign` (`criteria_id`)');
+                }
             }
 
             Schema::table('student_progress', function (Blueprint $table) {
-                $table->foreign('submodule_id')
-                    ->references('id')
-                    ->on('submodules')
-                    ->cascadeOnDelete();
-                $table->foreign('criteria_id')
-                    ->references('id')
-                    ->on('module_criterias')
-                    ->cascadeOnDelete();
-                $table->unique(['user_id', 'criteria_id']);
+                if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                    $table->foreign('submodule_id')
+                        ->references('id')
+                        ->on('submodules')
+                        ->cascadeOnDelete();
+                    $table->foreign('criteria_id')
+                        ->references('id')
+                        ->on('module_criterias')
+                        ->cascadeOnDelete();
+                    $table->unique(['user_id', 'criteria_id']);
+                }
                 $table->unique(['user_id', 'submodule_id']);
             });
         }
@@ -65,13 +71,15 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasColumn('student_progress', 'submodule_id')) {
-            Schema::table('student_progress', function (Blueprint $table) {
-                $table->dropForeign(['submodule_id']);
-            });
+            if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                Schema::table('student_progress', function (Blueprint $table) {
+                    $table->dropForeign(['submodule_id']);
+                });
 
-            $this->dropStudentProgressCriteriaForeignKey();
-            $this->dropStudentProgressUserCriteriaUnique();
-            $this->dropStudentProgressUserSubmoduleUnique();
+                $this->dropStudentProgressCriteriaForeignKey();
+                $this->dropStudentProgressUserCriteriaUnique();
+                $this->dropStudentProgressUserSubmoduleUnique();
+            }
 
             Schema::table('student_progress', function (Blueprint $table) {
                 $table->dropColumn('submodule_id');
@@ -82,11 +90,13 @@ return new class extends Migration
             }
 
             Schema::table('student_progress', function (Blueprint $table) {
-                $table->foreign('criteria_id')
-                    ->references('id')
-                    ->on('module_criterias')
-                    ->cascadeOnDelete();
-                $table->unique(['user_id', 'criteria_id']);
+                if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                    $table->foreign('criteria_id')
+                        ->references('id')
+                        ->on('module_criterias')
+                        ->cascadeOnDelete();
+                    $table->unique(['user_id', 'criteria_id']);
+                }
             });
         }
 

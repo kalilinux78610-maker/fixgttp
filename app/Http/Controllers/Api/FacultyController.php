@@ -6,92 +6,108 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Faculty;
 use App\Models\Student;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\JsonResponse;
 
 class FacultyController extends Controller
 {
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        $faculties = Faculty::with('school', 'user')->get();
+        try {
+            $perPage = min((int) $request->get('per_page', 20), 100);
 
-        $students = Student::where('is_active', true)
-            ->select('id', 'class_id', 'department', 'program', 'semester', 'section', 'institute')
-            ->get();
+            $facultiesPaginator = Faculty::with(['school', 'user'])->paginate($perPage);
 
-        foreach ($faculties as $faculty) {
-            if ($faculty->institute === 'college') {
-                $faculty->students_count = $students->filter(function ($student) use ($faculty) {
-                    if ($student->institute !== 'college') {
-                        return false;
+            $transformedItems = collect($facultiesPaginator->items())->map(function ($faculty) {
+                if ($faculty->institute === 'college') {
+                    $query = Student::where('is_active', true)->where('institute', 'college');
+                    if (!empty($faculty->department)) {
+                        $query->whereIn('department', $faculty->department);
                     }
-                    if (!empty($faculty->department) && !in_array($student->department, $faculty->department)) {
-                        return false;
+                    if (!empty($faculty->program)) {
+                        $query->whereIn('program', $faculty->program);
                     }
-                    if (!empty($faculty->program) && !in_array($student->program, $faculty->program)) {
-                        return false;
+                    if (!empty($faculty->semester)) {
+                        $query->whereIn('semester', $faculty->semester);
                     }
-                    if (!empty($faculty->semester) && !in_array((string)$student->semester, array_map('strval', $faculty->semester))) {
-                        return false;
+                    if (!empty($faculty->section)) {
+                        $query->whereIn('section', $faculty->section);
                     }
-                    if (!empty($faculty->section) && !in_array($student->section, $faculty->section)) {
-                        return false;
-                    }
-                    return true;
-                })->count();
-            } else {
-                $classes = $faculty->class_id ?? [];
-                if (is_array($classes) && !empty($classes)) {
-                    $faculty->students_count = $students->whereIn('class_id', $classes)->count();
+                    $faculty->students_count = $query->count();
                 } else {
-                    $faculty->students_count = 0;
+                    $classes = $faculty->class_id ?? [];
+                    if (is_array($classes) && !empty($classes)) {
+                        $faculty->students_count = Student::where('is_active', true)
+                            ->whereIn('class_id', $classes)
+                            ->count();
+                    } else {
+                        $faculty->students_count = 0;
+                    }
                 }
-            }
-        }
+                return $faculty;
+            });
 
-        return response()->json([
-            'success' => true,
-            'data' => $faculties,
-        ]);
+            return response()->json([
+                'status'  => true,
+                'message' => 'Faculties list fetched successfully.',
+                'data'    => $transformedItems,
+                'meta'    => [
+                    'current_page' => $facultiesPaginator->currentPage(),
+                    'last_page'    => $facultiesPaginator->lastPage(),
+                    'per_page'     => $facultiesPaginator->perPage(),
+                    'total'        => $facultiesPaginator->total(),
+                ],
+            ], 200);
+
+        } catch (\Exception $e) {
+            \Log::error('Faculty index failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
+        }
     }
 
-    public function show($id)
+    public function show($id, Request $request): JsonResponse
     {
-        $faculty = Faculty::with('school', 'user')->find($id);
+        try {
+            $faculty = Faculty::with(['school', 'user'])->find($id);
 
-        if (! $faculty) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Faculty not found',
-            ], 404);
-        }
+            if (! $faculty) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Faculty not found',
+                ], 404);
+            }
 
-        $query = Student::with([
-                'user:id,name,email,phone,avatar',
-                'schoolClass:id,name,section',
-                'school:id,name'
-            ])
-            ->where('is_active', true);
+            $perPage = min((int) $request->get('per_page', 20), 100);
 
-        if ($faculty->institute === 'college') {
-            if (!empty($faculty->department)) {
-                $query->whereIn('department', $faculty->department);
-            }
-            if (!empty($faculty->program)) {
-                $query->whereIn('program', $faculty->program);
-            }
-            if (!empty($faculty->semester)) {
-                $query->whereIn('semester', $faculty->semester);
-            }
-            if (!empty($faculty->section)) {
-                $query->whereIn('section', $faculty->section);
-            }
-        } else {
-            $query->whereIn('class_id', $faculty->class_id ?? []);
-        }
+            $query = Student::with([
+                    'user:id,name,email,phone,avatar',
+                    'schoolClass:id,name,section',
+                    'school:id,name'
+                ])
+                ->where('is_active', true);
 
-        $students = $query->orderBy('roll_number')
-            ->get()
-            ->map(fn ($s) => [
+            if ($faculty->institute === 'college') {
+                if (!empty($faculty->department)) {
+                    $query->whereIn('department', $faculty->department);
+                }
+                if (!empty($faculty->program)) {
+                    $query->whereIn('program', $faculty->program);
+                }
+                if (!empty($faculty->semester)) {
+                    $query->whereIn('semester', $faculty->semester);
+                }
+                if (!empty($faculty->section)) {
+                    $query->whereIn('section', $faculty->section);
+                }
+            } else {
+                $query->whereIn('class_id', $faculty->class_id ?? []);
+            }
+
+            $studentsPaginator = $query->orderBy('roll_number')->paginate($perPage);
+
+            $studentsTransformed = collect($studentsPaginator->items())->map(fn ($s) => [
                 'id'               => $s->id,
                 'name'             => $s->user?->name,
                 'email'            => $s->user?->email,
@@ -121,11 +137,28 @@ class FacultyController extends Controller
                 'section'          => $s->section,
             ]);
 
-        return response()->json([
-            'success' => true,
-            'data' => $faculty,
-            'students_count' => $students->count(),
-            'students' => $students,
-        ]);
+            return response()->json([
+                'status'  => true,
+                'message' => 'Faculty details fetched successfully.',
+                'data' => [
+                    'faculty'        => $faculty,
+                    'students_count' => $studentsPaginator->total(),
+                    'students'       => $studentsTransformed,
+                    'meta'           => [
+                        'current_page' => $studentsPaginator->currentPage(),
+                        'last_page'    => $studentsPaginator->lastPage(),
+                        'per_page'     => $studentsPaginator->perPage(),
+                        'total'        => $studentsPaginator->total(),
+                    ]
+                ],
+            ], 200);
+
+        } catch (\Exception $e) {
+            \Log::error('Faculty show failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
+        }
     }
 }

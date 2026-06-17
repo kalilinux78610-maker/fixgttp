@@ -4,15 +4,18 @@ namespace App\Models;
 
 use App\Support\CurriculumApi;
 use App\Traits\Auditable;
+use App\Traits\ScopesToAcademicYear;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\CertificateBuilder\App\Models\CertificateBuilder;
 
 class Course extends Model
 {
-    use SoftDeletes, Auditable;
+    use HasFactory, SoftDeletes, Auditable, ScopesToAcademicYear;
 
     protected $fillable = [
         'title',
@@ -67,6 +70,11 @@ class Course extends Model
     public function modules()
     {
         return $this->hasMany(Module::class)->orderBy('order');
+    }
+
+    public function certificateBuilder()
+    {
+        return $this->belongsTo(CertificateBuilder::class);
     }
 
     public function submodules(): HasManyThrough

@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Certificate;
+use Modules\CertificateBuilder\App\Models\Certificate;
 use App\Models\Notice;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use App\Models\School;
 use App\Models\Course;
 
@@ -19,10 +19,11 @@ class DashboardController extends Controller
     public function index(): JsonResponse
     {
         try {
-            $user = Auth::guard('api')->user();
+            $user = auth('api')->user();
 
-            if (!$user) {
+            if (!$user instanceof \App\Models\User) {
                 return response()->json([
+                    'status'  => false,
                     'message' => 'Unauthenticated. Please login first.',
                 ], 401);
             }
@@ -67,20 +68,22 @@ class DashboardController extends Controller
                         : User::where('school_id', $schoolId)->count(),
 
                     'total_principals' => User::role('Principal', 'web')->count(),
-                     'total_faculties'  => User::role('Faculty', 'web')->count(),
-                    'total_courses'      => Course::count(),
+                    'total_faculties'  => User::role('Faculty', 'web')->count(),
+                    'total_courses'    => Course::count(),
                 ];
             });
 
             return response()->json([
-                'message' => 'Dashboard data',
+                'status'  => true,
+                'message' => 'Dashboard data fetched successfully.',
                 'data'    => $data,
-            ]);
+            ], 200);
 
         } catch (\Exception $e) {
+            Log::error('Dashboard fetch failed', ['error' => $e->getMessage()]);
             return response()->json([
+                'status'  => false,
                 'message' => 'Something went wrong while fetching dashboard data.',
-                'error'   => $e->getMessage(),
             ], 500);
         }
     }

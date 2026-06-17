@@ -32,6 +32,10 @@ class AdminPanelProvider extends PanelProvider
                 'panels::head.end',
                 fn (): string => '<link rel="stylesheet" href="' . asset('css/custom.css') . '">',
             )
+            ->renderHook(
+                'panels::user-menu.before',
+                fn (): string => \Illuminate\Support\Facades\Blade::render('@livewire("academic-year-switcher")'),
+            )
             ->brandLogo(asset('images/gttp.png'))
             ->brandLogoHeight('4rem')
             ->favicon(asset('images/gttp.png'))
@@ -50,6 +54,7 @@ class AdminPanelProvider extends PanelProvider
             })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            ->discoverPages(in: base_path('Modules/CertificateBuilder/app/Filament/Pages'), for: 'Modules\\CertificateBuilder\\App\\Filament\\Pages')
             ->navigationGroups([
                 'Institute Management',
                 'Academics',
@@ -58,6 +63,7 @@ class AdminPanelProvider extends PanelProvider
                 'Settings',
             ])
 
+
             ->pages([
                 // Dashboard::class,
             ])
@@ -65,7 +71,6 @@ class AdminPanelProvider extends PanelProvider
             ->widgets([
                 // AccountWidget::class,
                 // FilamentInfoWidget::class,
-                \Filament\Notifications\Widgets\NotificationBell::class,
             ])
             ->middleware([
                 EncryptCookies::class,

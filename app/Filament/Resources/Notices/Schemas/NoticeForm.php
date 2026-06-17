@@ -21,7 +21,10 @@ class NoticeForm
 
         return $schema
             ->components([
-                Select::make('institute')
+                \Filament\Schemas\Components\Section::make('Notice Details')
+                    ->aside()
+                    ->schema([
+                        Select::make('institute')
                     ->label('Institute Type')
                     ->options(function () {
                         $user = auth()->user();
@@ -300,6 +303,7 @@ class NoticeForm
                 Toggle::make('send_push')
                     ->label('Send Push Notification')
                     ->default(false),
+                    ])
             ]);
     }
 }

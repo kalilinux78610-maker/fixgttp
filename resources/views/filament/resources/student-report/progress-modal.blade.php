@@ -36,7 +36,7 @@
                     <p class="text-xs text-gray-500 mt-1">Course progress: {{ $progress }}%</p>
                 </div>
                 <div class="w-48 bg-gray-200 rounded-full h-3 dark:bg-gray-700">
-                    <div class="bg-primary-600 h-3 rounded-full transition-all duration-500" style="width: {{ $progress }}%"></div>
+                    <div class="bg-primary-600 h-3 rounded-full transition-all duration-500" @style(["width: {$progress}%"])></div>
                 </div>
             </div>
 
@@ -72,7 +72,7 @@
                                             @php
                                                 $submissionKey = 'submodule:' . $submodule->id . ':criteria:' . $criteria->id;
                                                 $submission = $submissions[$submissionKey] ?? null;
-                                                $mcqPassed = ($submodule->type === 'mcq_test') && isset($mcqPassed['submodule:' . $submodule->id]);
+                                                $isMcqPassed = ($submodule->type === 'mcq_test') && isset($mcqPassed['submodule:' . $submodule->id]);
                                             @endphp
                                             <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
                                                 <td class="px-6 py-3 pl-10">
@@ -85,7 +85,7 @@
                                                 <td class="px-6 py-3 text-center">
                                                     @include('filament.resources.student-report.partials.submission-status', [
                                                         'submission' => $submission,
-                                                        'mcqPassed' => $mcqPassed,
+                                                        'mcqPassed' => $isMcqPassed,
                                                     ])
                                                 </td>
                                                 <td class="px-6 py-3 text-right">
@@ -96,7 +96,7 @@
                                     @else
                                         @php
                                             $submission = $submissions['submodule:' . $submodule->id] ?? null;
-                                            $mcqPassed = ($submodule->type === 'mcq_test') && isset($mcqPassed['submodule:' . $submodule->id]);
+                                            $isMcqPassed = ($submodule->type === 'mcq_test') && isset($mcqPassed['submodule:' . $submodule->id]);
                                         @endphp
                                         <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors">
                                             <td class="px-6 py-3 pl-10">
@@ -109,7 +109,7 @@
                                             <td class="px-6 py-3 text-center">
                                                 @include('filament.resources.student-report.partials.submission-status', [
                                                     'submission' => $submission,
-                                                    'mcqPassed' => $mcqPassed,
+                                                    'mcqPassed' => $isMcqPassed,
                                                 ])
                                             </td>
                                             <td class="px-6 py-3 text-right">

@@ -5,98 +5,111 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 
 class StudentController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         try {
-            $user = Auth::guard('api')->user();
+            $user = auth('api')->user();
 
             if (!$user) {
                 return response()->json([
-                    'error' => 'Unauthenticated user',
+                    'status'  => false,
+                    'message' => 'Unauthenticated user',
                 ], 401);
             }
 
             if ($user->isStudentAccount()) {
                 return response()->json([
-                    'error' => 'Students cannot access the student directory.',
+                    'status'  => false,
+                    'message' => 'Students cannot access the student directory.',
                 ], 403);
             }
 
-            $students = Student::with([
+            $perPage = min((int) $request->get('per_page', 20), 100);
+
+            $studentsPaginator = Student::with([
                     'user:id,name,email,phone,avatar',
                     'schoolClass:id,name,section',
                     'school:id,name,institute',
                 ])
                 ->where('is_active', true)
                 ->orderBy('roll_number')
-                ->get()
-                ->map(function ($s) {
-                    return [
-                        'id' => $s->id,
+                ->paginate($perPage);
 
-                        // User Details
-                        'name' => $s->user?->name,
-                        'email' => $s->user?->email,
-                        'phone' => $s->user?->phone,
-                        'avatar' => $s->user?->avatar,
+            $transformedItems = collect($studentsPaginator->items())->map(function ($s) {
+                return [
+                    'id' => $s->id,
 
-                        // Student Details
-                        'roll_number' => $s->roll_number,
-                        'admission_number' => $s->admission_number,
-                        'date_of_birth' => $s->date_of_birth?->format('Y-m-d'),
-                        'gender' => $s->gender,
-                        'blood_group' => $s->blood_group,
+                    // User Details
+                    'name' => $s->user?->name,
+                    'email' => $s->user?->email,
+                    'phone' => $s->user?->phone,
+                    'avatar' => $s->user?->avatar,
 
-                        // Academic Details
-                        'class_id' => $s->class_id,
-                        'class' => $s->schoolClass
-                            ? trim($s->schoolClass->name . ' ' . $s->schoolClass->section)
-                            : null,
-                        'section' => $s->section,
-                        'department' => $s->department,
-                        'semester' => $s->semester,
-                        'program' => $s->program,
+                    // Student Details
+                    'roll_number' => $s->roll_number,
+                    'admission_number' => $s->admission_number,
+                    'date_of_birth' => $s->date_of_birth?->format('Y-m-d'),
+                    'gender' => $s->gender,
+                    'blood_group' => $s->blood_group,
 
-                        // Institute Details
-                        'school_id' => $s->school_id,
-                        'institute_name' => $s->school?->name,
-                        'institute_type' => $s->school?->institute,
+                    // Academic Details
+                    'class_id' => $s->class_id,
+                    'class' => $s->schoolClass
+                        ? trim($s->schoolClass->name . ' ' . $s->schoolClass->section)
+                        : null,
+                    'section' => $s->section,
+                    'department' => $s->department,
+                    'semester' => $s->semester,
+                    'program' => $s->program,
 
-                        // Parent Details
-                        'parent_name' => $s->parent_name,
-                        'parent_mobile' => $s->parent_mobile,
-                        'father_name' => $s->father_name,
-                        'father_contact_number' => $s->father_contact_number,
+                    // Institute Details
+                    'school_id' => $s->school_id,
+                    'institute_name' => $s->school?->name,
+                    'institute_type' => $s->school?->institute,
 
-                        // Contact Details
-                        'mobile_number' => $s->mobile_number,
-                        'alternative_mobile_number' => $s->alternative_mobile_number,
-                        'address' => $s->address,
-                        'city' => $s->city,
-                        'state' => $s->state,
-                        'state_code' => $s->state_code,
+                    // Parent Details
+                    'parent_name' => $s->parent_name,
+                    'parent_mobile' => $s->parent_mobile,
+                    'father_name' => $s->father_name,
+                    'father_contact_number' => $s->father_contact_number,
 
-                        // Other
-                        'image' => $s->image,
-                        'is_active' => $s->is_active,
-                        'created_at' => $s->created_at?->toDateTimeString(),
-                        'updated_at' => $s->updated_at?->toDateTimeString(),
-                    ];
-                });
+                    // Contact Details
+                    'mobile_number' => $s->mobile_number,
+                    'alternative_mobile_number' => $s->alternative_mobile_number,
+                    'address' => $s->address,
+                    'city' => $s->city,
+                    'state' => $s->state,
+                    'state_code' => $s->state_code,
+
+                    // Other
+                    'image' => $s->image,
+                    'is_active' => $s->is_active,
+                    'created_at' => $s->created_at?->toDateTimeString(),
+                    'updated_at' => $s->updated_at?->toDateTimeString(),
+                ];
+            });
 
             return response()->json([
+                'status'  => true,
                 'message' => 'Students list fetched successfully.',
-                'data' => $students,
+                'data'    => $transformedItems,
+                'meta'    => [
+                    'current_page' => $studentsPaginator->currentPage(),
+                    'last_page'    => $studentsPaginator->lastPage(),
+                    'per_page'     => $studentsPaginator->perPage(),
+                    'total'        => $studentsPaginator->total(),
+                ],
             ], 200);
 
         } catch (\Exception $e) {
+            \Log::error('Student index failed', ['error' => $e->getMessage()]);
             return response()->json([
-                'error' => 'Failed to load students.',
-                'message' => $e->getMessage(),
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
             ], 500);
         }
     }

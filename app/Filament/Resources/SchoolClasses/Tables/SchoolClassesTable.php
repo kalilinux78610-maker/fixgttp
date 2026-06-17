@@ -135,8 +135,8 @@ class SchoolClassesTable
             ])
 
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()->slideOver(),
+                EditAction::make()->slideOver(),
                 DeleteAction::make()
                     ->hidden(fn(\App\Models\SchoolClass $record) => $record->students()->exists() || $record->hasFaculties())
                     ->before(function ($action, \App\Models\SchoolClass $record) {

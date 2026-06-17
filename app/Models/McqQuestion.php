@@ -5,9 +5,12 @@ use App\Traits\Auditable;
 
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class McqQuestion extends Model
 {
+    use SoftDeletes;
+
     use Auditable;
     protected $fillable = [
         'module_id',
@@ -18,6 +21,9 @@ class McqQuestion extends Model
         'points',
         'order',
     ];
+
+    protected $casts = [];
+
 
     public $timestamps = false;
 

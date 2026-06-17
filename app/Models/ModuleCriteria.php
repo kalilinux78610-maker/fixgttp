@@ -5,9 +5,12 @@ use App\Traits\Auditable;
 
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ModuleCriteria extends Model
 {
+    use SoftDeletes;
+
     use Auditable;
     protected $fillable = [
         'module_id',
@@ -21,6 +24,9 @@ class ModuleCriteria extends Model
         'max_file_size_mb',
         'order',
     ];
+
+    protected $casts = [];
+
 
     public $timestamps = false;
 

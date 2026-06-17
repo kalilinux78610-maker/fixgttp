@@ -90,7 +90,11 @@ class StudentsTable
             ])
             ->filters([
                 Filter::make('institute_filter')
-                    ->hidden(fn() => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
+                    ->hidden(function() {
+                        /** @var \App\Models\User|null $user */
+                        $user = \Illuminate\Support\Facades\Auth::user();
+                        return $user?->hasAnyRole(['Principal', 'Faculty']);
+                    })
                     ->form([
                         Select::make('type')
                             ->label('Institute Type')
@@ -102,7 +106,8 @@ class StudentsTable
                         Select::make('school_id')
                             ->label('Select School')
                             ->options(function () {
-                                $user = auth()->user();
+                                /** @var \App\Models\User $user */
+                                $user = \Illuminate\Support\Facades\Auth::user();
                                 $query = School::where('institute', 'school');
                                 if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
                                     // No restriction
@@ -118,7 +123,8 @@ class StudentsTable
                         Select::make('college_id')
                             ->label('Select College Name')
                             ->options(function () {
-                                $user = auth()->user();
+                                /** @var \App\Models\User $user */
+                                $user = \Illuminate\Support\Facades\Auth::user();
                                 $query = School::where('institute', 'college');
                                 if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
                                     // No restriction
@@ -140,12 +146,17 @@ class StudentsTable
                     }),
                      Filter::make('class_filter')
                     ->label('Class')
-                    ->visible(fn() => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
+                    ->visible(function() {
+                        /** @var \App\Models\User|null $user */
+                        $user = \Illuminate\Support\Facades\Auth::user();
+                        return $user?->hasAnyRole(['Principal', 'Faculty']);
+                    })
                     ->form([
                         Select::make('class_id')
                             ->label('Select Class')
                             ->options(function () {
-                                $user = auth()->user();
+                                /** @var \App\Models\User $user */
+                                $user = \Illuminate\Support\Facades\Auth::user();
 
                                 return \App\Models\SchoolClass::where('school_id', $user->school_id)
                                     ->get()
@@ -175,6 +186,7 @@ class StudentsTable
             ])
             ->recordActions([
                 ViewAction::make()
+                    ->slideOver()
                     ->mutateRecordDataUsing(function (array $data, \App\Models\Student $record): array {
                         $data['name'] = $record->user?->name;
                         $data['email'] = $record->user?->email;
@@ -183,7 +195,7 @@ class StudentsTable
                         $data['is_alumni'] = $record->user?->is_alumni;
                         return $data;
                     }),
-                EditAction::make(),
+                EditAction::make()->slideOver(),
                 DeleteAction::make()
             ])
             ->toolbarActions([
@@ -213,7 +225,8 @@ class StudentsTable
                                 ->options(function (\Filament\Schemas\Components\Utilities\Get $get) {
                                     if (!$get('academic_year'))
                                         return [];
-                                    $user = auth()->user();
+                                    /** @var \App\Models\User $user */
+                                    $user = \Illuminate\Support\Facades\Auth::user();
                                     $query = \App\Models\SchoolClass::where('academic_year', $get('academic_year'));
 
                                     if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {

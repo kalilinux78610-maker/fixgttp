@@ -6,10 +6,13 @@ use App\Models\Concerns\DispatchesAsyncImageUploads;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Faculty extends Model
 {
+    use SoftDeletes;
+
     use DispatchesAsyncImageUploads;
     use HasFactory, Auditable;
 
@@ -59,4 +62,20 @@ class Faculty extends Model
     }
 
     // schoolClass relationship removed as class_id is now an array of IDs
+
+    /**
+     * Scope a query to only include active models.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Scope a query to only include inactive models.
+     */
+    public function scopeInactive($query)
+    {
+        return $query->where('is_active', false);
+    }
 }

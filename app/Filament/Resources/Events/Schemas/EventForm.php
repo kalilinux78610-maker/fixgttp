@@ -16,6 +16,7 @@ class EventForm
         return $schema
             ->components([
                 Section::make('Event Details')
+                    ->aside()
                     ->schema([
                         TextInput::make('title')
                             ->required()

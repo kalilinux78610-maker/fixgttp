@@ -19,8 +19,10 @@ class SchoolClassForm
 
         return $schema
             ->components([
-
-                Select::make('institute')
+                \Filament\Schemas\Components\Section::make('Class Details')
+                    ->aside()
+                    ->schema([
+                        Select::make('institute')
                     ->label('Institute')
                     ->options([
                         'school' => 'School',
@@ -175,6 +177,7 @@ class SchoolClassForm
                     ->validationMessages([
                         'regex' => 'Academic Year format must be like 2025-2026',
                     ]),
+                ])
             ]);
     }
 }

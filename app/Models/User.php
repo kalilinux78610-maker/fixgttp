@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Traits\Auditable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -21,6 +23,8 @@ use App\Observers\UserObserver;
 #[ObservedBy(UserObserver::class)]
 class User extends Authenticatable implements HasEmailAuthentication, JWTSubject, FilamentUser
 {
+    use SoftDeletes;
+
     use HasFactory, Notifiable, HasRoles, Auditable;
 
     public function canAccessPanel(Panel $panel): bool
@@ -208,5 +212,21 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
     public function getJWTCustomClaims()
     {
         return [];
+    }
+
+    /**
+     * Scope a query to only include active models.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Scope a query to only include inactive models.
+     */
+    public function scopeInactive($query)
+    {
+        return $query->where('is_active', false);
     }
 }

@@ -7,58 +7,80 @@ use App\Models\School;
 use App\Models\Student;
 use App\Models\Course;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class NationalCoordinatorController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $user = Auth::guard('api')->user();
+        try {
+            $user = auth('api')->user();
 
-        if (!$user) {
+            if (!$user instanceof \App\Models\User) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Unauthenticated',
+                ], 401);
+            }
+
+            if (!$user->hasRole('National Coordinator', 'web')) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Forbidden. Only National Coordinators can access this dashboard.',
+                ], 403);
+            }
+
+            $perPage = min((int) $request->get('per_page', 20), 100);
+
+            $schoolsQuery = School::where('national_coordinator_id', $user->id);
+            $schoolIds = $schoolsQuery->pluck('id');
+            $institutesCount = $schoolsQuery->count();
+            
+            $schoolsPaginator = $schoolsQuery->paginate($perPage);
+
+            $totalStudents = Student::whereIn('school_id', $schoolIds)
+                ->where('is_active', true)
+                ->count();
+
+            $totalActiveCourses = Course::where('status', 'published')
+                ->where(function ($q) use ($schoolIds) {
+                    $q->where('enrollment_type', 'open')
+                        ->orWhere(function ($sq) use ($schoolIds) {
+                            $sq->where('enrollment_type', 'invite')
+                                ->whereHas('institutes', fn ($iq) => $iq->whereIn('schools.id', $schoolIds));
+                        });
+                })
+                ->count();
+
             return response()->json([
-                'success' => false,
-                'message' => 'Unauthenticated',
-            ], 401);
-        }
+                'status'  => true,
+                'message' => 'Dashboard data fetched successfully.',
+                'data' => [
+                    'institutes_count'     => $institutesCount,
+                    'total_active_courses' => $totalActiveCourses,
+                    'total_students'       => $totalStudents,
+                    'institutes'           => collect($schoolsPaginator->items())->map(fn($school) => [
+                        'id'             => $school->id,
+                        'name'           => $school->name,
+                        'code'           => $school->code,
+                        'institute_type' => $school->institute,
+                    ]),
+                    'institutes_meta'      => [
+                        'current_page' => $schoolsPaginator->currentPage(),
+                        'last_page'    => $schoolsPaginator->lastPage(),
+                        'per_page'     => $schoolsPaginator->perPage(),
+                        'total'        => $schoolsPaginator->total(),
+                    ],
+                ]
+            ], 200);
 
-        if (!$user->hasRole('National Coordinator', 'web')) {
+        } catch (\Exception $e) {
+            Log::error('National Coordinator dashboard failed', ['error' => $e->getMessage()]);
             return response()->json([
-                'success' => false,
-                'message' => 'Forbidden. Only National Coordinators can access this dashboard.',
-            ], 403);
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
         }
-
-        $schools = School::where('national_coordinator_id', $user->id)->get();
-        $schoolIds = $schools->pluck('id');
-        $institutesCount = $schools->count();
-        $totalStudents = Student::whereIn('school_id', $schoolIds)
-            ->where('is_active', true)
-            ->count();
-
-        $totalActiveCourses = Course::where('status', 'published')
-            ->where(function ($q) use ($schoolIds) {
-                $q->where('enrollment_type', 'open')
-                    ->orWhere(function ($sq) use ($schoolIds) {
-                        $sq->where('enrollment_type', 'invite')
-                            ->whereHas('institutes', fn ($iq) => $iq->whereIn('schools.id', $schoolIds));
-                    });
-            })
-            ->count();
-
-        return response()->json([
-            'success' => true,
-            'data' => [
-                'institutes_count' => $institutesCount,
-                'total_active_courses' => $totalActiveCourses,
-                'total_students' => $totalStudents,
-                'institutes' => $schools->map(fn($school) => [
-                    'id' => $school->id,
-                    'name' => $school->name,
-                    'code' => $school->code,
-                    'institute_type' => $school->institute,
-                ])
-            ]
-        ]);
     }
 }

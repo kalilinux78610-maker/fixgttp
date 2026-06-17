@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\User;
@@ -15,6 +16,8 @@ use App\Observers\SchoolObserver;
 #[ObservedBy(SchoolObserver::class)]
 class School extends Model
 {
+    use SoftDeletes;
+
     use HasFactory, Auditable;
 
     // Lifecycle hooks extracted to App\Observers\SchoolObserver
@@ -108,4 +111,20 @@ class School extends Model
             ->withTimestamps();
     }
 
+
+    /**
+     * Scope a query to only include active models.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Scope a query to only include inactive models.
+     */
+    public function scopeInactive($query)
+    {
+        return $query->where('is_active', false);
+    }
 }

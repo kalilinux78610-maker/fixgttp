@@ -11,49 +11,77 @@ class EventController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Event::orderBy('created_at', 'desc');
+        try {
+            $perPage = min((int) $request->get('per_page', 20), 100);
 
-        if ($request->has('year')) {
-            $query->whereYear('created_at', $request->year);
-        }
+            $query = Event::orderBy('created_at', 'desc');
 
-        $events = $query->get();
-        
-        $events->transform(function ($event) {
-            if ($event->image && is_array($event->image)) {
-                $event->image = array_map(function ($img) {
-                    return asset('storage/' . $img);
-                }, $event->image);
+            if ($request->has('year')) {
+                $query->whereYear('created_at', $request->year);
             }
-            return $event;
-        });
 
-        return response()->json([
-            'success' => true,
-            'data' => $events
-        ]);
+            $events = $query->paginate($perPage);
+
+            $transformedItems = collect($events->items())->map(function ($event) {
+                if ($event->image && is_array($event->image)) {
+                    $event->image = array_map(function ($img) {
+                        return Storage::disk('public')->url($img);
+                    }, $event->image);
+                }
+                return $event;
+            });
+
+            return response()->json([
+                'status'  => true,
+                'message' => 'Events list fetched successfully.',
+                'data'    => $transformedItems,
+                'meta'    => [
+                    'current_page' => $events->currentPage(),
+                    'last_page'    => $events->lastPage(),
+                    'per_page'     => $events->perPage(),
+                    'total'        => $events->total(),
+                ],
+            ], 200);
+
+        } catch (\Exception $e) {
+            \Log::error('Event index failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
+        }
     }
 
     public function show($id)
     {
-        $event = Event::find($id);
+        try {
+            $event = Event::find($id);
 
-        if (!$event) {
+            if (!$event) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Event not found'
+                ], 404);
+            }
+
+            if ($event->image && is_array($event->image)) {
+                $event->image = array_map(function ($img) {
+                    return Storage::disk('public')->url($img);
+                }, $event->image);
+            }
+
             return response()->json([
-                'success' => false,
-                'message' => 'Event not found'
-            ], 404);
-        }
+                'status'  => true,
+                'message' => 'Event details fetched successfully.',
+                'data'    => $event
+            ], 200);
 
-        if ($event->image && is_array($event->image)) {
-            $event->image = array_map(function ($img) {
-                return asset('storage/' . $img);
-            }, $event->image);
+        } catch (\Exception $e) {
+            \Log::error('Event show failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
         }
-
-        return response()->json([
-            'success' => true,
-            'data' => $event
-        ]);
     }
 }

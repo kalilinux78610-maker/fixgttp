@@ -9,10 +9,13 @@ use App\Models\Student;
 use App\Models\StudentProgress;
 use App\Models\Submodule;
 use App\Models\User;
+use App\Models\AuditLog;
 use App\Support\CurriculumApi;
+use App\Http\Requests\Api\SubmitProgressRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 class ReportController extends Controller
 {
@@ -22,161 +25,182 @@ class ReportController extends Controller
      */
     public function getStudentProgress(Request $request, $studentId = null): JsonResponse
     {
-        $user = auth('api')->user();
-        if (! $user) {
-            return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
-        }
+        try {
+            $user = auth('api')->user();
+            if (! $user) {
+                return response()->json(['status' => false, 'message' => 'Unauthenticated'], 401);
+            }
 
-        $student = $this->resolveStudentForReport($user, $studentId);
-        if ($student instanceof JsonResponse) {
-            return $student;
-        }
+            $student = $this->resolveStudentForReport($user, $studentId);
+            if ($student instanceof JsonResponse) {
+                return $student;
+            }
 
-        $courses = Course::query()
-            ->visibleInStudentReport($student)
-            ->withCurriculum()
-            ->get();
+            $perPage = min((int) $request->get('per_page', 20), 100);
 
-        $userId = $student->user_id;
+            $coursesPaginator = Course::query()
+                ->visibleInStudentReport($student)
+                ->withCurriculum()
+                ->paginate($perPage);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Progress report retrieved successfully',
-            'data' => [
-                'student' => [
-                    'id' => $student->id,
-                    'name' => $student->user?->name,
-                    'image' => CurriculumApi::storageUrl($student->image),
-                    'institute_type' => $student->institute,
-                    'school_name' => $student->school?->name,
-                    'roll_number' => $student->roll_number,
-                    'admission_number' => $student->admission_number,
-                    'class' => $student->schoolClass?->name,
-                    'section' => $student->section,
-                    'program' => $student->program,
-                    'department' => $student->department,
-                    'semester' => $student->semester,
-                    'academic_year' => '2024-25',
+            $userId = $student->user_id;
+
+            $transformedCourses = collect($coursesPaginator->items())->map(function (Course $course) use ($userId) {
+                return [
+                    'id' => $course->id,
+                    'title' => $course->title,
+                    'progress_percentage' => $course->calculateProgress($userId),
+                    'modules' => $course->modules
+                        ->map(fn ($module) => CurriculumApi::module($module, $userId))
+                        ->values(),
+                ];
+            });
+
+            return response()->json([
+                'status'  => true,
+                'message' => 'Progress report retrieved successfully',
+                'data' => [
+                    'student' => [
+                        'id'               => $student->id,
+                        'name'             => $student->user?->name,
+                        'image'            => CurriculumApi::storageUrl($student->image),
+                        'institute_type'   => $student->institute,
+                        'school_name'      => $student->school?->name,
+                        'roll_number'      => $student->roll_number,
+                        'admission_number' => $student->admission_number,
+                        'class'            => $student->schoolClass?->name,
+                        'section'          => $student->section,
+                        'program'          => $student->program,
+                        'department'       => $student->department,
+                        'semester'         => $student->semester,
+                        'academic_year'    => '2024-25',
+                    ],
+                    'courses'      => $transformedCourses,
+                    'courses_meta' => [
+                        'current_page' => $coursesPaginator->currentPage(),
+                        'last_page'    => $coursesPaginator->lastPage(),
+                        'per_page'     => $coursesPaginator->perPage(),
+                        'total'        => $coursesPaginator->total(),
+                    ],
                 ],
-                'courses' => $courses->map(function (Course $course) use ($userId) {
-                    return [
-                        'id' => $course->id,
-                        'title' => $course->title,
-                        'progress_percentage' => $course->calculateProgress($userId),
-                        'modules' => $course->modules
-                            ->map(fn ($module) => CurriculumApi::module($module, $userId))
-                            ->values(),
-                    ];
-                }),
-            ],
-        ]);
+            ], 200);
+
+        } catch (\Exception $e) {
+            \Log::error('getStudentProgress failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
+        }
     }
 
     /**
      * Mobile app: student submits work for a unit or session (own account only).
      */
-    public function submitProgress(Request $request): JsonResponse
+    public function submitProgress(SubmitProgressRequest $request): JsonResponse
     {
-        $user = auth('api')->user();
-        if (! $user) {
-            return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
-        }
+        try {
+            $user = auth('api')->user();
+            if (! $user) {
+                return response()->json(['status' => false, 'message' => 'Unauthenticated'], 401);
+            }
 
-        if (! $user->isStudentAccount() || ! $user->student) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Only student accounts can submit progress.',
-            ], 403);
-        }
-
-        $validated = $request->validate([
-            'course_id' => ['required', 'integer', 'exists:courses,id'],
-            'module_id' => ['required', 'integer', 'exists:modules,id'],
-            'submodule_id' => ['nullable', 'integer', 'exists:submodules,id'],
-            'criteria_id' => ['nullable', 'integer', 'exists:module_criterias,id'],
-            'submitted_value' => ['nullable', 'string', 'max:65535'],
-            'file' => ['nullable', 'file', 'max:10240'],
-        ]);
-
-        $module = Module::query()->find($validated['module_id']);
-        if (! $module || (int) $module->course_id !== (int) $validated['course_id']) {
-            return response()->json([
-                'success' => false,
-                'message' => 'The module does not belong to this course.',
-            ], 422);
-        }
-
-        if ($module->usesSubmodules()) {
-            if (empty($validated['submodule_id'])) {
+            if (! $user->isStudentAccount() || ! $user->student) {
                 return response()->json([
-                    'success' => false,
-                    'message' => 'A session is required for units that use sessions.',
+                    'status'  => false,
+                    'message' => 'Only student accounts can submit progress.',
+                ], 403);
+            }
+
+            $validated = $request->validated();
+
+            $module = Module::query()->find($validated['module_id']);
+            if (! $module || (int) $module->course_id !== (int) $validated['course_id']) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'The module does not belong to this course.',
                 ], 422);
             }
-        } elseif (! empty($validated['submodule_id'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Standalone units cannot include a session id.',
-            ], 422);
-        }
 
-        if (! empty($validated['submodule_id'])) {
-            $submodule = Submodule::query()->find($validated['submodule_id']);
-            if (! $submodule || (int) $submodule->module_id !== (int) $module->id) {
+            if ($module->usesSubmodules()) {
+                if (empty($validated['submodule_id'])) {
+                    return response()->json([
+                        'status'  => false,
+                        'message' => 'A session is required for units that use sessions.',
+                    ], 422);
+                }
+            } elseif (! empty($validated['submodule_id'])) {
                 return response()->json([
-                    'success' => false,
-                    'message' => 'The session does not belong to this unit.',
+                    'status'  => false,
+                    'message' => 'Standalone units cannot include a session id.',
                 ], 422);
             }
-        }
 
-        if ($module->criterias()->exists() && empty($validated['criteria_id'])) {
-            return response()->json([
-                'success' => false,
-                'message' => 'A grading criterion is required for this unit.',
-            ], 422);
-        }
-
-        $submission = $this->findExistingSubmission($user->id, $validated);
-
-        if ($submission && $submission->status === 'approved') {
-            return response()->json([
-                'success' => false,
-                'message' => 'This submission is already approved and cannot be changed.',
-            ], 422);
-        }
-
-        $filePath = $submission?->file_path;
-        if ($request->hasFile('file')) {
-            $filePath = $request->file('file')->store('student-progress', 'public');
-        }
-
-        $attributes = [
-            'user_id' => $user->id,
-            'course_id' => $validated['course_id'],
-            'module_id' => $validated['module_id'],
-            'submodule_id' => $validated['submodule_id'] ?? null,
-            'criteria_id' => $validated['criteria_id'] ?? null,
-            'submitted_value' => $validated['submitted_value'] ?? null,
-            'file_path' => $filePath,
-            'status' => 'submitted',
-            'submitted_at' => now(),
-        ];
-
-        if ($submission) {
-            if ($submission->file_path && $filePath !== $submission->file_path) {
-                Storage::disk('public')->delete($submission->file_path);
+            if (! empty($validated['submodule_id'])) {
+                $submodule = Submodule::query()->find($validated['submodule_id']);
+                if (! $submodule || (int) $submodule->module_id !== (int) $module->id) {
+                    return response()->json([
+                        'status'  => false,
+                        'message' => 'The session does not belong to this unit.',
+                    ], 422);
+                }
             }
-            $submission->update($attributes);
-        } else {
-            $submission = StudentProgress::query()->create($attributes);
-        }
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Progress submitted successfully',
-            'data' => CurriculumApi::submission($submission->fresh()),
-        ], 201);
+            if ($module->criterias()->exists() && empty($validated['criteria_id'])) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'A grading criterion is required for this unit.',
+                ], 422);
+            }
+
+            $submission = $this->findExistingSubmission($user->id, $validated);
+
+            if ($submission && $submission->status === 'approved') {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'This submission is already approved and cannot be changed.',
+                ], 422);
+            }
+
+            $filePath = $submission?->file_path;
+            if ($request->hasFile('file')) {
+                $filePath = $request->file('file')->store('student-progress', 'public');
+            }
+
+            $attributes = [
+                'user_id'         => $user->id,
+                'course_id'       => $validated['course_id'],
+                'module_id'       => $validated['module_id'],
+                'submodule_id'    => $validated['submodule_id'] ?? null,
+                'criteria_id'     => $validated['criteria_id'] ?? null,
+                'submitted_value' => $validated['submitted_value'] ?? null,
+                'file_path'       => $filePath,
+                'status'          => 'submitted',
+                'submitted_at'    => now(),
+            ];
+
+            if ($submission) {
+                if ($submission->file_path && $filePath !== $submission->file_path) {
+                    Storage::disk('public')->delete($submission->file_path);
+                }
+                $submission->update($attributes);
+            } else {
+                $submission = StudentProgress::query()->create($attributes);
+            }
+
+            return response()->json([
+                'status'  => true,
+                'message' => 'Progress submitted successfully',
+                'data'    => CurriculumApi::submission($submission->fresh()),
+            ], 201);
+
+        } catch (\Exception $e) {
+            \Log::error('submitProgress failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
+        }
     }
 
     /**
@@ -184,31 +208,60 @@ class ReportController extends Controller
      */
     public function approveSubmission(Request $request, $submissionId): JsonResponse
     {
-        $user = auth('api')->user();
-        if (! $user?->canReviewStudentSubmissions()) {
+        try {
+            $user = auth('api')->user();
+            if (! $user?->canReviewStudentSubmissions()) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'You are not allowed to approve submissions.',
+                ], 403);
+            }
+
+            DB::beginTransaction();
+
+            $submission = StudentProgress::query()->lockForUpdate()->find($submissionId);
+
+            if (! $submission) {
+                DB::rollBack();
+                return response()->json(['status' => false, 'message' => 'Submission not found'], 404);
+            }
+
+            $oldStatus = $submission->status;
+
+            $submission->update([
+                'status'      => 'approved',
+                'reviewed_by' => $user->id,
+                'reviewed_at' => now(),
+            ]);
+
+            AuditLog::create([
+                'user_id'    => $user->id,
+                'user_name'  => $user->name,
+                'event'      => 'approved_submission',
+                'model_type' => StudentProgress::class,
+                'model_id'   => $submission->id,
+                'old_values' => ['status' => $oldStatus],
+                'new_values' => ['status' => 'approved'],
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+            ]);
+
+            DB::commit();
+
             return response()->json([
-                'success' => false,
-                'message' => 'You are not allowed to approve submissions.',
-            ], 403);
+                'status'  => true,
+                'message' => 'Submission approved successfully',
+                'data'    => CurriculumApi::submission($submission->fresh()),
+            ], 200);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('approveSubmission failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
         }
-
-        $submission = StudentProgress::query()->find($submissionId);
-
-        if (! $submission) {
-            return response()->json(['success' => false, 'message' => 'Submission not found'], 404);
-        }
-
-        $submission->update([
-            'status' => 'approved',
-            'reviewed_by' => $user->id,
-            'reviewed_at' => now(),
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Submission approved successfully',
-            'data' => CurriculumApi::submission($submission->fresh()),
-        ]);
     }
 
     /**
@@ -216,31 +269,60 @@ class ReportController extends Controller
      */
     public function rejectSubmission(Request $request, $submissionId): JsonResponse
     {
-        $user = auth('api')->user();
-        if (! $user?->canReviewStudentSubmissions()) {
+        try {
+            $user = auth('api')->user();
+            if (! $user?->canReviewStudentSubmissions()) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'You are not allowed to reject submissions.',
+                ], 403);
+            }
+
+            DB::beginTransaction();
+
+            $submission = StudentProgress::query()->lockForUpdate()->find($submissionId);
+
+            if (! $submission) {
+                DB::rollBack();
+                return response()->json(['status' => false, 'message' => 'Submission not found'], 404);
+            }
+
+            $oldStatus = $submission->status;
+
+            $submission->update([
+                'status'      => 'rejected',
+                'reviewed_by' => $user->id,
+                'reviewed_at' => now(),
+            ]);
+
+            AuditLog::create([
+                'user_id'    => $user->id,
+                'user_name'  => $user->name,
+                'event'      => 'rejected_submission',
+                'model_type' => StudentProgress::class,
+                'model_id'   => $submission->id,
+                'old_values' => ['status' => $oldStatus],
+                'new_values' => ['status' => 'rejected'],
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+            ]);
+
+            DB::commit();
+
             return response()->json([
-                'success' => false,
-                'message' => 'You are not allowed to reject submissions.',
-            ], 403);
+                'status'  => true,
+                'message' => 'Submission rejected successfully',
+                'data'    => CurriculumApi::submission($submission->fresh()),
+            ], 200);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('rejectSubmission failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
         }
-
-        $submission = StudentProgress::query()->find($submissionId);
-
-        if (! $submission) {
-            return response()->json(['success' => false, 'message' => 'Submission not found'], 404);
-        }
-
-        $submission->update([
-            'status' => 'rejected',
-            'reviewed_by' => $user->id,
-            'reviewed_at' => now(),
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Submission rejected successfully',
-            'data' => CurriculumApi::submission($submission->fresh()),
-        ]);
     }
 
     /**
@@ -253,14 +335,14 @@ class ReportController extends Controller
 
             if (! $own) {
                 return response()->json([
-                    'success' => false,
+                    'status'  => false,
                     'message' => 'Student profile not found for this account.',
                 ], 404);
             }
 
             if ($studentId !== null && (int) $studentId !== (int) $own->id) {
                 return response()->json([
-                    'success' => false,
+                    'status'  => false,
                     'message' => 'You can only view your own progress.',
                 ], 403);
             }
@@ -270,14 +352,14 @@ class ReportController extends Controller
 
         if (! $user->canReviewStudentSubmissions()) {
             return response()->json([
-                'success' => false,
+                'status'  => false,
                 'message' => 'You are not allowed to view student progress reports.',
             ], 403);
         }
 
         if ($studentId === null) {
             return response()->json([
-                'success' => false,
+                'status'  => false,
                 'message' => 'Student id is required.',
             ], 422);
         }
@@ -285,7 +367,7 @@ class ReportController extends Controller
         $student = Student::with(['user', 'school', 'schoolClass'])->find($studentId);
 
         if (! $student) {
-            return response()->json(['success' => false, 'message' => 'Student not found'], 404);
+            return response()->json(['status' => false, 'message' => 'Student not found'], 404);
         }
 
         return $student;

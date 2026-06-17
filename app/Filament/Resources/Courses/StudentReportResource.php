@@ -9,10 +9,10 @@ use App\Models\School;
 use App\Models\Student;
 use App\Support\CurriculumApi;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Grid;
+use Filament\Schemas\Components\Grid;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Placeholder;
-use Filament\Forms\Components\Section;
+use Filament\Schemas\Components\Section;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Forms;
@@ -229,3 +229,4 @@ class StudentReportResource extends Resource
         return auth()->user()?->can('delete_student_reports') ?? false;
     }
 }
+

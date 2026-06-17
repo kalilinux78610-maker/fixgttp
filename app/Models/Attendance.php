@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Attendance extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'school_id',
         'user_id',
@@ -14,6 +17,9 @@ class Attendance extends Model
         'type',
         'remarks',
     ];
+
+    protected $casts = [];
+
 
     public function school()
     {

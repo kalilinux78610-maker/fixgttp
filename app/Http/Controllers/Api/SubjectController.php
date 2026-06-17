@@ -5,28 +5,46 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Subject;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 
 class SubjectController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         try {
-            $user     = Auth::guard('api')->user();
+            $user     = auth('api')->user();
+
+            if (!$user) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Unauthenticated',
+                ], 401);
+            }
+
             $schoolId = $user->school_id;
 
-            $subjects = Subject::where('school_id', $schoolId)
+            $perPage = min((int) $request->get('per_page', 20), 100);
+
+            $subjectsPaginator = Subject::where('school_id', $schoolId)
                 ->orderBy('name')
-                ->get(['id', 'name', 'code']);
+                ->paginate($perPage, ['id', 'name', 'code']);
 
             return response()->json([
-                'message' => 'Subjects list',
-                'data'    => $subjects,
-            ]);
+                'status'  => true,
+                'message' => 'Subjects list fetched successfully.',
+                'data'    => $subjectsPaginator->items(),
+                'meta'    => [
+                    'current_page' => $subjectsPaginator->currentPage(),
+                    'last_page'    => $subjectsPaginator->lastPage(),
+                    'per_page'     => $subjectsPaginator->perPage(),
+                    'total'        => $subjectsPaginator->total(),
+                ],
+            ], 200);
         } catch (\Exception $e) {
+            \Log::error('Subject index failed', ['error' => $e->getMessage()]);
             return response()->json([
-                'error'   => 'Failed to load subjects.',
-                'message' => $e->getMessage(),
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
             ], 500);
         }
     }

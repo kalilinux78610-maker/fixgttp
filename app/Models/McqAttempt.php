@@ -4,9 +4,12 @@ namespace App\Models;
 use App\Traits\Auditable;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class McqAttempt extends Model
 {
+    use SoftDeletes;
+
     use  Auditable;
     protected $fillable = [
         'user_id',
@@ -20,6 +23,9 @@ class McqAttempt extends Model
         'started_at',
         'completed_at',
     ];
+
+    protected $casts = [];
+
 
     public $timestamps = false;
 

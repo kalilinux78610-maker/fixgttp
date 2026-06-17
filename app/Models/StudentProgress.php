@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Observers\StudentProgressObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Validation\ValidationException;
 use App\Traits\Auditable;
@@ -13,6 +14,8 @@ use App\Traits\Auditable;
 #[ObservedBy([StudentProgressObserver::class])]
 class StudentProgress extends Model
 {
+    use SoftDeletes;
+
     use  Auditable;
     protected $fillable = [
         'user_id',
@@ -28,6 +31,9 @@ class StudentProgress extends Model
         'reviewed_at',
         'submitted_at',
     ];
+
+    protected $casts = [];
+
 
     protected $table = 'student_progress';
 

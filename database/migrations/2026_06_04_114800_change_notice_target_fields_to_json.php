@@ -13,8 +13,12 @@ return new class extends Migration
         $fields = ['target_class', 'target_section', 'target_program', 'target_department', 'target_semester'];
         
         foreach ($fields as $field) {
+            $rawSql = Schema::getConnection()->getDriverName() === 'sqlite'
+                ? "('[\"' || " . $field . " || '\"]')"
+                : "CONCAT('[\"', " . $field . ", '\"]')";
+
             DB::table('notices')->whereNotNull($field)->where($field, 'not like', '[%')->update([
-                $field => DB::raw("CONCAT('[\"', " . $field . ", '\"]')")
+                $field => DB::raw($rawSql)
             ]);
         }
 

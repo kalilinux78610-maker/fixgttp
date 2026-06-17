@@ -3,9 +3,12 @@
 namespace App\Models;
 use App\Traits\Auditable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class McqAnswer extends Model
 {
+    use SoftDeletes;
+
     use Auditable;
     protected $fillable = [
         'attempt_id',

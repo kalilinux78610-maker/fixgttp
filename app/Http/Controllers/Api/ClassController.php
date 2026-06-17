@@ -5,29 +5,40 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\SchoolClass;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 
 class ClassController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         try {
-            $user     = Auth::guard('api')->user();
+            $user     = auth('api')->user();
             $schoolId = $user->school_id;
+
+            $perPage = min((int) $request->get('per_page', 20), 100);
 
             $classes = SchoolClass::where('school_id', $schoolId)
                 ->orderBy('name')
                 ->orderBy('section')
-                ->get(['id', 'name', 'section', 'academic_year', 'capacity']);
+                ->select(['id', 'name', 'section', 'academic_year', 'capacity'])
+                ->paginate($perPage);
 
             return response()->json([
-                'message' => 'Classes list',
-                'data'    => $classes,
-            ]);
+                'status'  => true,
+                'message' => 'Classes list fetched successfully.',
+                'data'    => $classes->items(),
+                'meta'    => [
+                    'current_page' => $classes->currentPage(),
+                    'last_page'    => $classes->lastPage(),
+                    'per_page'     => $classes->perPage(),
+                    'total'        => $classes->total(),
+                ],
+            ], 200);
         } catch (\Exception $e) {
+            \Log::error('Class index failed', ['error' => $e->getMessage()]);
             return response()->json([
-                'error'   => 'Failed to load classes.',
-                'message' => $e->getMessage(),
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
             ], 500);
         }
     }

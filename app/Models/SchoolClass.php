@@ -5,9 +5,12 @@ namespace App\Models;
 use App\Traits\Auditable;
 use App\Observers\SchoolClassObserver;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SchoolClass extends Model
 {
+    use SoftDeletes;
+
     use Auditable;
 
     protected $table = 'classes'; 
@@ -21,6 +24,9 @@ class SchoolClass extends Model
         'department',
         'semester',
     ];
+
+    protected $casts = [];
+
 
     protected static function boot(): void
     {

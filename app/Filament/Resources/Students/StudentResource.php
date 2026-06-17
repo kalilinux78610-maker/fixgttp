@@ -14,6 +14,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Filament\Resources\Students\Infolists\StudentInfolist;
 class StudentResource extends Resource
 {
     protected static ?string $model = Student::class;
@@ -33,6 +34,11 @@ class StudentResource extends Resource
     public static function table(Table $table): Table
     {
         return StudentsTable::configure($table);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return StudentInfolist::configure($schema);
     }
 
     public static function getRelations(): array

@@ -49,8 +49,8 @@ class EventsTable
                     ->query(fn ($query, $data) => $query->when($data['value'], fn($q) => $q->where('year', $data['value']))),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()->slideOver(),
+                EditAction::make()->slideOver(),
                 DeleteAction::make(),
             ])
             ->bulkActions([

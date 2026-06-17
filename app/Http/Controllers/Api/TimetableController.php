@@ -5,14 +5,22 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\TimetableItem;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 
 class TimetableController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         try {
-            $user     = Auth::guard('api')->user();
+            $user     = auth('api')->user();
+
+            if (!$user) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Unauthenticated',
+                ], 401);
+            }
+
             $schoolId = $user->school_id;
 
             $days = [
@@ -20,7 +28,9 @@ class TimetableController extends Controller
                 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday',
             ];
 
-            $items = TimetableItem::with([
+            $perPage = min((int) $request->get('per_page', 20), 100);
+
+            $itemsPaginator = TimetableItem::with([
                     'teacher:id,name',
                     'class:id,name,section',
                     'subject:id,name,code',
@@ -28,27 +38,37 @@ class TimetableController extends Controller
                 ->where('school_id', $schoolId)
                 ->orderBy('day_of_week')
                 ->orderBy('start_time')
-                ->get()
-                ->map(fn ($item) => [
-                    'id'                     => $item->id,
-                    'day'                    => $days[$item->day_of_week] ?? 'Unknown',
-                    'start_time'             => $item->start_time,
-                    'end_time'               => $item->end_time,
-                    'teacher'                => $item->teacher?->name,
-                    'class'                  => $item->class ? "{$item->class->name} {$item->class->section}" : null,
-                    'subject'                => $item->subject?->name,
-                    'subject_code'           => $item->subject?->code,
-                    'is_volunteer_available' => $item->is_volunteer_available,
-                ]);
+                ->paginate($perPage);
+
+            $transformedItems = collect($itemsPaginator->items())->map(fn ($item) => [
+                'id'                     => $item->id,
+                'day'                    => $days[$item->day_of_week] ?? 'Unknown',
+                'start_time'             => $item->start_time,
+                'end_time'               => $item->end_time,
+                'teacher'                => $item->teacher?->name,
+                'class'                  => $item->class ? trim("{$item->class->name} {$item->class->section}") : null,
+                'subject'                => $item->subject?->name,
+                'subject_code'           => $item->subject?->code,
+                'is_volunteer_available' => $item->is_volunteer_available,
+            ]);
 
             return response()->json([
-                'message' => 'Timetable list',
-                'data'    => $items,
-            ]);
+                'status'  => true,
+                'message' => 'Timetable list fetched successfully.',
+                'data'    => $transformedItems,
+                'meta'    => [
+                    'current_page' => $itemsPaginator->currentPage(),
+                    'last_page'    => $itemsPaginator->lastPage(),
+                    'per_page'     => $itemsPaginator->perPage(),
+                    'total'        => $itemsPaginator->total(),
+                ],
+            ], 200);
+
         } catch (\Exception $e) {
+            \Log::error('Timetable index failed', ['error' => $e->getMessage()]);
             return response()->json([
-                'error'   => 'Failed to load timetable.',
-                'message' => $e->getMessage(),
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
             ], 500);
         }
     }

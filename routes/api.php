@@ -3,7 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
-use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\SubjectController;
 use App\Http\Controllers\Api\SyllabusController;
@@ -40,7 +39,6 @@ Route::middleware('auth:api')->group(function () {
 
     // Dashboard & Resources
     Route::get('dashboard',    [DashboardController::class, 'index']);
-    Route::get('certificates', [CertificateController::class, 'index']);
     Route::get('schedules',    [ScheduleController::class,    'index']);
     Route::get('subjects',     [SubjectController::class,     'index']);
     Route::get('syllabus',     [SyllabusController::class,    'index']);

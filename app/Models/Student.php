@@ -4,12 +4,17 @@ namespace App\Models;
 
 use App\Models\Concerns\DispatchesAsyncImageUploads;
 use App\Traits\Auditable;
+use App\Traits\ScopesToAcademicYear;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Student extends Model
 {
+    use SoftDeletes;
+    use ScopesToAcademicYear;
+
     use DispatchesAsyncImageUploads;
     use HasFactory, Auditable;
 
@@ -66,5 +71,21 @@ class Student extends Model
     public function parent(): BelongsTo
     {
         return $this->belongsTo(User::class, 'parent_user_id');
+    }
+
+    /**
+     * Scope a query to only include active models.
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
+    /**
+     * Scope a query to only include inactive models.
+     */
+    public function scopeInactive($query)
+    {
+        return $query->where('is_active', false);
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Certificate;
+use Modules\CertificateBuilder\App\Models\Certificate;
 use Illuminate\Http\Request;
 
 use Barryvdh\DomPDF\Facade\Pdf;

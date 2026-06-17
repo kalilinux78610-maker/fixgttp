@@ -9,7 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasColumn('modules', 'type')) {
-            DB::statement('ALTER TABLE `modules` MODIFY `type` VARCHAR(64) NULL');
+            if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                DB::statement('ALTER TABLE `modules` MODIFY `type` VARCHAR(64) NULL');
+            }
         }
 
         if (Schema::hasTable('student_progress') && Schema::hasColumn('student_progress', 'criteria_id')) {
@@ -24,10 +26,12 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasColumn('modules', 'type')) {
-            DB::statement("ALTER TABLE `modules` MODIFY `type` ENUM(
-                'external_course','report_upload','industry_visit',
-                'test_case','video','assignment','live_session','custom'
-            ) NOT NULL");
+            if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                DB::statement("ALTER TABLE `modules` MODIFY `type` ENUM(
+                    'external_course','report_upload','industry_visit',
+                    'test_case','video','assignment','live_session','custom'
+                ) NOT NULL");
+            }
         }
 
         if (Schema::hasTable('student_progress') && Schema::hasColumn('student_progress', 'criteria_id')) {

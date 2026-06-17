@@ -156,8 +156,8 @@ class FacultiesTable
                         $data['passport_number'] = $record->user?->passport_number;
                         $data['passport_expiry'] = $record->user?->passport_expiry;
                         return $data;
-                    }),
-                EditAction::make(),
+                    })->slideOver(),
+                EditAction::make()->slideOver(),
                 DeleteAction::make()->visible(fn() => auth()->user()->can('delete_faculties')),
             ])
             ->bulkActions([

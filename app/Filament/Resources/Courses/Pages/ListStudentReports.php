@@ -15,10 +15,13 @@ class ListStudentReports extends ListRecords
         if ($submission) {
             $submission->update([
                 'status' => 'approved',
-                'reviewed_by' => auth()->id(),
+                'reviewed_by' => \Illuminate\Support\Facades\Auth::id(),
                 'reviewed_at' => now(),
             ]);
-            $this->notify('success', 'Submission approved successfully.');
+            \Filament\Notifications\Notification::make()
+                ->title('Submission approved successfully.')
+                ->success()
+                ->send();
         }
     }
 
@@ -28,10 +31,13 @@ class ListStudentReports extends ListRecords
         if ($submission) {
             $submission->update([
                 'status' => 'rejected',
-                'reviewed_by' => auth()->id(),
+                'reviewed_by' => \Illuminate\Support\Facades\Auth::id(),
                 'reviewed_at' => now(),
             ]);
-            $this->notify('danger', 'Submission rejected.');
+            \Filament\Notifications\Notification::make()
+                ->title('Submission rejected.')
+                ->danger()
+                ->send();
         }
     }
 }
