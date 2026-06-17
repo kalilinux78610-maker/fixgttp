@@ -11,12 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('certificate_builders', function (Blueprint $table) {
-            $table->id();
-            $table->string('title');
-            $table->string('background')->default('uploads/website-images/certificate.png');
-            $table->timestamps();
-        });
+        if (!Schema::hasTable('certificate_builders')) {
+            Schema::create('certificate_builders', function (Blueprint $table) {
+                $table->id();
+                $table->string('title');
+                $table->string('background')->default('uploads/website-images/certificate.png');
+                $table->timestamps();
+            });
+        }
     }
 
     /**
