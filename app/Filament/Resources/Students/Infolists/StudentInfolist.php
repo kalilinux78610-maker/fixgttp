@@ -4,7 +4,7 @@ namespace App\Filament\Resources\Students\Infolists;
 
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Split;
+// use Filament\Schemas\Components\Split;
 use Filament\Schemas\Components\Group;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ImageEntry;
@@ -18,7 +18,7 @@ class StudentInfolist
     {
         return $schema
             ->schema([
-                Split::make([
+                Grid::make(['default' => 1, 'md' => 3])->schema([
                     Grid::make(1)->schema([
                         Section::make([
                             Group::make([
@@ -87,7 +87,7 @@ class StudentInfolist
                             TextEntry::make('user.passport_expiry')->label('Passport Expiry')->date(),
                         ]),
                     ])->columnSpan(1),
-                ])->from('md'),
+                ]),
             ]);
     }
 }

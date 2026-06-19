@@ -26,6 +26,7 @@ class ReportController extends Controller
     public function getStudentProgress(Request $request, $studentId = null): JsonResponse
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
             if (! $user) {
                 return response()->json(['status' => false, 'message' => 'Unauthenticated'], 401);
@@ -100,6 +101,7 @@ class ReportController extends Controller
     public function submitProgress(SubmitProgressRequest $request): JsonResponse
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
             if (! $user) {
                 return response()->json(['status' => false, 'message' => 'Unauthenticated'], 401);
@@ -209,6 +211,7 @@ class ReportController extends Controller
     public function approveSubmission(Request $request, $submissionId): JsonResponse
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
             if (! $user?->canReviewStudentSubmissions()) {
                 return response()->json([
@@ -265,11 +268,69 @@ class ReportController extends Controller
     }
 
     /**
+     * Staff only: get pending submissions for a course.
+     */
+    public function getPendingSubmissions(Request $request): JsonResponse
+    {
+        try {
+            /** @var \App\Models\User|null $user */
+            $user = auth('api')->user();
+            if (! $user?->canReviewStudentSubmissions()) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'You are not allowed to view pending submissions.',
+                ], 403);
+            }
+
+            $courseId = $request->query('courseId');
+            if (! $courseId) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'courseId parameter is required.',
+                ], 422);
+            }
+
+            $submissions = StudentProgress::with(['user.student'])
+                ->where('course_id', $courseId)
+                ->whereIn('status', ['submitted', 'pending'])
+                ->get();
+
+            $data = $submissions->map(function ($sub) {
+                return [
+                    'id'           => $sub->id,
+                    'course_id'    => $sub->course_id,
+                    'module_id'    => $sub->module_id,
+                    'submodule_id' => $sub->submodule_id,
+                    'student_id'   => $sub->user?->student?->roll_number ?? $sub->user?->student?->admission_number ?? (string)$sub->user_id,
+                    'student_name' => $sub->user?->name,
+                    'status'       => 'pending',
+                    'file_url'     => $sub->file_path ? asset('storage/' . $sub->file_path) : null,
+                    'submitted_at' => $sub->submitted_at,
+                ];
+            });
+
+            return response()->json([
+                'status'  => true,
+                'message' => 'Pending submissions fetched successfully.',
+                'data'    => $data,
+            ], 200);
+
+        } catch (\Exception $e) {
+            \Log::error('getPendingSubmissions failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
+        }
+    }
+
+    /**
      * Staff only: reject a submission.
      */
     public function rejectSubmission(Request $request, $submissionId): JsonResponse
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
             if (! $user?->canReviewStudentSubmissions()) {
                 return response()->json([
@@ -398,3 +459,4 @@ class ReportController extends Controller
         return $query->first();
     }
 }
+

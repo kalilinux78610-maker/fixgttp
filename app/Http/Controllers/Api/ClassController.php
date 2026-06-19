@@ -12,7 +12,8 @@ class ClassController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            $user     = auth('api')->user();
+            /** @var \App\Models\User|null $user */
+            $user = auth('api')->user();
             $schoolId = $user->school_id;
 
             $perPage = min((int) $request->get('per_page', 20), 100);
@@ -43,3 +44,4 @@ class ClassController extends Controller
         }
     }
 }
+

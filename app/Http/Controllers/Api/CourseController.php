@@ -17,6 +17,7 @@ class CourseController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
             $perPage = min((int) $request->get('per_page', 20), 100);
 
@@ -74,6 +75,7 @@ class CourseController extends Controller
     public function show(Request $request, $id): JsonResponse
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
 
             $course = Course::with(CurriculumApi::courseWithCurriculumRelations())
@@ -134,6 +136,7 @@ class CourseController extends Controller
     public function enroll(Request $request, $id): JsonResponse
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
             if (! $user) {
                 return response()->json([

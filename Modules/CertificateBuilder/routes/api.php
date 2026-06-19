@@ -2,7 +2,6 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Modules\CertificateBuilder\App\Http\Controllers\Api\CertificateController;
 
 /*
     |--------------------------------------------------------------------------
@@ -15,7 +14,6 @@ use Modules\CertificateBuilder\App\Http\Controllers\Api\CertificateController;
     |
 */
 
-Route::middleware(['auth:api'])->prefix('v1')->name('api.')->group(function () {
+Route::middleware(['auth:sanctum'])->prefix('v1')->name('api.')->group(function () {
     Route::get('certificatebuilder', fn (Request $request) => $request->user())->name('certificatebuilder');
-    Route::get('certificates', [CertificateController::class, 'index']);
 });

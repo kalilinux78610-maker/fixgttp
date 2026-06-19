@@ -229,6 +229,7 @@ class AuthController extends Controller
     public function me()
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
             return response()->json([
                 'status'  => true,
@@ -363,3 +364,4 @@ class AuthController extends Controller
         }
     }
 }
+

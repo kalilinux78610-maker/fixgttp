@@ -117,25 +117,6 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
         return $this->hasOne(\App\Models\Faculty::class, 'user_id');
     }
 
-    /**
-     * Projects assigned to this user as a student.
-     *
-     * NOTE: The pivot column is named 'student_id' but it references 'users.id'
-     * (confirmed in migration: foreignId('student_id')->constrained('users')).
-     * This is a naming inconsistency in the DB schema — the column stores user IDs.
-     */
-    public function assignedProjects(): BelongsToMany
-    {
-        return $this->belongsToMany(Project::class, 'project_student', 'student_id', 'project_id')
-            ->withPivot(['status', 'submission_notes', 'submission_file', 'submitted_at', 'reviewed_at', 'reviewed_by', 'feedback', 'grade'])
-            ->withTimestamps();
-    }
-
-    public function createdProjects(): HasMany
-    {
-        return $this->hasMany(Project::class, 'created_by');
-    }
-
     public function createdNotices(): HasMany
     {
         return $this->hasMany(Notice::class, 'created_by');
@@ -151,16 +132,6 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
         return $this->hasMany(Schedule::class, 'faculty_id');
     }
 
-    public function certificates(): HasMany
-    {
-        return $this->hasMany(Certificate::class, 'student_id');
-    }
-
-    public function approvedCertificates(): HasMany
-    {
-        return $this->hasMany(Certificate::class, 'approved_by');
-    }
-
     public function studentProgress(): HasMany
     {
         return $this->hasMany(StudentProgress::class);
@@ -168,7 +139,12 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
 
     public function isStudentAccount(): bool
     {
-        return $this->hasRole('Student');
+        return $this->hasRole('Student', 'api') 
+            || $this->hasRole('Student', 'web') 
+            || $this->hasRole('Student')
+            || $this->hasRole('student', 'api')
+            || $this->hasRole('student', 'web')
+            || strtolower($this->role) === 'student';
     }
 
     /**
@@ -217,7 +193,7 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
     /**
      * Scope a query to only include active models.
      */
-    public function scopeActive($query)
+    public function scopeActive(\Illuminate\Database\Eloquent\Builder $query)
     {
         return $query->where('is_active', true);
     }
@@ -225,7 +201,7 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
     /**
      * Scope a query to only include inactive models.
      */
-    public function scopeInactive($query)
+    public function scopeInactive(\Illuminate\Database\Eloquent\Builder $query)
     {
         return $query->where('is_active', false);
     }

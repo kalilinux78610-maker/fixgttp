@@ -13,6 +13,7 @@ class NoticeController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
             if (!$user) {
                 return response()->json([

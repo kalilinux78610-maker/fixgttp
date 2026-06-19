@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Modules\CertificateBuilder\App\Models\Certificate;
+
 use App\Models\Notice;
 use App\Models\SchoolClass;
 use App\Models\Student;
@@ -11,14 +11,20 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use App\Models\School;
 use App\Models\Course;
+use App\Models\Event;
+use Spatie\Permission\Models\Role;
+use Spatie\Activitylog\Models\Activity;
+use Modules\CertificateBuilder\app\Models\CertificateBuilder;
 
 class DashboardController extends Controller
 {
     public function index(): JsonResponse
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
 
             if (!$user instanceof \App\Models\User) {
@@ -58,10 +64,11 @@ class DashboardController extends Controller
                         : Notice::where('school_id', $schoolId)->count(),
 
                     'total_certificates' => $isSuperAdmin
-                        ? Certificate::count()
-                        : Certificate::whereHas('student', function ($q) use ($schoolId) {
-                            $q->where('school_id', $schoolId);
-                        })->count(),
+                        ? DB::table('certificates')->count()
+                        : DB::table('certificates')
+                            ->join('students', 'certificates.student_id', '=', 'students.id')
+                            ->where('students.school_id', $schoolId)
+                            ->count(),
 
                     'total_users'        => $isSuperAdmin
                         ? User::count()
@@ -70,6 +77,13 @@ class DashboardController extends Controller
                     'total_principals' => User::role('Principal', 'web')->count(),
                     'total_faculties'  => User::role('Faculty', 'web')->count(),
                     'total_courses'    => Course::count(),
+                    
+                    // Added to match sidebar items
+                    'total_progress_reports'      => Student::whereHas('user.studentProgress')->count(),
+                    'total_events'                => Event::count(),
+                    'total_certificate_templates' => CertificateBuilder::count(),
+                    'total_roles'                 => Role::count(),
+                    'total_audit_logs'            => Activity::count(),
                 ];
             });
 

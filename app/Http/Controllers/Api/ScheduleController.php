@@ -12,7 +12,8 @@ class ScheduleController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            $user     = auth('api')->user();
+            /** @var \App\Models\User|null $user */
+            $user = auth('api')->user();
             $schoolId = $user?->school_id;
 
             if (!$user) {
@@ -63,3 +64,4 @@ class ScheduleController extends Controller
         }
     }
 }
+

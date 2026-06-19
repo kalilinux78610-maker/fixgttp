@@ -56,6 +56,7 @@ Route::middleware('auth:api')->group(function () {
     // Reports / progress (students: own read + submit; staff: review others + approve/reject)
     Route::get('reports/progress',                 [ReportController::class, 'getStudentProgress']);
     Route::get('reports/progress/{studentId}',     [ReportController::class, 'getStudentProgress']);
+    Route::get('admin/submissions/pending',        [ReportController::class, 'getPendingSubmissions']);
     Route::post('reports/submit',                  [ReportController::class, 'submitProgress']);
     Route::post('reports/approve/{submissionId}',  [ReportController::class, 'approveSubmission']);
     Route::post('reports/reject/{submissionId}',   [ReportController::class, 'rejectSubmission']);

@@ -2,10 +2,9 @@
 
 namespace App\Policies; 
 
-class CertificatePolicy extends BasePolicy 
-
+class CertificateBuilderPolicy extends BasePolicy 
 { 
     public function __construct() { 
         parent::__construct('certificates'); 
-        } 
-        }
+    } 
+}

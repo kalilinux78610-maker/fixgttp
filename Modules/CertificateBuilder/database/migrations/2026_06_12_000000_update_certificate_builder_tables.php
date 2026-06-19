@@ -15,7 +15,7 @@ return new class extends Migration
         // 1. Add certificate_id column to courses table
         if (!Schema::hasColumn('courses', 'certificate_id')) {
             Schema::table('courses', function (Blueprint $table) {
-                $table->unsignedBigInteger('certificate_id')->nullable();
+                $table->unsignedBigInteger('certificate_id')->nullable()->after('instructor_id');
                 $table->foreign('certificate_id')->references('id')->on('certificate_builders')->onDelete('set null');
             });
         }

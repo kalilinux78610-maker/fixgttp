@@ -16,6 +16,7 @@ class PrincipalController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
+            /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
 
             if (!$user instanceof \App\Models\User) {
@@ -160,3 +161,4 @@ class PrincipalController extends Controller
         }
     }
 }
+

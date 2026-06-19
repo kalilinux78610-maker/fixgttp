@@ -12,7 +12,8 @@ class TimetableController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            $user     = auth('api')->user();
+            /** @var \App\Models\User|null $user */
+            $user = auth('api')->user();
 
             if (!$user) {
                 return response()->json([
@@ -73,3 +74,4 @@ class TimetableController extends Controller
         }
     }
 }
+

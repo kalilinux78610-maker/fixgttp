@@ -1,27 +1,25 @@
 <?php
 
-namespace Modules\CertificateBuilder\App\Models;
+namespace Modules\CertificateBuilder\app\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Course;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Modules\CertificateBuilder\Database\factories\CertificateBuilderFactory;
 
 class CertificateBuilder extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'title',
-        'background',
-    ];
+    /**
+     * The attributes that are mass assignable.
+     */
+    protected $guarded = [];
 
-    public function items()
-    {
-        return $this->hasMany(CertificateBuilderItem::class);
+    public function courses() {
+        return $this->hasMany(\App\Models\Course::class, 'certificate_id');
     }
 
-    public function courses()
-    {
-        return $this->hasMany(Course::class);
+    public function items() {
+        return $this->hasMany(CertificateBuilderItem::class, 'certificate_id');
     }
 }

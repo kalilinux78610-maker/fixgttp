@@ -51,7 +51,7 @@ class CourseResource extends Resource
     {
         return $schema
             ->schema([
-                Section::make('Course Details')
+                Section::make(heading: 'Course Details')
                     ->aside()
                     ->schema([
                         TextInput::make('title')
@@ -83,7 +83,7 @@ class CourseResource extends Resource
                             ->validationMessages(FileUploadLimits::imageMessages()),
                     ])->columns(2),
 
-                Section::make('Settings')
+                Section::make(heading: 'Settings')
                     ->aside()
                     ->schema([
                         DatePicker::make('start_date')
@@ -161,7 +161,7 @@ class CourseResource extends Resource
         return $schema
             ->columns(2)
             ->components([
-                Section::make('Course Details')
+                Section::make(heading: 'Course Details')
                     ->schema([
                         ImageEntry::make('cover_image')
                             ->label('Cover image')
@@ -184,7 +184,7 @@ class CourseResource extends Resource
                     ->columns(2)
                     ->columnSpanFull(),
 
-                Section::make('Settings')
+                Section::make(heading: 'Settings')
                     ->schema([
                         TextEntry::make('start_date')
                             ->date(),
@@ -216,7 +216,7 @@ class CourseResource extends Resource
                     ->columns(3)
                     ->columnSpanFull(),
 
-                Section::make('Course Units & Modules')
+                Section::make(heading: 'Course Units & Modules')
                     ->description('Each unit is either a single activity or a set of sessions.')
                     ->schema([
                         RepeatableEntry::make('modules')
