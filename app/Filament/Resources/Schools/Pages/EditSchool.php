@@ -10,6 +10,23 @@ class EditSchool extends EditRecord
 {
     protected static string $resource = SchoolResource::class;
 
+    protected ?string $subheading = 'Manage and update educational institution details.';
+
+    public function getTitle(): string | \Illuminate\Contracts\Support\Htmlable
+    {
+        return 'Edit Institute';
+    }
+
+    public function getMaxContentWidth(): \Filament\Support\Enums\Width | string | null
+    {
+        return '1400px';
+    }
+
+    public function hasStickyFormActions(): bool
+    {
+        return true;
+    }
+
     protected array $principalData = [];
 
     protected function mutateFormDataBeforeFill(array $data): array

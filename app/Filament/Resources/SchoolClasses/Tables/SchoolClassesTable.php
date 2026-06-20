@@ -22,66 +22,27 @@ class SchoolClassesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->contentGrid([
+                'md' => 2,
+                'xl' => 3,
+                '2xl' => 4,
+            ])
+            ->recordClasses(fn () => 'saas-card')
             ->columns([
-                TextColumn::make('institute')
-                    ->label('Institute')
-                    ->formatStateUsing(fn(string $state): string => ucfirst($state))
-                    ->badge()
-                    ->color(fn(string $state): string => match ($state) {
-                        'school' => 'primary',
-                        'college' => 'success',
-                        default => 'gray',
-                    })
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('school.name')
-                    ->label('Name ')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-                TextColumn::make('name')
-                    ->label('Class Name')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-                TextColumn::make('section')
-                    ->label('Section')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-                TextColumn::make('program')
-                    ->label('Program')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-                TextColumn::make('department')
-                    ->label('Department')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-                TextColumn::make('semester')
-                    ->label('Semester')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-
-
-
-
-                TextColumn::make('created_at')
-                    ->label('Created At')
-                    ->dateTime('d M Y, h:i A')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                \Filament\Tables\Columns\Layout\View::make('filament.tables.components.class-card')
+                    ->components([
+                        TextColumn::make('institute')->searchable(),
+                        TextColumn::make('school.name')->searchable(),
+                        TextColumn::make('name')->searchable(),
+                        TextColumn::make('section')->searchable(),
+                        TextColumn::make('program')->searchable(),
+                        TextColumn::make('department')->searchable(),
+                        TextColumn::make('semester')->searchable(),
+                    ]),
             ])
 
+            ->filtersFormColumns(2)
+            ->filtersLayout(\Filament\Tables\Enums\FiltersLayout::AboveContent)
             ->filters([
                 Filter::make('institute_filter')
                     ->hidden(fn() => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
@@ -174,7 +135,7 @@ class SchoolClassesTable
                 ActionGroup::make([
                     Action::make('export_csv')
                         ->label('CSV')
-                        ->icon('heroicon-o-document-text')
+                        ->icon('phosphor-file-text')
                         ->url(fn($livewire) => route('export.classes', array_filter([
                             'format' => 'csv',
                             'search' => $livewire->tableSearch ?? null,
@@ -260,7 +221,8 @@ class SchoolClassesTable
                     ->label('Download')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->button()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->extraAttributes(['class' => '[&_svg]:!text-white [&_svg]:!stroke-white [&_svg]:!fill-white']),
             ])
 
             ->defaultSort('name', 'asc');

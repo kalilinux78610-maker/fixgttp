@@ -16,7 +16,7 @@ use App\Models\School;
 use App\Models\Course;
 use App\Models\Event;
 use Spatie\Permission\Models\Role;
-use Spatie\Activitylog\Models\Activity;
+use App\Models\AuditLog;
 use Modules\CertificateBuilder\app\Models\CertificateBuilder;
 
 class DashboardController extends Controller
@@ -83,7 +83,7 @@ class DashboardController extends Controller
                     'total_events'                => Event::count(),
                     'total_certificate_templates' => CertificateBuilder::count(),
                     'total_roles'                 => Role::count(),
-                    'total_audit_logs'            => Activity::count(),
+                    'total_audit_logs'            => AuditLog::count(),
                 ];
             });
 

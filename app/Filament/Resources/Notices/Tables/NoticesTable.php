@@ -17,6 +17,7 @@ use Filament\Forms\Components\Select;
 use Illuminate\Database\Eloquent\Builder;
 use App\Models\School;
 use Filament\Actions\ViewAction;
+use Illuminate\Support\Facades\Auth;
 
 class NoticesTable
 {
@@ -107,7 +108,11 @@ class NoticesTable
                     ]),
 
                 Filter::make('institute_filter')
-                    ->hidden(fn () => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
+                    ->hidden(function () {
+                        /** @var \App\Models\User $user */
+                        $user = Auth::user();
+                        return $user->hasAnyRole(['Principal', 'Faculty']);
+                    })
                     ->form([
                         Select::make('institute_type')
                             ->label('Institute Type')
@@ -121,14 +126,15 @@ class NoticesTable
                         Select::make('school_id')
                             ->label('Select School')
                             ->options(function () {
-                                $user = auth()->user();
+                                /** @var \App\Models\User $user */
+                                $user = Auth::user();
                                 $query = School::where('institute', 'school');
-                                if (!$user->hasRole(['Super Admin', 'Admin'])) {
-                                    if ($user->coordinatedSchools()->exists()) {
-                                        $query->where('national_coordinator_id', $user->id);
-                                    } elseif ($user->school_id) {
-                                        $query->where('id', $user->school_id);
-                                    }
+                                if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+                                    // No restriction
+                                } elseif ($user->coordinatedSchools()->exists()) {
+                                    $query->where('national_coordinator_id', $user->id);
+                                } elseif ($user->school_id) {
+                                    $query->where('id', $user->school_id);
                                 }
                                 return $query->pluck('name', 'id')->toArray();
                             })
@@ -139,14 +145,15 @@ class NoticesTable
                         Select::make('college_id')
                             ->label('Select College')
                             ->options(function () {
-                                $user = auth()->user();
+                                /** @var \App\Models\User $user */
+                                $user = Auth::user();
                                 $query = School::where('institute', 'college');
-                                if (!$user->hasRole(['Super Admin', 'Admin'])) {
-                                    if ($user->coordinatedSchools()->exists()) {
-                                        $query->where('national_coordinator_id', $user->id);
-                                    } elseif ($user->school_id) {
-                                        $query->where('id', $user->school_id);
-                                    }
+                                if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+                                    // No restriction
+                                } elseif ($user->coordinatedSchools()->exists()) {
+                                    $query->where('national_coordinator_id', $user->id);
+                                } elseif ($user->school_id) {
+                                    $query->where('id', $user->school_id);
                                 }
                                 return $query->pluck('name', 'id')->toArray();
                             })
@@ -203,7 +210,7 @@ class NoticesTable
                 ActionGroup::make([
                     Action::make('export_csv')
                         ->label('CSV')
-                        ->icon('heroicon-o-document-text')
+                        ->icon('phosphor-file-text')
                         ->url(fn($livewire) => route('export.notices', array_filter([
                             'format' => 'csv',
                             'search' => $livewire->tableSearch ?? null,
@@ -291,7 +298,8 @@ class NoticesTable
                     ->label('Download')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->button()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->extraAttributes(['class' => '[&_svg]:!text-white [&_svg]:!stroke-white [&_svg]:!fill-white']),
             ]);
     }
 }

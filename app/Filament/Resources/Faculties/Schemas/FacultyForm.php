@@ -31,6 +31,7 @@ class FacultyForm
                     ->schema([
                         Select::make('institute')
                             ->label('Institute')
+                            ->prefixIcon('heroicon-o-academic-cap')
                             ->options([
                                 'school' => 'School',
                                 'college' => 'College',
@@ -66,6 +67,7 @@ class FacultyForm
                             ->label(fn(Get $get) => $get('institute') === 'college'
                                 ? 'College'
                                 : 'School')
+                            ->prefixIcon('heroicon-o-building-library')
                             ->options(function (Get $get) use ($user) {
                                 $query = School::query()->whereNotNull('name');
 
@@ -296,10 +298,12 @@ class FacultyForm
                     ->aside()
                     ->schema([
                         TextInput::make('name')
+                            ->prefixIcon('heroicon-o-user')
                             ->required()
                             ->extraInputAttributes(['required' => false]),
 
                         TextInput::make('email')
+                            ->prefixIcon('heroicon-o-envelope')
                             ->email()
                             ->required()
                             ->extraInputAttributes(['required' => false])
@@ -311,6 +315,7 @@ class FacultyForm
 
                         TextInput::make('passport_number')
                             ->label('Passport Number')
+                            ->prefixIcon('heroicon-o-identification')
                             ->maxLength(30)
                             ->minLength(6)
                             ->rules([
@@ -337,6 +342,7 @@ class FacultyForm
 
                         TextInput::make('roll_number')
                             ->label('Faculty Number')
+                            ->prefixIcon('heroicon-o-hashtag')
                             ->numeric()
                             ->rules(['integer', 'min:0'])
                             ->unique(
@@ -391,6 +397,7 @@ class FacultyForm
                     ->aside()
                     ->schema([
                         TextInput::make('address')
+                            ->prefixIcon('heroicon-o-map-pin')
                             ->maxLength(255),
 
                         TextInput::make('city')
@@ -415,7 +422,7 @@ class FacultyForm
                             ->maxSize(FileUploadLimits::IMAGE_KB)
                             ->validationMessages(FileUploadLimits::imageMessages()),
 
-                        Toggle::make('is_active')
+                        Toggle::make('is_active')->onColor('success')->offColor('danger')
                             ->default(true),
                     ]),
             ]);

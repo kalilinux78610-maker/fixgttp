@@ -24,6 +24,7 @@ class SchoolClassForm
                     ->schema([
                         Select::make('institute')
                     ->label('Institute')
+                    ->prefixIcon('heroicon-o-academic-cap')
                     ->options([
                         'school' => 'School',
                         'college' => 'College',
@@ -54,6 +55,7 @@ class SchoolClassForm
                     ->label(fn(Get $get) => $get('institute') === 'college'
                         ? 'College'
                         : 'School')
+                    ->prefixIcon('heroicon-o-building-library')
                     ->options(function (Get $get) use ($user) {
 
                         $query = School::query();
@@ -90,6 +92,7 @@ class SchoolClassForm
 
                 TextInput::make('name')
                     ->label('Class Name')
+                    ->prefixIcon('heroicon-o-book-open')
                     ->required(fn(Get $get) => $get('institute') === 'school')
                     ->hidden(fn(Get $get) => $get('institute') === 'college')
                     ->extraInputAttributes(['required' => false])
@@ -111,6 +114,7 @@ class SchoolClassForm
 
                 TextInput::make('section')
                     ->label('Section')
+                    ->prefixIcon('heroicon-o-rectangle-group')
                     ->required(fn(Get $get) => $get('institute') === 'school')
                     ->extraInputAttributes(['required' => false])
                     ->hidden(fn(Get $get) => $get('institute') === 'college')
@@ -123,6 +127,7 @@ class SchoolClassForm
 
                 TextInput::make('program')
                     ->label('Program')
+                    ->prefixIcon('heroicon-o-academic-cap')
                     ->required(fn(Get $get) => $get('institute') === 'college')
                     ->extraInputAttributes(['required' => false])
                     ->hidden(fn(Get $get) => $get('institute') === 'school')
@@ -145,6 +150,7 @@ class SchoolClassForm
 
                 TextInput::make('department')
                     ->label('Department')
+                    ->prefixIcon('heroicon-o-building-office')
                     ->required(fn(Get $get) => $get('institute') === 'college')
                     ->extraInputAttributes(['required' => false])
                     ->hidden(fn(Get $get) => $get('institute') === 'school')
@@ -153,6 +159,7 @@ class SchoolClassForm
 
                 Select::make('semester')
                     ->label('Semester')
+                    ->prefixIcon('heroicon-o-clock')
                     ->options([
                         '1' => 'Semester 1',
                         '2' => 'Semester 2',
@@ -169,6 +176,7 @@ class SchoolClassForm
 
                 TextInput::make('academic_year')
                     ->label('Academic Year')
+                    ->prefixIcon('heroicon-o-calendar')
                     ->required()
                     ->extraInputAttributes(['required' => false])
                     ->maxLength(20)

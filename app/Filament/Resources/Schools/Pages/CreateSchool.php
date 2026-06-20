@@ -10,6 +10,23 @@ class CreateSchool extends CreateRecord
 {
     protected static string $resource = SchoolResource::class;
 
+    protected ?string $subheading = 'Create and manage educational institutions.';
+
+    public function getTitle(): string | \Illuminate\Contracts\Support\Htmlable
+    {
+        return 'Create Institute';
+    }
+
+    public function getMaxContentWidth(): \Filament\Support\Enums\Width | string | null
+    {
+        return '1400px';
+    }
+
+    public function hasStickyFormActions(): bool
+    {
+        return true;
+    }
+
     protected array $principalData = [];
 
     protected function mutateFormDataBeforeCreate(array $data): array

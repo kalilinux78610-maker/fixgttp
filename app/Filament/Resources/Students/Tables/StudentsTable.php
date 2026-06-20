@@ -25,68 +25,27 @@ class StudentsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->contentGrid([
+                'md' => 2,
+                'xl' => 3,
+                '2xl' => 4,
+            ])
+            ->recordClasses(fn () => 'saas-card group')
             ->columns([
-                ImageColumn::make('image')
-                    ->label('Profile')
-                    ->disk('public')
-                    ->circular()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('institute')
-                    ->label('Institute')
-                    ->formatStateUsing(fn(string $state): string => ucfirst($state))
-                    ->badge()
-                    ->color(fn(string $state): string => match ($state) {
-                        'school' => 'primary',
-                        'college' => 'success',
-                        default => 'gray',
-                    })
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('school.name')
-                    ->label('Institute Name')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('user.name')
-                    ->label('Name')
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                // TextColumn::make('admission_number')
-                //     ->label('Admission Number')
-                //     ->searchable()
-                //     ->sortable()
-                //     ->toggleable(isToggledHiddenByDefault: true),
-
-                TextColumn::make('schoolClass.name')
-                    ->label('Class')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('section')
-                    ->label('Section')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('program')
-                    ->label('Program')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('department')
-                    ->label('Department')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('semester')
-                    ->label('Semester')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('roll_number')
-                    ->label('Roll Number')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                IconColumn::make('is_active')
-                    ->label('Active')
-                    ->boolean()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
+                \Filament\Tables\Columns\Layout\View::make('filament.tables.components.student-card')
+                    ->components([
+                        ImageColumn::make('image'),
+                        TextColumn::make('institute')->searchable(),
+                        TextColumn::make('school.name')->searchable(),
+                        TextColumn::make('user.name')->searchable(),
+                        TextColumn::make('schoolClass.name')->searchable(),
+                        TextColumn::make('section')->searchable(),
+                        TextColumn::make('program')->searchable(),
+                        TextColumn::make('department')->searchable(),
+                        TextColumn::make('semester')->searchable(),
+                        TextColumn::make('roll_number')->searchable(),
+                        IconColumn::make('is_active')->boolean(),
+                    ]),
             ])
             ->filters([
                 Filter::make('institute_filter')
@@ -203,7 +162,7 @@ class StudentsTable
                     DeleteBulkAction::make(),
                     BulkAction::make('promote_students')
                         ->label('Promote Students')
-                        ->icon('heroicon-o-academic-cap')
+                        ->icon('phosphor-graduation-cap')
                         ->color('success')
                         ->requiresConfirmation()
                         ->modalHeading('Promote Selected Students')
@@ -305,7 +264,7 @@ class StudentsTable
                 ActionGroup::make([
                     Action::make('export_csv')
                         ->label('CSV')
-                        ->icon('heroicon-o-document-text')
+                        ->icon('phosphor-file-text')
                         ->url(fn($livewire) => route('export.students', array_filter([
                             'format' => 'csv',
                             'search' => $livewire->tableSearch ?? null,
@@ -391,7 +350,8 @@ class StudentsTable
                     ->label('Download')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->button()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->extraAttributes(['class' => '[&_svg]:!text-white [&_svg]:!stroke-white [&_svg]:!fill-white']),
             ]);
     }
 }

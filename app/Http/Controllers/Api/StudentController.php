@@ -31,14 +31,30 @@ class StudentController extends Controller
 
             $perPage = min((int) $request->get('per_page', 20), 100);
 
-            $studentsPaginator = Student::with([
+            $query = Student::with([
                     'user:id,name,email,phone,avatar',
                     'schoolClass:id,name,section',
                     'school:id,name,institute',
                 ])
-                ->where('is_active', true)
-                ->orderBy('roll_number')
-                ->paginate($perPage);
+                ->where('is_active', true);
+
+            $isAdmin = $user->hasRole('Super Admin', 'web') || $user->hasRole('Super Admin', 'api') ||
+                       $user->hasRole('Admin', 'web') || $user->hasRole('Admin', 'api');
+
+            if ($user->hasRole('National Coordinator', 'web') || $user->hasRole('National Coordinator', 'api')) {
+                $query->whereHas('school.nationalCoordinators', function ($q) use ($user) {
+                    $q->where('users.id', $user->id);
+                });
+            } elseif (!$isAdmin) {
+                $schoolId = $user->school_id ?? ($user->faculty ? $user->faculty->school_id : null);
+                if ($schoolId) {
+                    $query->where('school_id', $schoolId);
+                } else {
+                    $query->whereRaw('1 = 0');
+                }
+            }
+
+            $studentsPaginator = $query->orderBy('roll_number')->paginate($perPage);
 
             $transformedItems = collect($studentsPaginator->items())->map(function ($s) {
                 return [

@@ -23,7 +23,7 @@ class CertificateBuilderResource extends Resource
 
     public static function getNavigationIcon(): string
     {
-        return 'heroicon-o-document-text';
+        return 'phosphor-file-text';
     }
 
     public static function getNavigationGroup(): ?string

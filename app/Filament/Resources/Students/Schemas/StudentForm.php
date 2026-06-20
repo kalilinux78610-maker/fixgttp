@@ -30,6 +30,7 @@ class StudentForm
                     ->schema([
                         Select::make('institute')
                             ->label('Institute')
+                            ->prefixIcon('heroicon-o-academic-cap')
                             ->options([
                                 'school' => 'School',
                                 'college' => 'College',
@@ -65,6 +66,7 @@ class StudentForm
                             ->label(fn(Get $get) => $get('institute') === 'college'
                                 ? 'College'
                                 : 'School')
+                            ->prefixIcon('heroicon-o-building-library')
                             ->options(function (Get $get) use ($user) {
 
                                 $query = School::query()
@@ -110,6 +112,7 @@ class StudentForm
                         // Only for School
                         Select::make('class_group')
                             ->label('Class')
+                            ->prefixIcon('heroicon-o-book-open')
                             ->options(function (Get $get) {
                                 return \App\Models\SchoolClass::where('institute', 'school')
                                     ->where('school_id', $get('school_id'))
@@ -142,6 +145,7 @@ class StudentForm
 
                         Select::make('section')
                             ->label('Section')
+                            ->prefixIcon('heroicon-o-rectangle-group')
                             ->extraInputAttributes(['required' => false])
                             ->options(function (Get $get) {
                                 if (blank($get('class_group'))) {
@@ -237,10 +241,12 @@ class StudentForm
                     ->aside()
                     ->schema([
                         TextInput::make('name')
+                            ->prefixIcon('heroicon-o-user')
                             ->required()
                             ->extraInputAttributes(['required' => false]),
 
                         TextInput::make('email')
+                            ->prefixIcon('heroicon-o-envelope')
                             ->email()
                             ->required()
                             ->extraInputAttributes(['required' => false])
@@ -252,6 +258,7 @@ class StudentForm
 
                         TextInput::make('passport_number')
                             ->label('Passport Number')
+                            ->prefixIcon('heroicon-o-identification')
                             ->maxLength(30)
                             ->minLength(6)
                             ->rule('regex:/^[A-Za-z0-9]{8}$/')
@@ -278,6 +285,7 @@ class StudentForm
                             ->label(fn(Get $get) => $get('institute') === 'college'
                                 ? 'Enrollment Number'
                                 : 'Roll Number')
+                            ->prefixIcon('heroicon-o-hashtag')
                             ->live()
                             ->maxLength(255)
                             ->extraInputAttributes(['required' => false])
@@ -357,6 +365,7 @@ class StudentForm
                     ->schema([
                         TextInput::make('mobile_number')
                             ->label('Mobile Number')
+                            ->prefixIcon('heroicon-o-phone')
                             ->live()
                             ->afterStateUpdated(
                                 fn($state, $set) =>
@@ -432,7 +441,7 @@ class StudentForm
                             ->helperText('Maximum file size: 2 MB')
                             ->validationMessages(FileUploadLimits::imageMessages()),
 
-                        Toggle::make('is_active')
+                        Toggle::make('is_active')->onColor('success')->offColor('danger')
                             ->default(true),
                     ]),
             ]);

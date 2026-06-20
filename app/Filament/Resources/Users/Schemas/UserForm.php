@@ -201,7 +201,7 @@ class UserForm
                             ->helperText('Maximum file size: 2 MB')
                             ->validationMessages(FileUploadLimits::imageMessages()),
 
-                        Toggle::make('is_active')
+                        Toggle::make('is_active')->onColor('success')->offColor('danger')
                             ->default(true),
                     ]),
             ]);  

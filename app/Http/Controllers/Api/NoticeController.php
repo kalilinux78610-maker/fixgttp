@@ -24,9 +24,19 @@ class NoticeController extends Controller
 
             $perPage = min((int) $request->get('per_page', 20), 100);
 
-            $noticesPaginator = Notice::with('createdBy:id,name')
-                ->latest('publish_at')
-                ->paginate($perPage);
+            $query = Notice::with('createdBy:id,name')->latest('publish_at');
+
+            $isAdmin = $user->hasRole('Super Admin', 'web') || $user->hasRole('Super Admin', 'api') ||
+                       $user->hasRole('Admin', 'web') || $user->hasRole('Admin', 'api') ||
+                       $user->hasRole('National Coordinator', 'web') || $user->hasRole('National Coordinator', 'api');
+
+            if ($user->isStudentAccount() && $user->student) {
+                $query->forStudent($user->student);
+            } elseif (!$isAdmin && $user->school_id) {
+                $query->visibleTo($user->school_id);
+            }
+
+            $noticesPaginator = $query->paginate($perPage);
 
             // Pre-fetch schools to avoid N+1
             $allSchoolIds = [];

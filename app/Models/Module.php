@@ -12,7 +12,6 @@ class Module extends Model
 
     /** @var list<string> */
     protected const STANDALONE_CONTENT_FIELDS = [
-        'type',
         'overview',
         'external_url',
         'file_path',
