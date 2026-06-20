@@ -286,7 +286,7 @@ class CurriculumApi
     public static function submissionProgressFields(?StudentProgress $submission): array
     {
         return [
-            'status' => $submission?->status ?? 'pending',
+            'submission_status' => $submission?->status,
             'submission_id' => $submission?->id,
             'proof_url' => $submission?->file_path ? self::storageUrl($submission->file_path) : null,
             'submitted_at' => $submission?->submitted_at,

@@ -148,21 +148,15 @@ class User extends Authenticatable implements HasEmailAuthentication, JWTSubject
     }
 
     /**
-     * Staff who may view other students' reports and approve/reject submissions (Filament + API).
+     * Determine if the user has permission to review student progress submissions.
+     * Both Coordinators and Super Admins share the review queue.
+     *
+     * @return bool
      */
     public function canReviewStudentSubmissions(): bool
     {
-        if ($this->can('edit_student_reports') || $this->can('view_student_reports')) {
-            return true;
-        }
-
-        return $this->hasAnyRole([
-            'Super Admin',
-            'Admin',
-            'Principal',
-            'National Coordinator',
-            'Faculty',
-        ], 'web');
+        $roleName = strtolower($this->role ?? $this->role_name ?? '');
+        return in_array($roleName, ['coordinator', 'national coordinator', 'admin', 'super admin', 'superadmin', 'principal', 'faculty']);
     }
 
     public function mcqAttempts(): HasMany

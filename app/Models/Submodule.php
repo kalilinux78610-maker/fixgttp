@@ -206,19 +206,6 @@ class Submodule extends Model
                 ->exists();
         }
 
-        $criteriaIds = $module->criterias()->pluck('id');
-
-        if ($criteriaIds->isNotEmpty()) {
-            $approvedCount = $this->studentProgress()
-                ->where('user_id', $userId)
-                ->where('status', 'approved')
-                ->whereIn('criteria_id', $criteriaIds)
-                ->distinct()
-                ->count('criteria_id');
-
-            return $approvedCount >= $criteriaIds->count();
-        }
-
         return $this->studentProgress()
             ->where('user_id', $userId)
             ->where('status', 'approved')

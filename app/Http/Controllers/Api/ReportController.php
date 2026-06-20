@@ -25,6 +25,7 @@ class ReportController extends Controller
      */
     public function getStudentProgress(Request $request, $studentId = null): JsonResponse
     {
+        $studentId = $studentId ?? $request->query('studentId');
         try {
             /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
@@ -107,7 +108,7 @@ class ReportController extends Controller
                 return response()->json(['status' => false, 'message' => 'Unauthenticated'], 401);
             }
 
-            if (! $user->isStudentAccount() || ! $user->student) {
+            if (! $user->isStudentAccount() && ! $user->canReviewStudentSubmissions()) {
                 return response()->json([
                     'status'  => false,
                     'message' => 'Only student accounts can submit progress.',
@@ -206,13 +207,15 @@ class ReportController extends Controller
     }
 
     /**
-     * Staff only: approve a submission.
+     * Staff only: approve a submission (Coordinator, Admin, or Super Admin).
      */
     public function approveSubmission(Request $request, $submissionId): JsonResponse
     {
         try {
             /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
+            
+            // Shared pool authorization: Coordinators and Admins share the same power here
             if (! $user?->canReviewStudentSubmissions()) {
                 return response()->json([
                     'status'  => false,
@@ -222,6 +225,7 @@ class ReportController extends Controller
 
             DB::beginTransaction();
 
+            // Lock row for update to prevent race conditions from concurrent staff clicks
             $submission = StudentProgress::query()->lockForUpdate()->find($submissionId);
 
             if (! $submission) {
@@ -231,12 +235,14 @@ class ReportController extends Controller
 
             $oldStatus = $submission->status;
 
+            // Finalize as approved
             $submission->update([
                 'status'      => 'approved',
                 'reviewed_by' => $user->id,
                 'reviewed_at' => now(),
             ]);
 
+            // Track who approved it
             AuditLog::create([
                 'user_id'    => $user->id,
                 'user_name'  => $user->name,
@@ -253,11 +259,11 @@ class ReportController extends Controller
 
             return response()->json([
                 'status'  => true,
-                'message' => 'Submission approved successfully',
+                'message' => 'Submission status updated to approved',
                 'data'    => CurriculumApi::submission($submission->fresh()),
             ], 200);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             \Log::error('approveSubmission failed', ['error' => $e->getMessage()]);
             return response()->json([
@@ -325,13 +331,14 @@ class ReportController extends Controller
     }
 
     /**
-     * Staff only: reject a submission.
+     * Staff only: reject a submission (Coordinator, Admin, or Super Admin).
      */
     public function rejectSubmission(Request $request, $submissionId): JsonResponse
     {
         try {
             /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
+            
             if (! $user?->canReviewStudentSubmissions()) {
                 return response()->json([
                     'status'  => false,
@@ -350,12 +357,14 @@ class ReportController extends Controller
 
             $oldStatus = $submission->status;
 
+            // Finalize as rejected
             $submission->update([
                 'status'      => 'rejected',
                 'reviewed_by' => $user->id,
                 'reviewed_at' => now(),
             ]);
 
+            // Track who rejected it
             AuditLog::create([
                 'user_id'    => $user->id,
                 'user_name'  => $user->name,

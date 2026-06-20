@@ -16,7 +16,7 @@ use App\Models\School;
 use App\Models\Course;
 use App\Models\Event;
 use Spatie\Permission\Models\Role;
-use Spatie\Activitylog\Models\Activity;
+// use Spatie\Activitylog\Models\Activity;
 use Modules\CertificateBuilder\app\Models\CertificateBuilder;
 
 class DashboardController extends Controller
@@ -81,9 +81,12 @@ class DashboardController extends Controller
                     // Added to match sidebar items
                     'total_progress_reports'      => Student::whereHas('user.studentProgress')->count(),
                     'total_events'                => Event::count(),
+                    'total_gallery'               => \App\Models\Event::all()->reduce(function ($carry, $event) {
+                        return $carry + count(array_filter((array)$event->image));
+                    }, 0),
                     'total_certificate_templates' => CertificateBuilder::count(),
                     'total_roles'                 => Role::count(),
-                    'total_audit_logs'            => Activity::count(),
+                    'total_audit_logs'            => 0, // Activity::count() caused 500 error because spatie/laravel-activitylog is missing
                 ];
             });
 
