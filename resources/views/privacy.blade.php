@@ -193,7 +193,7 @@
         <p>Upon graduation, leaving the institution, or requesting account deletion, your data will be archived or permanently deleted in accordance with applicable academic record compliance requirements. Deletion requests are processed within 7 business days of receipt.</p>
         
         <h2>6. Children's Privacy</h2>
-        <p>The GTTP platform may enroll students under the age of 18. For minor users, we collect Parent/Guardian contact information to ensure appropriate parental oversight and consent. If you are a parent or guardian and believe your child’s data has been collected without appropriate consent, please contact us immediately at privacy@efsouls.com.</p>
+        <p>The GTTP platform may enroll students under the age of 18. For minor users, we collect Parent/Guardian contact information to ensure appropriate parental oversight and consent. If you are a parent or guardian and believe your child’s data has been collected without appropriate consent, please contact us immediately at info@gttpindia.org.</p>
         
         <h2>7. Your Rights</h2>
         <p>Depending on your country or region, you may have the right to:</p>
@@ -202,7 +202,7 @@
         <p><strong>Delete:</strong> Request erasure of your data (subject to academic record-keeping obligations).</p>
         <p><strong>Export:</strong> Receive a portable copy of your data.</p>
         <p><strong>Withdraw:</strong> Withdraw consent where processing is based on consent.</p>
-        <p>To exercise any of these rights, contact us at: privacy@efsouls.com</p>
+        <p>To exercise any of these rights, contact us at: info@gttpindia.org</p>
         
         <h2>8. Account Deletion Policy</h2>
         <h3>8.1 Your Right to Delete Your Account</h3>
@@ -211,7 +211,7 @@
         <h3>8.2 How to Submit a Deletion Request</h3>
         <p>You may request account deletion through any of the following methods:</p>
         <p><strong>In-App Request:</strong> Navigate to Settings → Account → Delete Account within the GTTP app and follow the on-screen steps.</p>
-        <p><strong>Email Request:</strong> Send an email to privacy@efsouls.com with the subject line “Account Deletion Request”. Include your full name, registered email address, and Student/User ID.</p>
+        <p><strong>Email Request:</strong> Send an email to info@gttpindia.org with the subject line “Account Deletion Request”. Include your full name, registered email address, and Student/User ID.</p>
         <p><strong>Official Form:</strong> Complete and submit the GTTP Account Deletion Request Form, available within the app or from your institution’s Coordinator/Principal.</p>
         <p><strong>Via Your Institution:</strong> Contact your assigned Faculty, Coordinator, or Principal to initiate deletion on your behalf.</p>
         
@@ -222,7 +222,7 @@
         <p><strong>Fraud Prevention:</strong> Minimal data may be retained for up to 90 days to prevent fraudulent re-registration.</p>
         
         <h3>8.5 Minor / Under-18 Account Deletion</h3>
-        <p>For accounts belonging to users under 18 years of age, the deletion request must be accompanied by Parent/Guardian authorisation. A Parent/Guardian may also independently submit a deletion request on behalf of their child by contacting privacy@efsouls.com.</p>
+        <p>For accounts belonging to users under 18 years of age, the deletion request must be accompanied by Parent/Guardian authorisation. A Parent/Guardian may also independently submit a deletion request on behalf of their child by contacting info@gttpindia.org.</p>
         
         <h2>9. Third-Party Services</h2>
         <p>GTTP course modules may include embedded YouTube videos or links to external websites. This Privacy Policy does not cover those third-party services. We recommend reviewing the privacy policies of any external site you visit through the app.</p>
@@ -237,14 +237,14 @@
         <p><strong>App Tracking Transparency (ATT):</strong> GTTP does not use Apple’s AppTrackingTransparency framework because the app does not track users across other companies’ apps or websites. No ATT permission prompt is shown.</p>
         <p><strong>No Cross-App Tracking:</strong> The app does NOT track users across third-party apps or websites for advertising purposes.</p>
         <p><strong>No Targeted Advertising:</strong> The app does NOT use data for targeted advertising.</p>
-        <p><strong>Account Deletion:</strong> Users can request deletion in-app (Settings → Account → Delete Account) or via email to privacy@efsouls.com.</p>
+        <p><strong>Account Deletion:</strong> Users can request deletion in-app (Settings → Account → Delete Account) or via email to info@gttpindia.org.</p>
         
         <h3>Google Play Store Disclosures</h3>
         <p>In compliance with Google Play’s Data Safety requirements:</p>
         <p><strong>Third-Party SDK Disclosure:</strong> The data types and purposes listed above, including those attributable to embedded third-party SDKs (Google Fonts, YouTube), are reflected consistently in our Play Console Data Safety form.</p>
         <p>Data is not sold to third parties.</p>
         <p>Data is not used for advertising or marketing.</p>
-        <p>Users can request deletion at any time via in-app settings or by emailing privacy@efsouls.com.</p>
+        <p>Users can request deletion at any time via in-app settings or by emailing info@gttpindia.org.</p>
         <p>Data is encrypted in transit (HTTPS/TLS) and at rest on-device (AES).</p>
         
         <h2>12. Policy Updates</h2>
@@ -253,7 +253,15 @@
         <div class="contact-info">
             <h2>13. Contact Us</h2>
             <p>For any privacy-related questions, concerns, data requests, or account deletion, please contact us at:</p>
-            <p><strong>Email:</strong> privacy@efsouls.com</p>
+            <p><strong>Email:</strong> info@gttpindia.org</p>
+            <p><strong>Phone:</strong> +91 9879011399</p>
+            <p><strong>Address:</strong><br>
+            GTTP India,<br>
+            Near Bhesan Railway Crossing,<br>
+            CIS Barbodhan Road,<br>
+            Opp. Segvachhama Bus Stop<br>
+            Hazira Sayan Ring Road,<br>
+            SURAT - 395 005 - GUJARAT - INDIA</p>
         </div>
     </div>
 
