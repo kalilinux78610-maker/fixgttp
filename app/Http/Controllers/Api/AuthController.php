@@ -204,6 +204,27 @@ class AuthController extends Controller
     }
 
     /**
+     * Refresh JWT Token
+     */
+    public function refresh()
+    {
+        try {
+            $token = auth('api')->refresh();
+            return response()->json([
+                'status' => true,
+                'token' => $token,
+                'refresh_token' => $token,
+                'message' => 'Token refreshed successfully.',
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Token cannot be refreshed: ' . $e->getMessage()
+            ], 401);
+        }
+    }
+
+    /**
      * Logout
      */
     public function logout()

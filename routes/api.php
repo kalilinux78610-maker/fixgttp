@@ -28,6 +28,9 @@ Route::prefix('auth')->group(function () {
     Route::post('reset-password',   [AuthController::class, 'resetPassword']);
 });
 
+// Refresh token route used by mobile app
+Route::post('refresh', [AuthController::class, 'refresh']);
+
 // ─── Protected Routes (JWT) ───────────────────────────────────────────────────
 Route::middleware('auth:api')->group(function () {
 
