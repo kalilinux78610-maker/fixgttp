@@ -72,6 +72,7 @@ class Notice extends Model
             $q->where(function($sq) use ($student) {
                 $sq->where('school_id', $student->school_id)
                   ->orWhereJsonContains('school_ids', (string) $student->school_id)
+                  ->orWhereJsonContains('school_ids', (int) $student->school_id)
                   ->orWhere(fn($ssq) => $ssq->whereNull('school_id')->whereNull('school_ids'));
             });
             
@@ -82,7 +83,7 @@ class Notice extends Model
             });
 
             // Academic targeting
-            if ($student->institute === 'School') {
+            if (strtolower($student->institute) === 'school') {
                 $q->where(function($sq) use ($student) {
                     $sq->whereNull('target_class')->orWhereJsonContains('target_class', $student->schoolClass?->name);
                 })->where(function($sq) use ($student) {

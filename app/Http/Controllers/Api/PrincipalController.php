@@ -97,6 +97,7 @@ class PrincipalController extends Controller
                 'semester'         => $s->semester,
                 'program'          => $s->program,
                 'section'          => $s->section,
+                'progress_percentage' => $s->calculateOverallProgress(),
             ]);
 
             $facultiesPaginator = Faculty::with(['user:id,name,email,phone,avatar'])

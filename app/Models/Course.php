@@ -99,12 +99,8 @@ class Course extends Model
         return $query
             ->where('status', 'published')
             ->where(function (Builder $q) use ($student): void {
-                $q->where('enrollment_type', 'open')
-                    ->orWhere(function (Builder $sq) use ($student): void {
-                        $sq->where('enrollment_type', 'invite')
-                            ->whereHas('institutes', fn(Builder $iq) => $iq->where('schools.id', $student->school_id));
-                    })
-                    ->orWhereHas('studentProgress', fn(Builder $sq) => $sq->where('user_id', $student->user_id));
+                $q->whereHas('enrolledUsers', fn(Builder $sq) => $sq->where('users.id', $student->user_id))
+                  ->orWhereHas('studentProgress', fn(Builder $sq) => $sq->where('user_id', $student->user_id));
             });
     }
 
@@ -185,15 +181,32 @@ class Course extends Model
             ? $this->modules
             : $this->modules()->with('submodules')->get();
 
-        $total = $modules->count();
-        if ($total === 0) {
+        if ($modules->isEmpty()) {
             return 0;
         }
 
-        $completed = $modules->filter(
-            fn(Module $module): bool => $module->isCompletedByUser($userId)
-        )->count();
+        $totalItems = 0;
+        $completedItems = 0;
 
-        return round(($completed / $total) * 100, 2);
+        foreach ($modules as $module) {
+            if ($module->usesSubmodules()) {
+                $submodules = $module->submodules;
+                $totalItems += $submodules->count();
+                $completedItems += $submodules->filter(
+                    fn($submodule) => $submodule->isCompletedByUser($userId)
+                )->count();
+            } else {
+                $totalItems += 1;
+                if ($module->isCompletedByUser($userId)) {
+                    $completedItems += 1;
+                }
+            }
+        }
+
+        if ($totalItems === 0) {
+            return 0;
+        }
+
+        return round(($completedItems / $totalItems) * 100, 2);
     }
 }

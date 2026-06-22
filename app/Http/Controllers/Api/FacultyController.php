@@ -179,6 +179,7 @@ class FacultyController extends Controller
                 'semester'         => $s->semester,
                 'program'          => $s->program,
                 'section'          => $s->section,
+                'progress_percentage' => $s->calculateOverallProgress(),
             ]);
 
             return response()->json([

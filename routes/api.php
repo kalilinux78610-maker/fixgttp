@@ -46,10 +46,27 @@ Route::middleware('auth:api')->group(function () {
     Route::get('notices',      [NoticeController::class,      'index']);
     Route::get('schools',      [SchoolController::class,      'index']);
     Route::get('students',     [StudentController::class,     'index']);
+    Route::get('students/{student}/courses', [StudentController::class, 'courses']);
     Route::get('classes',      [ClassController::class,       'index']);
     Route::get('courses',      [CourseController::class,      'index']);
+
+    // Certificates API
+    Route::get('certificates', function() {
+        $user = auth('api')->user();
+        $certificates = ($user && $user->student) ? \App\Models\Certificate::where('student_id', $user->student->id)->get() : [];
+        return response()->json(['status' => true, 'data' => $certificates]);
+    });
+    Route::get('v1/certificates', function() {
+        $user = auth('api')->user();
+        $certificates = ($user && $user->student) ? \App\Models\Certificate::where('student_id', $user->student->id)->get() : [];
+        return response()->json(['status' => true, 'data' => $certificates]);
+    });
     Route::get('courses/{id}', [CourseController::class,      'show']);
     Route::post('courses/{id}/enroll', [CourseController::class, 'enroll']);
+    Route::post('courses/{courseId}/modules/{moduleId}/submodules/{submoduleId}/complete', [CourseController::class, 'completeSubmodule']);
+    Route::post('courses/{courseId}/modules/{moduleId}/quiz/submit', [CourseController::class, 'submitQuiz']);
+    Route::post('courses/{courseId}/modules/{moduleId}/submodules/{submoduleId}/quiz/submit', [CourseController::class, 'submitQuiz']);
+    Route::get('faculty/courses/{id}/students', [CourseController::class, 'courseStudents']);
     Route::get('events',       [EventController::class,       'index']);
     Route::get('events/{id}',  [EventController::class,       'show']);
 

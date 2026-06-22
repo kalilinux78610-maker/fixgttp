@@ -177,4 +177,241 @@ class CourseController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Mark a session (submodule) as instantly complete for the authenticated student.
+     */
+    public function completeSubmodule(Request $request, $courseId, $moduleId, $submoduleId): JsonResponse
+    {
+        try {
+            /** @var \App\Models\User|null $user */
+            $user = auth('api')->user();
+            if (! $user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized',
+                ], 401);
+            }
+
+            if (! $user->isStudentAccount() && ! $user->canReviewStudentSubmissions()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Only student accounts can complete sessions.',
+                ], 403);
+            }
+
+            $course = Course::find($courseId);
+            if (! $course || ! $course->isAccessibleToUser($user)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You do not have access to this course.',
+                ], 403);
+            }
+
+            $module = \App\Models\Module::find($moduleId);
+            if (! $module || (int) $module->course_id !== (int) $courseId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Module not found or does not belong to this course.',
+                ], 404);
+            }
+
+            $submodule = \App\Models\Submodule::find($submoduleId);
+            if (! $submodule || (int) $submodule->module_id !== (int) $moduleId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Session not found or does not belong to this module.',
+                ], 404);
+            }
+
+            $submission = \App\Models\StudentProgress::query()
+                ->where('user_id', $user->id)
+                ->where('course_id', $courseId)
+                ->where('module_id', $moduleId)
+                ->where('submodule_id', $submoduleId)
+                ->first();
+
+            if ($submission && $submission->status === 'approved') {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Session is already marked as complete.',
+                ], 200);
+            }
+
+            $isPending = false;
+            $type = strtolower($submodule->type ?? '');
+            if ($submodule->requires_proof_upload || str_contains($type, 'assignment') || str_contains($type, 'report upload') || str_contains($type, 'submission')) {
+                $isPending = true;
+            }
+
+            $attributes = [
+                'user_id'         => $user->id,
+                'course_id'       => $courseId,
+                'module_id'       => $moduleId,
+                'submodule_id'    => $submoduleId,
+                'status'          => $isPending ? 'pending' : 'approved',
+                'submitted_at'    => now(),
+                'reviewed_at'     => $isPending ? null : now(),
+            ];
+
+            if ($request->has('activityTitle')) {
+                $attributes['admin_note'] = $request->input('activityTitle'); // Using admin_note or submitted_value for tracking
+            }
+
+            if ($submission) {
+                $submission->update($attributes);
+            } else {
+                \App\Models\StudentProgress::create($attributes);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Session successfully marked as complete.',
+            ], 200);
+
+        } catch (\Exception $e) {
+            Log::error('Course completeSubmodule failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
+        }
+    }
+
+    /**
+     * Submit a module or submodule quiz.
+     */
+    public function submitQuiz(Request $request, $courseId, $moduleId, $submoduleId = null): JsonResponse
+    {
+        try {
+            $user = auth('api')->user();
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthenticated',
+                ], 403);
+            }
+
+            $course = Course::find($courseId);
+            if (! $course || ! $course->isAccessibleToUser($user)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You do not have access to this course.',
+                ], 403);
+            }
+
+            $module = \App\Models\Module::find($moduleId);
+            if (! $module || (int) $module->course_id !== (int) $courseId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Module not found or does not belong to this course.',
+                ], 404);
+            }
+
+            if ($submoduleId) {
+                $submodule = \App\Models\Submodule::find($submoduleId);
+                if (! $submodule || (int) $submodule->module_id !== (int) $moduleId) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Session not found or does not belong to this module.',
+                    ], 404);
+                }
+            }
+
+            $passed = filter_var($request->input('passed'), FILTER_VALIDATE_BOOLEAN);
+            $score = $request->input('score_percentage');
+
+            $attributes = [
+                'user_id'         => $user->id,
+                'course_id'       => $courseId,
+                'module_id'       => $moduleId,
+                'submodule_id'    => $submoduleId,
+                'status'          => $passed ? 'approved' : 'rejected',
+                'submitted_value' => 'Quiz Score: ' . $score . '%',
+                'submitted_at'    => now(),
+                'reviewed_at'     => now(),
+            ];
+
+            $query = \App\Models\StudentProgress::query()
+                ->where('user_id', $user->id)
+                ->where('course_id', $courseId)
+                ->where('module_id', $moduleId);
+            
+            if ($submoduleId) {
+                $query->where('submodule_id', $submoduleId);
+            } else {
+                $query->whereNull('submodule_id');
+            }
+
+            $submission = $query->first();
+
+            if ($submission) {
+                $submission->update($attributes);
+            } else {
+                \App\Models\StudentProgress::create($attributes);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Quiz submitted successfully.',
+            ], 200);
+
+        } catch (\Exception $e) {
+            Log::error('Course submitQuiz failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
+        }
+    }
+
+    /**
+     * Get students enrolled in a course.
+     */
+    public function courseStudents(Request $request, $id): JsonResponse
+    {
+        try {
+            $user = auth('api')->user();
+            $course = Course::findOrFail($id);
+
+            $userIds = $course->enrolledUsers()->pluck('users.id');
+            
+            $students = \App\Models\Student::with(['user', 'school', 'schoolClass'])
+                ->whereIn('user_id', $userIds)
+                ->when($user->hasRole('Principal', 'web') || $user->hasRole('Faculty', 'web'), function($q) use ($user) {
+                    return $q->where('school_id', $user->school_id);
+                })
+                ->get();
+            
+            $data = $students->map(function ($student) use ($course) {
+                return [
+                    'id'               => $student->id,
+                    'student_id'       => $student->id,
+                    'name'             => $student->user?->name,
+                    'email'            => $student->user?->email,
+                    'roll_no'          => $student->roll_number,
+                    'roll_number'      => $student->roll_number,
+                    'admission_number' => $student->admission_number,
+                    'school_name'      => $student->school?->name,
+                    'class'            => $student->schoolClass?->name,
+                    'class_name'       => $student->schoolClass?->name,
+                    'image'            => $student->image ? asset('storage/' . $student->image) : null,
+                    'progress_percent' => round($course->calculateProgress($student->user_id)),
+                ];
+            });
+
+            return response()->json([
+                'status'  => true,
+                'message' => 'Enrolled students fetched successfully.',
+                'data'    => $data,
+            ], 200);
+
+        } catch (\Exception $e) {
+            Log::error('Course students fetch failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.',
+            ], 500);
+        }
+    }
 }

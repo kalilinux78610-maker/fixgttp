@@ -88,6 +88,9 @@ class StudentController extends Controller
                     'institute_name' => $s->school?->name,
                     'institute_type' => $s->school?->institute,
 
+                    // Progress Details
+                    'progress_percentage' => $s->calculateOverallProgress(),
+
                     // Parent Details
                     'parent_name' => $s->parent_name,
                     'parent_mobile' => $s->parent_mobile,
@@ -127,6 +130,45 @@ class StudentController extends Controller
             return response()->json([
                 'status'  => false,
                 'message' => 'Something went wrong. Please try again.',
+            ], 500);
+        }
+    }
+
+    public function courses(Request $request, $id): JsonResponse
+    {
+        try {
+            $student = Student::find($id);
+            if (!$student) {
+                return response()->json(['status' => false, 'message' => 'Student not found.'], 404);
+            }
+
+            $user = $student->user;
+            if (!$user) {
+                return response()->json(['status' => false, 'message' => 'User associated with student not found.'], 404);
+            }
+
+            $courses = \App\Models\Course::publishedForUser($user)
+                ->whereHas('enrolledUsers', fn($q) => $q->where('users.id', $user->id))
+                ->get();
+
+            $data = $courses->map(function ($course) use ($user) {
+                return [
+                    'id' => $course->id,
+                    'title' => $course->title,
+                    'progress_percentage' => $course->calculateProgress($user->id),
+                ];
+            });
+
+            return response()->json([
+                'status' => true,
+                'data' => $data
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Student courses failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status' => false,
+                'message' => 'Something went wrong.'
             ], 500);
         }
     }

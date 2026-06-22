@@ -88,4 +88,26 @@ class Student extends Model
     {
         return $query->where('is_active', false);
     }
+
+    /**
+     * Calculate the average progress across all enrolled courses for this student.
+     */
+    public function calculateOverallProgress(): int
+    {
+        $user = $this->user;
+        if (!$user) return 0;
+
+        $courses = \App\Models\Course::visibleInStudentReport($this)
+            ->with(['modules.submodules'])
+            ->get();
+
+        if ($courses->isEmpty()) return 0;
+
+        $totalProgress = 0;
+        foreach ($courses as $course) {
+            $totalProgress += $course->calculateProgress($user->id);
+        }
+
+        return (int) round($totalProgress / $courses->count());
+    }
 }

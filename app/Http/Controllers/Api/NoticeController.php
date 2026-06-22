@@ -24,19 +24,37 @@ class NoticeController extends Controller
 
             $perPage = min((int) $request->get('per_page', 20), 100);
 
-            $query = Notice::with('createdBy:id,name')->latest('publish_at');
+            $query = Notice::with('createdBy:id,name')->published();
 
-            $isAdmin = $user->hasRole('Super Admin', 'web') || $user->hasRole('Super Admin', 'api') ||
-                       $user->hasRole('Admin', 'web') || $user->hasRole('Admin', 'api') ||
-                       $user->hasRole('National Coordinator', 'web') || $user->hasRole('National Coordinator', 'api');
+            $isAdmin = $user->hasRole(['Super Admin', 'Admin', 'National Coordinator'], 'web') || 
+                       $user->hasRole(['Super Admin', 'Admin', 'National Coordinator'], 'api');
 
-            if ($user->isStudentAccount() && $user->student) {
-                $query->forStudent($user->student);
-            } elseif (!$isAdmin && $user->school_id) {
+            if ($isAdmin) {
+                // Admins see all published notices
+            } elseif ($user->isStudentAccount()) {
+                $student = $user->student;
+                if ($student) {
+                    $query->forStudent($student);
+                } else {
+                    $query->global();
+                }
+            } elseif ($user->hasRole(['Principal', 'principal'], 'web') || $user->hasRole(['Principal', 'principal'], 'api')) {
+                if ($user->school_id) {
+                    $query->visibleTo($user->school_id)->forAudience('principals');
+                } else {
+                    $query->global()->forAudience('principals');
+                }
+            } elseif ($user->hasRole(['Faculty', 'faculty'], 'web') || $user->hasRole(['Faculty', 'faculty'], 'api')) {
+                if ($user->school_id) {
+                    $query->visibleTo($user->school_id)->forAudience('faculty');
+                } else {
+                    $query->global()->forAudience('faculty');
+                }
+            } elseif ($user->school_id) {
                 $query->visibleTo($user->school_id);
             }
 
-            $noticesPaginator = $query->paginate($perPage);
+            $noticesPaginator = $query->latest('publish_at')->paginate($perPage);
 
             // Pre-fetch schools to avoid N+1
             $allSchoolIds = [];

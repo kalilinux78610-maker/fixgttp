@@ -39,7 +39,7 @@ class AuthController extends Controller
             $user = User::where('email', $validated['email'])->first();
 
             if (!$user) {
-                Hash::check($validated['password'], 'dummy_hash_to_prevent_timing_attack_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx');
+                Hash::check($validated['password'], '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi');
                 RateLimiter::hit($throttleKey, 60);
                 return response()->json([
                     'status'  => false,

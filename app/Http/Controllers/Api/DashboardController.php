@@ -81,6 +81,9 @@ class DashboardController extends Controller
                     // Added to match sidebar items
                     'total_progress_reports'      => Student::whereHas('user.studentProgress')->count(),
                     'total_events'                => Event::count(),
+                    'total_gallery'               => \App\Models\Event::all()->reduce(function ($carry, $event) {
+                        return $carry + count(array_filter((array)$event->image));
+                    }, 0),
                     'total_certificate_templates' => CertificateBuilder::count(),
                     'total_roles'                 => Role::count(),
                     'total_audit_logs'            => AuditLog::count(),
