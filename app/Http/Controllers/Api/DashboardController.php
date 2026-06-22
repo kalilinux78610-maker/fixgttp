@@ -46,7 +46,7 @@ class DashboardController extends Controller
                 $totalSchools  = School::count();
                 $totalStudents = $isSuperAdmin
                     ? Student::count()
-                    : Student::where('school_id', $schoolId)->count();
+                    : Student::query()->where('school_id', $schoolId)->count();
 
                 return [
                     'total_schools'      => $totalSchools,
@@ -57,11 +57,11 @@ class DashboardController extends Controller
 
                     'total_classes'      => $isSuperAdmin
                         ? SchoolClass::count()
-                        : SchoolClass::where('school_id', $schoolId)->count(),
+                        : SchoolClass::query()->where('school_id', $schoolId)->count(),
 
                     'total_notices'      => $isSuperAdmin
                         ? Notice::count()
-                        : Notice::where('school_id', $schoolId)->count(),
+                        : Notice::query()->where('school_id', $schoolId)->count(),
 
                     'total_certificates' => $isSuperAdmin
                         ? DB::table('certificates')->count()
@@ -72,14 +72,14 @@ class DashboardController extends Controller
 
                     'total_users'        => $isSuperAdmin
                         ? User::count()
-                        : User::where('school_id', $schoolId)->count(),
+                        : User::query()->where('school_id', $schoolId)->count(),
 
                     'total_principals' => User::role('Principal', 'web')->count(),
                     'total_faculties'  => User::role('Faculty', 'web')->count(),
                     'total_courses'    => Course::count(),
                     
                     // Added to match sidebar items
-                    'total_progress_reports'      => Student::whereHas('user.studentProgress')->count(),
+                    'total_progress_reports'      => Student::query()->whereHas('user.studentProgress')->count(),
                     'total_events'                => Event::count(),
                     'total_gallery'               => \App\Models\Event::all()->reduce(function ($carry, $event) {
                         return $carry + count(array_filter((array)$event->image));

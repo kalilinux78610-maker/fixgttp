@@ -69,7 +69,7 @@ class FacultiesTable
                             ->options(function () {
                                 /** @var \App\Models\User $user */
                                 $user = Auth::user();
-                                $query = School::where('institute', 'school');
+                                $query = School::query()->where('institute', 'school');
                                 if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
                                     // No restriction
                                 } elseif ($user->coordinatedSchools()->exists()) {
@@ -86,7 +86,7 @@ class FacultiesTable
                             ->options(function () {
                                 /** @var \App\Models\User $user */
                                 $user = Auth::user();
-                                $query = School::where('institute', 'college');
+                                $query = School::query()->where('institute', 'college');
                                 if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
                                     // No restriction
                                 } elseif ($user->coordinatedSchools()->exists()) {

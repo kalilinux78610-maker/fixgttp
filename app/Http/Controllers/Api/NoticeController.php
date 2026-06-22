@@ -7,6 +7,7 @@ use App\Models\Notice;
 use App\Models\School;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class NoticeController extends Controller
 {
@@ -22,7 +23,7 @@ class NoticeController extends Controller
                 ], 401);
             }
 
-            $perPage = min((int) $request->get('per_page', 20), 100);
+            $perPage = min((int) $request->input('per_page', 20), 100);
 
             $query = Notice::with('createdBy:id,name')->published();
 
@@ -60,7 +61,7 @@ class NoticeController extends Controller
             $allSchoolIds = [];
             foreach ($noticesPaginator->items() as $n) {
                 if (!empty($n->school_ids)) {
-                    $ids = is_array($n->school_ids) ? $n->school_ids : json_decode($n->school_ids, true);
+                    $ids = is_array($n->school_ids) ? $n->school_ids : (is_string($n->school_ids) ? json_decode($n->school_ids, true) : []);
                     if (is_array($ids)) {
                         $allSchoolIds = array_merge($allSchoolIds, $ids);
                     }
@@ -78,7 +79,7 @@ class NoticeController extends Controller
                 if (!empty($n->school_ids)) {
                     $schoolIds = is_array($n->school_ids)
                         ? $n->school_ids
-                        : json_decode($n->school_ids, true);
+                        : (is_string($n->school_ids) ? json_decode($n->school_ids, true) : []);
                 }
 
                 $schoolNames = [];
@@ -124,7 +125,7 @@ class NoticeController extends Controller
             ], 200);
 
         } catch (\Exception $e) {
-            \Log::error('Notice index failed', ['error' => $e->getMessage()]);
+            Log::error('Notice index failed', ['error' => $e->getMessage()]);
             return response()->json([
                 'status'  => false,
                 'message' => 'Something went wrong. Please try again.',
