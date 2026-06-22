@@ -5,7 +5,7 @@ use App\Http\Controllers\CertificatesController;
 // Route::get("/", function () { return view('welcome'); })->name('home');
 Route::redirect('/', '/admin');
 Route::redirect('/login', '/admin/login')->name('login');
-
+Route::get('/privacy-policy', function () { return view('privacy'); })->name('privacy');
 Route::get('/export/certificates', [CertificatesController::class, 'export'])->name('export.certificates');
 
 use App\Http\Controllers\DataExportController;
