@@ -231,6 +231,9 @@ class AuthController extends Controller
         try {
             /** @var \App\Models\User|null $user */
             $user = auth('api')->user();
+            if ($user) {
+                $user->load(['student', 'faculty', 'school']);
+            }
             return response()->json([
                 'status'  => true,
                 'message' => 'Fetched successfully.',
@@ -238,6 +241,67 @@ class AuthController extends Controller
             ], 200);
         } catch (\Exception $e) {
             \Log::error('Me failed', ['error' => $e->getMessage()]);
+            return response()->json([
+                'status'  => false,
+                'message' => 'Something went wrong. Please try again.'
+            ], 500);
+        }
+    }
+
+    /**
+     * Get unified profile data for mobile app
+     */
+    public function profile()
+    {
+        try {
+            /** @var \App\Models\User|null $user */
+            $user = auth('api')->user();
+            if (!$user) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Unauthenticated.'
+                ], 401);
+            }
+
+            $user->load(['student.school', 'faculty.school', 'school']);
+            $role = clone $user;
+            $roleName = $role->getRoleNames()->first() ?? 'User';
+            $roleLower = strtolower($roleName);
+
+            $profile = [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $roleName,
+                'is_active' => $user->is_active,
+            ];
+
+            if ($roleLower === 'student' && $user->student) {
+                $profile['phone'] = $user->student->mobile_number ?? $user->phone;
+                $profile['organization'] = $user->student->school->name ?? '';
+                $profile['institute_type'] = $user->student->institute ?? '';
+                $profile['avatar'] = $user->student->image ?? $user->avatar;
+            } elseif ($roleLower === 'faculty' && $user->faculty) {
+                $profile['phone'] = $user->faculty->mobile ?? $user->phone;
+                $profile['organization'] = $user->faculty->school->name ?? '';
+                $profile['institute_type'] = $user->faculty->institute ?? '';
+                $profile['avatar'] = $user->faculty->image ?? $user->avatar;
+            } else {
+                // Principals, Coordinators, Admins, etc.
+                $profile['phone'] = $user->phone;
+                $profile['organization'] = $user->school->name ?? '';
+                $profile['institute_type'] = $user->institute ?? '';
+                $profile['avatar'] = $user->avatar;
+            }
+
+            return response()->json([
+                'status'  => true,
+                'message' => 'Profile fetched successfully.',
+                'data'    => $profile
+            ], 200);
+
+        } catch (\Exception $e) {
+            \Log::error('Profile fetch failed', ['error' => $e->getMessage()]);
             return response()->json([
                 'status'  => false,
                 'message' => 'Something went wrong. Please try again.'
