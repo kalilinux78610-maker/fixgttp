@@ -1,9 +1,36 @@
-<div class="flex items-center gap-3 me-4 border-r border-gray-200 dark:border-white/10 pr-4">
-    <span class="text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap hidden sm:inline-block">Academic Year:</span>
-    <select wire:model.live="academicYearId" class="block w-36 rounded-lg border-gray-300 bg-white py-1.5 pl-3 pr-8 text-sm text-gray-900 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-white/10 dark:bg-white/5 dark:text-white">
-        <option value="">All Years</option>
-        @foreach($years as $year)
-            <option value="{{ $year->id }}">{{ $year->name }}</option>
-        @endforeach
-    </select>
+<div class="custom-academic-switcher-wrapper">
+    <x-filament::dropdown placement="bottom-end">
+        <x-slot name="trigger">
+            <button class="custom-academic-switcher" type="button">
+                <x-filament::icon
+                    icon="phosphor-calendar-blank"
+                    class="custom-academic-icon"
+                />
+                <span class="custom-academic-select" style="padding-right: 0 !important; cursor: pointer; text-align: left;">
+                    @if($academicYearId)
+                        {{ $years->firstWhere('id', $academicYearId)?->name ?? 'All Academic Years' }}
+                    @else
+                        All Academic Years
+                    @endif
+                </span>
+                <div class="custom-academic-caret">
+                    <x-filament::icon
+                        icon="phosphor-caret-down"
+                        class="custom-academic-caret-icon"
+                    />
+                </div>
+            </button>
+        </x-slot>
+
+        <x-filament::dropdown.list>
+            <x-filament::dropdown.list.item wire:click="$set('academicYearId', null)" :color="empty($academicYearId) ? 'primary' : 'gray'">
+                All Academic Years
+            </x-filament::dropdown.list.item>
+            @foreach($years as $year)
+                <x-filament::dropdown.list.item wire:click="$set('academicYearId', '{{ $year->id }}')" :color="$academicYearId == $year->id ? 'primary' : 'gray'">
+                    {{ $year->name }}
+                </x-filament::dropdown.list.item>
+            @endforeach
+        </x-filament::dropdown.list>
+    </x-filament::dropdown>
 </div>

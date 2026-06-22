@@ -1,93 +1,130 @@
-/* ── GTTP INDIA – Filament Sidebar Theme ── */
+/* ── GTTP INDIA – Modern LMS Theme ──
+   A clean, highly readable, edge-to-edge UI inspired by modern educational platforms (Canvas, Moodle, Blackboard Learn).
+*/
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
+/* ── DESIGN TOKENS ── */
 :root {
-    --gttp-navy:       #1a2744;
-    --gttp-gold:       #c8992a;
-    --gttp-gold-light: #e8b84b;
+    --primary-400: 253, 186, 116 !important; /* Saffron light */
+    --primary-500: 249, 115, 22 !important; /* Saffron */
+    --primary-600: 234, 88, 12 !important; /* Saffron dark */
+    --c-400: var(--primary-400) !important;
+    --c-500: var(--primary-500) !important;
+    --c-600: var(--primary-600) !important;
+
+    --lms-primary:      #1A82C8; /* GTTP Sky Blue */
+    --lms-sidebar-bg:   #0F172A; /* Sleek Slate/Navy */
+    --lms-sidebar-hover:#1E293B;
+    --lms-surface:      #FFFFFF;
+    --lms-bg:           #F8FAFC; /* Slate 50 — ultra soft gray */
+    --lms-border:       #E2E8F0; /* Slate 200 */
+    --lms-text:         #334155; /* Slate 700 */
+    --lms-text-muted:   #64748B; /* Slate 500 */
 }
 
 /* ════════════════════════════════
-   SIDEBAR BACKGROUND
+   GLOBAL TYPOGRAPHY (Inter)
+════════════════════════════════ */
+.fi-body,
+.fi-body * {
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif !important;
+}
+
+/* ════════════════════════════════
+   DASHBOARD BACKGROUND & LAYOUT
+════════════════════════════════ */
+.fi-main {
+    background-color: #F1F5F9 !important; /* Soft distinct gray */
+    padding: 2.5rem !important;
+}
+.dark .fi-main {
+    background-color: #0B1120 !important;
+}
+
+/* ════════════════════════════════
+   SIDEBAR & BRANDING
 ════════════════════════════════ */
 .fi-sidebar,
 .fi-sidebar-nav,
 aside.fi-sidebar {
-    background-color: var(--gttp-navy) !important;
+    background-color: #061A2E !important; /* Very deep navy */
     border-right: none !important;
 }
 
-/* ════════════════════════════════
-   SIDEBAR HEADER
-════════════════════════════════ */
 .fi-sidebar-header {
-    background-color: var(--gttp-navy) !important;
-    border-bottom: 1px solid rgba(200,153,42,0.2) !important;
+    background-color: #061A2E !important;
+    border-bottom: 1px solid rgba(255,255,255,0.05) !important;
     padding: 1.25rem 1rem !important;
 }
 
-/* ════════════════════════════════
-   ALL NAV ITEMS
-════════════════════════════════ */
+/* ── Nav items ── */
 .fi-sidebar .fi-sidebar-item a,
 .fi-sidebar .fi-sidebar-item button,
 .fi-sidebar .fi-sidebar-item a span,
 .fi-sidebar .fi-sidebar-item button span {
-    color: rgba(255, 255, 255, 0.82) !important;
-    font-family: 'DM Sans', sans-serif !important;
+    color: #94A3B8 !important; /* Slate 400 */
     font-size: 0.875rem !important;
-    border-radius: 0.5rem !important;
+    font-weight: 500 !important;
+    border-radius: 0.5rem !important; 
     background: transparent !important;
     transition: all 0.2s ease !important;
 }
 
-/* All sidebar icons */
 .fi-sidebar .fi-sidebar-item svg {
-    color: rgba(255, 255, 255, 0.70) !important;
-    stroke: rgba(255, 255, 255, 0.70) !important;
+    color: #64748B !important; /* Slate 500 */
+    stroke: #64748B !important;
 }
 
-/* ════════════════════════════════
-   HOVER
-════════════════════════════════ */
+/* ── Hover ── */
 .fi-sidebar .fi-sidebar-item a:hover,
 .fi-sidebar .fi-sidebar-item button:hover {
-    background-color: rgba(255,255,255,0.08) !important;
-    color: #ffffff !important;
+    background-color: #0F2942 !important; /* Elevated navy */
+    color: #E2E8F0 !important; /* Slate 200 */
 }
 .fi-sidebar .fi-sidebar-item a:hover span,
 .fi-sidebar .fi-sidebar-item button:hover span {
-    color: #ffffff !important;
+    color: #E2E8F0 !important;
 }
 .fi-sidebar .fi-sidebar-item a:hover svg,
 .fi-sidebar .fi-sidebar-item button:hover svg {
-    color: #ffffff !important;
-    stroke: #ffffff !important;
+    color: #E2E8F0 !important;
+    stroke: #E2E8F0 !important;
 }
 
-/* ════════════════════════════════
-   ACTIVE ITEM — Gold gradient, no white
-════════════════════════════════ */
+/* ── Active item (Premium Gradient Pill) ── */
 .fi-sidebar .fi-sidebar-item.fi-active > a,
 .fi-sidebar .fi-sidebar-item.fi-active > button,
 .fi-sidebar [aria-current="page"] {
-    background: linear-gradient(135deg, #c8992a 0%, #e8b84b 100%) !important;
-    color: #ffffff !important;
+    background: linear-gradient(135deg, #1A82C8 0%, #0D4E7A 100%) !important;
+    color: #ffffff !important; 
     font-weight: 600 !important;
-    border-radius: 0.5rem !important;
-    box-shadow: 0 4px 14px rgba(200,153,42,0.35) !important;
+    border-radius: 9999px !important; /* Premium pill shape */
+    border: none !important;
+    box-shadow: 0 4px 15px rgba(26, 130, 200, 0.4) !important; /* Soft glow */
+    position: relative;
 }
 
-/* Active — all children white, no bg override */
+/* Subtle top highlight for 3D glassy effect */
+.fi-sidebar .fi-sidebar-item.fi-active > a::after,
+.fi-sidebar .fi-sidebar-item.fi-active > button::after,
+.fi-sidebar [aria-current="page"]::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 15%;
+    right: 15%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    pointer-events: none;
+}
+
 .fi-sidebar .fi-sidebar-item.fi-active > a *,
 .fi-sidebar .fi-sidebar-item.fi-active > button *,
 .fi-sidebar [aria-current="page"] * {
     color: #ffffff !important;
-    background: transparent !important;
 }
 
-/* Active — icon white */
 .fi-sidebar .fi-sidebar-item.fi-active > a svg,
 .fi-sidebar .fi-sidebar-item.fi-active > button svg,
 .fi-sidebar [aria-current="page"] svg {
@@ -95,33 +132,28 @@ aside.fi-sidebar {
     stroke: #ffffff !important;
 }
 
-/* ════════════════════════════════
-   GROUP LABELS
-════════════════════════════════ */
+/* ── Group labels ── */
 .fi-sidebar .fi-sidebar-group-label,
 .fi-sidebar .fi-sidebar-group-label span {
-    color: rgba(200,153,42,0.90) !important;
-    font-size: 0.68rem !important;
-    font-weight: 600 !important;
+    color: #4FA8DC !important; 
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
     text-transform: uppercase !important;
-    letter-spacing: 1.5px !important;
+    letter-spacing: 0.1em !important;
     padding-left: 0.75rem !important;
     background: transparent !important;
 }
 
-.fi-sidebar .fi-sidebar-group-collapse-button svg {
-    color: rgba(255,255,255,0.50) !important;
-    stroke: rgba(255,255,255,0.50) !important;
+/* Dark mode overrides for sidebar */
+.dark .fi-sidebar,
+.dark .fi-sidebar-nav,
+.dark aside.fi-sidebar,
+.dark .fi-sidebar-header {
+    background-color: #0B1120 !important;
+    border-color: rgba(255,255,255,0.05) !important;
 }
-
-/* ════════════════════════════════
-   SCROLLBAR
-════════════════════════════════ */
-.fi-sidebar-nav::-webkit-scrollbar { width: 4px; }
-.fi-sidebar-nav::-webkit-scrollbar-track { background: transparent; }
-.fi-sidebar-nav::-webkit-scrollbar-thumb {
-    background: rgba(200,153,42,0.3);
-    border-radius: 4px;
+.dark .fi-sidebar .fi-sidebar-item.fi-active > a {
+    background-color: rgba(26,130,200,0.15) !important;
 }
 
 /* ════════════════════════════════
@@ -129,23 +161,790 @@ aside.fi-sidebar {
 ════════════════════════════════ */
 .fi-topbar {
     background-color: #ffffff !important;
-    border-bottom: 1px solid #e5e7eb !important;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06) !important;
+    border-bottom: 1px solid rgba(0,0,0,0.05) !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.02) !important;
 }
 .dark .fi-topbar {
-    background-color: #1e2535 !important;
-    border-bottom: 1px solid rgba(255,255,255,0.06) !important;
+    background-color: #0B1120 !important;
+    border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+}
+
+/* Global Search Input (Pill Design) */
+.fi-topbar .fi-input-wrapper {
+    background-color: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 9999px !important;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02) !important;
+    transition: all 0.3s ease !important;
+    min-height: 36px !important;
+    height: 36px !important;
+}
+.fi-topbar .fi-input-wrapper input {
+    height: 36px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+.dark .fi-topbar .fi-input-wrapper {
+    background-color: #1E293B !important;
+    border-color: #334155 !important;
+}
+.fi-topbar .fi-input-wrapper:focus-within {
+    background-color: #ffffff !important;
+    border-color: #1A82C8 !important;
+    box-shadow: 0 0 0 3px rgba(26,130,200,0.15) !important;
+}
+
+/* Search Icon */
+.fi-topbar .fi-input-wrapper .fi-icon {
+    color: #1A82C8 !important;
+}
+
+/* Notification Bell */
+.fi-topbar .fi-icon-btn {
+    background-color: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 50% !important;
+    padding: 0.5rem !important;
+    transition: all 0.3s ease !important;
+}
+.dark .fi-topbar .fi-icon-btn {
+    background-color: #1E293B !important;
+    border-color: #334155 !important;
+}
+.fi-topbar .fi-icon-btn:hover {
+    background-color: #E2E8F0 !important;
+    transform: scale(1.05) !important;
+}
+.fi-topbar .fi-icon-btn .fi-icon {
+    color: #475569 !important;
+}
+.dark .fi-topbar .fi-icon-btn .fi-icon {
+    color: #CBD5E1 !important;
+}
+.fi-topbar .fi-icon-btn-badge {
+    background-color: #EF4444 !important; 
+    border: 2px solid #ffffff !important;
+}
+
+/* User Avatar */
+.fi-user-avatar {
+    border: 2px solid rgba(26,130,200,0.3) !important;
+    padding: 2px !important;
+    border-radius: 50% !important;
+    background-color: #ffffff !important;
+    transition: all 0.3s ease !important;
+}
+.fi-user-avatar:hover {
+    border-color: #1A82C8 !important;
 }
 
 /* ════════════════════════════════
-   PRIMARY BUTTON
+   STAT CARDS — Popping White UI
 ════════════════════════════════ */
-.fi-btn-primary {
-    background: linear-gradient(135deg, #1a2744, #2a3d6e) !important;
-    border-radius: 8px !important;
-    transition: all 0.2s !important;
+
+.fi-wi-stats-overview {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
 }
-.fi-btn-primary:hover {
-    background: linear-gradient(135deg, #c8992a, #e8b84b) !important;
-    box-shadow: 0 6px 20px rgba(200,153,42,0.3) !important;
+
+/* Break Filament's unified stats card into separate floating cards */
+.fi-wi-stats-overview section,
+.fi-wi-stats-overview .fi-section,
+.fi-wi-stats-overview .fi-section-content-ctn {
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.fi-wi-stats-overview .divide-x {
+    display: grid !important;
+    gap: 1.5rem !important;
+    border: none !important;
+}
+.fi-wi-stats-overview .divide-x > * {
+    border-left: none !important;
+    border-right: none !important;
+}
+
+.fi-wi-stats-overview-stat {
+    background-color: #ffffff !important;
+    border: 1px solid rgba(26,130,200,0.3) !important; 
+    border-radius: 1rem !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
+    transition: all 0.3s ease !important;
+    position: relative !important;
+    overflow: hidden !important;
+}
+
+/* Hover: Slight lift */
+.fi-wi-stats-overview-stat:hover {
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+    transform: translateY(-3px) !important;
+    border-color: #1A82C8 !important; 
+}
+
+.dark .fi-wi-stats-overview-stat {
+    background-color: #0F172A !important;
+    border-color: rgba(255,255,255,0.1) !important;
+    box-shadow: none !important;
+}
+
+/* ── Number ── */
+.fi-wi-stats-overview-stat-value {
+    font-weight: 700 !important;
+    font-size: 2.25rem !important;
+    color: #0F172A !important; /* Slate 900 */
+    letter-spacing: -0.03em !important;
+    line-height: 1 !important;
+}
+.dark .fi-wi-stats-overview-stat-value {
+    color: #F8FAFC !important;
+}
+
+/* ── Label ── */
+.fi-wi-stats-overview-stat-label {
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    color: var(--lms-text-muted) !important;
+}
+.dark .fi-wi-stats-overview-stat-label {
+    color: #94A3B8 !important;
+}
+
+/* ── Description text ── */
+.fi-wi-stats-overview-stat-description {
+    color: #94A3B8 !important;
+    font-size: 0.75rem !important;
+    font-weight: 400 !important;
+}
+
+/* ── Description icon ── */
+.fi-wi-stats-overview-stat-description-icon {
+    color: #10B981 !important; /* Emerald green for positive trend */
+}
+
+/* ── Card icon ── */
+.fi-wi-stats-overview-stat-icon {
+    height: 3.5rem !important;
+    width: 3.5rem !important;
+    padding: 0.75rem !important;
+    background-color: rgba(26,130,200,0.08) !important;
+    border-radius: 50% !important;
+    color: #1A82C8 !important;
+    position: absolute !important;
+    top: 1.25rem !important;
+    right: 1.25rem !important;
+}
+
+.fi-wi-stats-overview-stat > div {
+    position: relative;
+    z-index: 2;
+    padding-right: 4rem !important;
+}
+
+/* ── Sparkline ── */
+.fi-wi-stats-overview-stat svg polyline,
+.fi-wi-stats-overview-stat svg path {
+    stroke: var(--lms-primary) !important;
+    stroke-width: 2 !important;
+    opacity: 0.5 !important;
+}
+
+/* ════════════════════════════════
+   CHART WIDGET CARDS
+════════════════════════════════ */
+.fi-wi-chart {
+    border-radius: 0.75rem !important;
+    border: 1px solid var(--lms-border) !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
+    background-color: var(--lms-surface) !important;
+}
+.dark .fi-wi-chart {
+    background-color: #0F172A !important;
+    border-color: rgba(255,255,255,0.1) !important;
+    box-shadow: none !important;
+}
+
+.fi-wi-chart .fi-header-heading {
+    font-weight: 600 !important;
+    color: #0F172A !important;
+}
+.dark .fi-wi-chart .fi-header-heading {
+    color: #F8FAFC !important;
+}
+
+/* ════════════════════════════════
+   TABLE WIDGET — Recent Activity
+════════════════════════════════ */
+.fi-ta-wrp {
+    border-radius: 0.75rem !important;
+    border: 1px solid var(--lms-border) !important;
+    overflow: hidden !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
+}
+.dark .fi-ta-wrp {
+    border-color: rgba(255,255,255,0.1) !important;
+    box-shadow: none !important;
+}
+
+.fi-ta-header-cell {
+    background-color: #F8FAFC !important;
+    color: #475569 !important; /* Slate 600 */
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    border-bottom: 1px solid var(--lms-border) !important;
+}
+.dark .fi-ta-header-cell {
+    background-color: #0B1120 !important;
+    color: #94A3B8 !important;
+    border-bottom-color: rgba(255,255,255,0.05) !important;
+}
+
+.fi-ta-row:nth-child(even) {
+    background-color: #F8FAFC !important;
+}
+.dark .fi-ta-row:nth-child(even) {
+    background-color: rgba(255,255,255,0.02) !important;
+}
+
+/* ════════════════════════════════
+   GENERAL SECTIONS
+════════════════════════════════ */
+.fi-section {
+    border-radius: 0.75rem !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
+    border: 1px solid var(--lms-border) !important;
+}
+.dark .fi-section {
+    box-shadow: none !important;
+    border-color: rgba(255,255,255,0.1) !important;
+}
+
+.fi-header-heading {
+    font-weight: 600 !important;
+    color: #0F172A !important;
+}
+.dark .fi-header-heading {
+    color: #F8FAFC !important;
+}
+
+/* ════════════════════════════════
+   CUSTOM SCROLLBAR
+════════════════════════════════ */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(26, 130, 200, 0.4);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(26, 130, 200, 0.8);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(26, 130, 200, 0.5) transparent;
+}
+
+.dark * {
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+/* ════════════════════════════════
+   ACADEMIC YEAR SWITCHER
+════════════════════════════════ */
+.custom-academic-switcher-wrapper {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    height: 100% !important;
+    margin-right: 1rem !important;
+    padding-right: 1rem !important;
+    border-right: 1px solid rgba(0,0,0,0.05) !important;
+}
+.dark .custom-academic-switcher-wrapper {
+    border-right-color: rgba(255,255,255,0.1) !important;
+}
+
+.custom-academic-switcher {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    background-color: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 9999px !important; 
+    padding: 0.35rem 1rem !important;
+    padding-right: 2.25rem !important;
+    transition: all 0.3s ease !important;
+    cursor: pointer !important;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.02) !important;
+}
+.custom-academic-switcher:hover {
+    background-color: #ffffff !important;
+    border-color: #1A82C8 !important;
+}
+.dark .custom-academic-switcher {
+    background-color: #1E293B !important;
+    border-color: #334155 !important;
+}
+
+.custom-academic-icon {
+    width: 1.25rem !important;
+    height: 1.25rem !important;
+    color: #1A82C8 !important;
+    margin-right: 0.5rem !important;
+    flex-shrink: 0 !important;
+    display: block !important;
+}
+
+.custom-academic-select {
+    appearance: none !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 0.875rem !important;
+    font-weight: 500 !important;
+    color: #475569 !important;
+    outline: none !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+    min-width: 120px !important;
+    white-space: nowrap !important;
+    display: block !important;
+}
+.custom-academic-select:focus {
+    box-shadow: none !important;
+}
+.dark .custom-academic-select {
+    color: #E2E8F0 !important;
+}
+
+.custom-academic-caret {
+    position: absolute !important;
+    right: 0.75rem !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    pointer-events: none !important;
+    display: flex !important;
+    align-items: center !important;
+}
+.custom-academic-caret-icon {
+    width: 0.875rem !important;
+    height: 0.875rem !important;
+    color: #94A3B8 !important;
+    display: block !important;
+}
+
+/* ════════════════════════════════
+   PREMIUM SAAS CARD DESIGN TOKENS
+════════════════════════════════ */
+:root {
+    --saas-primary: #2563EB;
+    --saas-secondary: #0F172A;
+    --saas-accent: #38BDF8;
+    --saas-success: #22C55E;
+    --saas-bg: #F8FAFC;
+    --saas-card: #FFFFFF;
+}
+
+.dark {
+    --saas-bg: #0B1120;
+    --saas-card: #1E293B;
+    --saas-secondary: #F8FAFC;
+}
+
+/* Glassmorphism Card */
+.saas-card {
+    background-color: var(--saas-card) !important;
+    border: 1px solid rgba(0,0,0,0.05);
+    border-radius: 16px !important;
+    padding: 1.5rem !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.02) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.saas-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02) !important;
+    border-color: rgba(37, 99, 235, 0.2);
+}
+
+.dark .saas-card {
+    border-color: rgba(255,255,255,0.05);
+    background-color: rgba(30, 41, 59, 0.6) !important;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2) !important;
+}
+
+.dark .saas-card:hover {
+    border-color: rgba(56, 189, 248, 0.3);
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3) !important;
+}
+
+/* Top border highlight removed */
+
+/* Card Avatar/Logo Wrapper */
+.saas-avatar-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background-color: var(--saas-bg);
+    border: 1px solid rgba(0,0,0,0.05);
+    flex-shrink: 0;
+}
+.dark .saas-avatar-wrapper {
+    background-color: rgba(0,0,0,0.2);
+    border-color: rgba(255,255,255,0.1);
+}
+
+/* Clean up Filament Table wrappers when in grid mode */
+.fi-ta-content {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+.fi-ta-header, .fi-ta-header-heading {
+    border: none !important;
+    background: transparent !important;
+}
+
+/* ════════════════════════════════
+   FILAMENT SAAS FORM OVERRIDES
+════════════════════════════════ */
+/* Layout Spacing */
+.fi-fo-component-container {
+    gap: 32px !important;
+}
+.fi-section-header {
+    margin-bottom: 24px !important;
+}
+
+/* Premium Card Design */
+/* Ensure parent grid wrappers let sections stretch */
+div:has(> .fi-section) {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+}
+
+.fi-section {
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 20px !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01) !important;
+    background-color: #ffffff !important;
+    overflow: visible !important;
+    flex-grow: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+.dark .fi-section {
+    background-color: #0F172A !important;
+    border: 1px solid rgba(255,255,255,0.05) !important;
+}
+.fi-section-content {
+    padding: 32px !important;
+}
+
+/* Input Wrappers & Labels */
+.fi-fo-field-wrp {
+    margin-bottom: 0 !important;
+}
+.fi-fo-field-wrp-label {
+    font-weight: 600 !important;
+    color: var(--lms-text) !important;
+    margin-bottom: 8px !important;
+}
+.dark .fi-fo-field-wrp-label {
+    color: #E2E8F0 !important;
+}
+
+/* Input Fields */
+.fi-input-wrp {
+    height: 56px !important;
+    border-radius: 14px !important;
+    border: 1px solid #cbd5e1 !important;
+    background-color: #f8fafc !important;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.02) !important;
+    transition: all 0.2s ease !important;
+    display: flex !important;
+    align-items: center !important;
+    overflow: hidden !important;
+}
+.dark .fi-input-wrp {
+    border-color: rgba(255,255,255,0.1) !important;
+    background-color: rgba(0,0,0,0.2) !important;
+}
+.fi-input-wrp:focus-within {
+    border-color: #334155 !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 0 0 4px rgba(51, 65, 85, 0.15) !important;
+}
+.dark .fi-input-wrp:focus-within {
+    border-color: #1A82C8 !important;
+    background-color: rgba(0,0,0,0.3) !important;
+    box-shadow: 0 0 0 4px rgba(26,130,200,0.15) !important;
+}
+
+/* Inner Input elements */
+.fi-input,
+select.fi-select-input,
+.choices__inner,
+.fi-select-input {
+    height: 56px !important;
+    line-height: 56px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    font-size: 1rem !important;
+    background-color: transparent !important;
+    border: none !important;
+    display: flex !important;
+    align-items: center !important;
+    box-shadow: none !important;
+}
+
+/* Icon Area */
+.fi-input-prefix-icon {
+    width: 20px !important;
+    height: 20px !important;
+    margin-left: 16px !important;
+    margin-right: 12px !important;
+    color: #9ca3af !important;
+}
+
+/* File Upload Premium Zone */
+.filepond--root {
+    min-height: 180px !important;
+    border-radius: 14px !important;
+    border: 2px dashed #e5e7eb !important;
+    background-color: #f9fafb !important;
+    transition: all 0.2s ease !important;
+}
+.dark .filepond--root {
+    border-color: rgba(255,255,255,0.1) !important;
+    background-color: rgba(0,0,0,0.2) !important;
+}
+.filepond--root:hover {
+    border-color: #334155 !important;
+    background-color: #f8fafc !important;
+}
+.dark .filepond--root:hover {
+    background-color: rgba(51, 65, 85, 0.1) !important;
+}
+.filepond--drop-label {
+    min-height: 180px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #6b7280 !important;
+}
+
+/* Validation Messages */
+.fi-fo-field-wrp-error-message {
+    margin-top: 8px !important;
+    font-weight: 500 !important;
+}
+
+/* ════════════════════════════════
+   FILAMENT BUTTON OVERRIDES
+════════════════════════════════ */
+.fi-btn {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05) !important;
+    transition: all 0.2s ease !important;
+    border: none !important;
+}
+.fi-btn:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.05) !important;
+}
+.fi-btn:active {
+    transform: translateY(0) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Primary Button (Logo Color Override - Strict) */
+.fi-btn.bg-custom-600,
+.fi-btn.bg-primary-600,
+.fi-btn.fi-color-custom,
+.fi-btn.fi-color-primary,
+button.fi-btn[type="submit"],
+a.fi-btn[href*="create"],
+a.fi-btn[href*="edit"] {
+    background-color: #f97316 !important; /* Logo Saffron */
+    color: #ffffff !important;
+    border: none !important;
+}
+.fi-btn.bg-custom-600:hover,
+.fi-btn.bg-primary-600:hover,
+.fi-btn.fi-color-custom:hover,
+.fi-btn.fi-color-primary:hover,
+button.fi-btn[type="submit"]:hover,
+a.fi-btn[href*="create"]:hover,
+a.fi-btn[href*="edit"]:hover {
+    background-color: #ea580c !important; /* Slightly darker saffron for hover */
+}
+.fi-ta-record.saas-card { padding: 0 !important; }
+.fi-ta-record.saas-card {
+    position: relative;
+}
+
+/* Remove Table Container Wrapper for SaaS Cards */
+.fi-ta-container:has(.saas-card) {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+}
+.fi-ta-container:has(.saas-card) > div {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+}
+.fi-ta-container:has(.saas-card) .fi-ta-header,
+.fi-ta-container:has(.saas-card) .fi-ta-content,
+.fi-ta-container:has(.saas-card) .fi-ta-header-toolbar {
+    background: transparent !important;
+    border: none !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+/* ════════════════════════════════
+   INSTITUTE LISTING OVERRIDES
+════════════════════════════════ */
+/* Completely hide the default table card wrapping */
+.fi-ta-content.grid {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.fi-ta-content.grid .fi-ta-header, 
+.fi-ta-content.grid .fi-ta-header-heading {
+    display: none !important;
+}
+
+.saas-card {
+    background-color: var(--saas-card) !important;
+    border-radius: 20px !important;
+    padding: 24px !important;
+    border: 1px solid var(--lms-border) !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02) !important;
+    transition: all 0.3s ease !important;
+}
+.saas-card:hover {
+    transform: translateY(-4px) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05) !important;
+    border-color: var(--saas-primary) !important;
+}
+.dark .saas-card {
+    border-color: rgba(255,255,255,0.05) !important;
+}
+
+/* Grid Select Checkbox Repositioning */
+.fi-ta-record.saas-card > div:has(input[type="checkbox"]),
+.fi-ta-record.saas-card .fi-ta-record-checkbox {
+    position: absolute !important;
+    top: 24px !important;
+    right: 24px !important;
+    margin: 0 !important;
+    z-index: 20 !important;
+    justify-content: flex-end !important;
+}
+
+/* Pagination container overrides */
+.fi-ta-pagination {
+    border: none !important;
+    background: transparent !important;
+    margin-top: 1rem !important;
+}
+
+/* Actions positioning */
+.fi-ta-actions {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--lms-border);
+}
+.dark .fi-ta-actions {
+    border-top-color: rgba(255,255,255,0.05);
+}
+
+/* Card Text Visibility Overrides */
+.card-title {
+    color: #0F172A;
+    font-size: 18px;
+    font-weight: 600;
+}
+.dark .card-title {
+    color: #FFFFFF;
+}
+.card-text {
+    color: #475569;
+}
+.dark .card-text {
+    color: #CBD5E1;
+}
+.badge-school {
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+}
+.dark .badge-school {
+    background-color: rgba(30,58,138,0.3);
+    color: #93C5FD;
+    border-color: rgba(30,58,138,0.5);
+}
+.badge-active {
+    background-color: #F0FDF4;
+    color: #15803D;
+    border: 1px solid #BBF7D0;
+}
+.dark .badge-active {
+    background-color: rgba(20,83,45,0.3);
+    color: #86EFAC;
+    border-color: rgba(20,83,45,0.5);
+}
+
+.card-divider {
+    border-top: 1px solid #E2E8F0 !important;
+}
+.dark .card-divider {
+    border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
 }

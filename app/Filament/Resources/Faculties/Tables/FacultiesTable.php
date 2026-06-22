@@ -19,80 +19,43 @@ use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\ImageColumn;
 use App\Models\Section;
+use Illuminate\Support\Facades\Auth;
 class FacultiesTable
 {
     public static function configure(Table $table): Table
     {
         return $table
-            ->columns([
-                ImageColumn::make('image')
-                    ->label('Profile')
-                    ->disk('public')
-                    ->circular()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('institute')
-                    ->label('Institute')
-                    ->formatStateUsing(fn(string $state): string => ucfirst($state))
-                    ->badge()
-                    ->color(fn(string $state): string => match ($state) {
-                        'school' => 'primary',
-                        'college' => 'success',
-                        default => 'gray',
-                    })
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('school.name')
-                    ->label('Institute Name')
-                    ->sortable()
-                    ->toggleable(),
-                TextColumn::make('user.name')
-                    ->label('Name')
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(),
-                TextColumn::make('user.email')
-                    ->label('Email')
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(),
-                TextColumn::make('class_id')
-                    ->label('class')
-                    ->formatStateUsing(function ($state) {
-                        $class = \App\Models\SchoolClass::find($state);
-                        return $class ? $class->name : 'N/A';
-                    })
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(),
-                TextColumn::make('section')
-                    ->label('section')
-
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(),
-                TextColumn::make('program')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable(),
-
-                TextColumn::make('department')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable(),
-                TextColumn::make('semester')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable(),
-
-                IconColumn::make('is_active')
-                    ->boolean()
-                    ->sortable()
-                    ->toggleable(),
+            ->contentGrid([
+                'md' => 2,
+                'xl' => 3,
+                '2xl' => 4,
             ])
+            ->recordClasses(fn () => 'saas-card group')
+            ->columns([
+                \Filament\Tables\Columns\Layout\View::make('filament.tables.components.faculty-card')
+                    ->components([
+                        ImageColumn::make('image'),
+                        TextColumn::make('institute')->searchable(),
+                        TextColumn::make('school.name')->searchable(),
+                        TextColumn::make('user.name')->searchable(),
+                        TextColumn::make('user.email')->searchable(),
+                        TextColumn::make('class_id')->searchable(),
+                        TextColumn::make('section')->searchable(),
+                        TextColumn::make('program')->searchable(),
+                        TextColumn::make('department')->searchable(),
+                        TextColumn::make('semester')->searchable(),
+                        IconColumn::make('is_active')->boolean(),
+                    ]),
+            ])
+            ->filtersFormColumns(2)
+            ->filtersLayout(\Filament\Tables\Enums\FiltersLayout::AboveContent)
             ->filters([
                 Filter::make('institute_filter')
-                    ->hidden(fn() => auth()->user()->hasAnyRole(['Principal', 'Faculty']))
+                    ->hidden(function () {
+                        /** @var \App\Models\User $user */
+                        $user = Auth::user();
+                        return $user->hasAnyRole(['Principal', 'Faculty']);
+                    })
                     ->form([
                         Select::make('type')
                             ->label('Institute Type')
@@ -104,8 +67,9 @@ class FacultiesTable
                         Select::make('school_id')
                             ->label('Select School')
                             ->options(function () {
-                                $user = auth()->user();
-                                $query = School::where('institute', 'school');
+                                /** @var \App\Models\User $user */
+                                $user = Auth::user();
+                                $query = School::query()->where('institute', 'school');
                                 if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
                                     // No restriction
                                 } elseif ($user->coordinatedSchools()->exists()) {
@@ -120,8 +84,9 @@ class FacultiesTable
                         Select::make('college_id')
                             ->label('Select College Name')
                             ->options(function () {
-                                $user = auth()->user();
-                                $query = School::where('institute', 'college');
+                                /** @var \App\Models\User $user */
+                                $user = Auth::user();
+                                $query = School::query()->where('institute', 'college');
                                 if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
                                     // No restriction
                                 } elseif ($user->coordinatedSchools()->exists()) {
@@ -158,16 +123,24 @@ class FacultiesTable
                         return $data;
                     })->slideOver(),
                 EditAction::make()->slideOver(),
-                DeleteAction::make()->visible(fn() => auth()->user()->can('delete_faculties')),
+                DeleteAction::make()->visible(function () {
+                    /** @var \App\Models\User $user */
+                    $user = Auth::user();
+                    return $user->can('delete_faculties');
+                }),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->visible(fn() => auth()->user()->can('delete_faculties')),
+                    DeleteBulkAction::make()->visible(function () {
+                        /** @var \App\Models\User $user */
+                        $user = Auth::user();
+                        return $user->can('delete_faculties');
+                    }),
                 ]),
                 ActionGroup::make([
                     Action::make('export_csv')
                         ->label('CSV')
-                        ->icon('heroicon-o-document-text')
+                        ->icon('phosphor-file-text')
                         ->url(fn($livewire) => route('export.faculties', array_filter([
                             'format' => 'csv',
                             'search' => $livewire->tableSearch ?? null,
@@ -253,7 +226,8 @@ class FacultiesTable
                     ->label('Download')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->button()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->extraAttributes(['class' => '[&_svg]:!text-white [&_svg]:!stroke-white [&_svg]:!fill-white']),
             ]);
     }
 }

@@ -18,10 +18,11 @@ class SchoolForm
             ->components([
                 Section::make('Institute Profile')
                     ->description('Basic information about the school or college.')
-                    ->aside()
+                    ->columns(2)
                     ->schema([
                         Select::make('institute')
                             ->label('Institute')
+                            ->prefixIcon('heroicon-o-academic-cap')
                             ->options([
                                 'school' => 'School',
                                 'college' => 'College',
@@ -52,6 +53,7 @@ class SchoolForm
                             ->label(fn($get) => $get('institute') === 'college'
                                 ? 'College Name'
                                 : 'School Name')
+                            ->prefixIcon('heroicon-o-building-office-2')
                             ->required()
                             ->extraInputAttributes(['required' => false])
                             ->maxLength(255),
@@ -60,6 +62,7 @@ class SchoolForm
                             ->label(fn($get) => $get('institute') === 'college'
                                 ? 'College Code'
                                 : 'School Code')
+                            ->prefixIcon('heroicon-o-qr-code')
                             ->required()
                             ->extraInputAttributes(['required' => false])
                             ->unique(ignoreRecord: true, modifyRuleUsing: function (\Illuminate\Validation\Rules\Unique $rule, $get) {
@@ -74,16 +77,19 @@ class SchoolForm
 
                 Section::make('Contact Details')
                     ->description('Contact numbers and address.')
-                    ->aside()
+                    ->columns(2)
                     ->schema([
                         TextInput::make('address')
                             ->label('Address')
+                            ->prefixIcon('heroicon-o-map-pin')
                             ->extraInputAttributes(['required' => false])
                             ->required()
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->columnSpanFull(),
 
                         TextInput::make('phone')
                             ->label('Phone')
+                            ->prefixIcon('heroicon-o-phone')
                             ->tel()
                             ->extraInputAttributes(['required' => false])
                             ->required()
@@ -95,13 +101,14 @@ class SchoolForm
 
                         TextInput::make('email')
                             ->label('Email')
+                            ->prefixIcon('heroicon-o-envelope')
                             ->email()
                             ->maxLength(255),
                     ]),
 
                 Section::make('Media & Status')
                     ->description('Upload institute logo and manage status.')
-                    ->aside()
+                    ->columns(2)
                     ->schema([
                         FileUpload::make('logo')
                             ->label('Logo')
@@ -111,9 +118,10 @@ class SchoolForm
                             ->visibility('public')
                             ->maxSize(FileUploadLimits::IMAGE_KB)
                             ->helperText('Maximum file size: 2 MB')
-                            ->validationMessages(FileUploadLimits::imageMessages()),
+                            ->validationMessages(FileUploadLimits::imageMessages())
+                            ->columnSpanFull(),
 
-                        Toggle::make('is_active')
+                        Toggle::make('is_active')->onColor('success')->offColor('danger')
                             ->label('Active')
                             ->default(true),
                     ]),

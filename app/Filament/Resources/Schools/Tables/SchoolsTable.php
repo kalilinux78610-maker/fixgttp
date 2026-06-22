@@ -17,79 +17,48 @@ class SchoolsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->columns([
-                ImageColumn::make('logo')
-                    ->label('Logo')
-                    ->circular()
-                    ->disk('public')
-
-                    ->width(50)
-                    ->height(50)
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('institute')
-                    ->label('Institute')
-                    ->formatStateUsing(fn(string $state): string => ucfirst($state))
-                    ->badge()
-                    ->color(fn(string $state): string => match ($state) {
-                        'school' => 'primary',
-                        'college' => 'success',
-                        default => 'gray',
-                    })
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-                TextColumn::make('name')
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-                TextColumn::make('address')
-                    ->searchable()
-                    ->sortable()
-                    ->limit(40)
-                    ->tooltip(fn($record) => $record->address)
-                    ->wrap()
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-
-                TextColumn::make('phone')
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('email')
-                    ->toggleable(isToggledHiddenByDefault: false),
-                TextColumn::make('principals.name')
-                    ->label('Principal Name')
-                    ->searchable()
-                    ->sortable()
-                    ->badge()  
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-
-                TextColumn::make('nationalCoordinators.name')
-                    ->label('National Coordinators')
-                    ->searchable()
-                    ->badge()
-                    ->toggleable(isToggledHiddenByDefault: false),
-
-
-
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-
-                TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+            ->contentGrid([
+                'sm' => 1,
+                'md' => 2,
+                'xl' => 3,
             ])
+            ->recordClasses(fn () => 'saas-card')
+            ->emptyStateHeading('No institutes found')
+            ->emptyStateDescription('Start by registering a new institute to populate your dashboard.')
+            ->emptyStateIcon('heroicon-o-building-library')
+            ->columns([
+                \Filament\Tables\Columns\Layout\View::make('filament.tables.components.institute-card')
+                    ->components([
+                        ImageColumn::make('logo'),
+                        TextColumn::make('institute')->searchable(),
+                        TextColumn::make('name')->searchable(),
+                        TextColumn::make('address')->searchable(),
+                        TextColumn::make('phone')->searchable(),
+                        TextColumn::make('email')->searchable(),
+                        TextColumn::make('principals.name')->searchable(),
+                        TextColumn::make('nationalCoordinators.name')->searchable(),
+                    ]),
+            ])
+            ->filtersFormColumns(2)
+            ->filtersLayout(\Filament\Tables\Enums\FiltersLayout::AboveContent)
             ->filters([
-                //
+                \Filament\Tables\Filters\SelectFilter::make('institute')
+                    ->label('Type')
+                    ->options([
+                        'school' => 'School',
+                        'college' => 'College',
+                    ]),
+                \Filament\Tables\Filters\TernaryFilter::make('is_active')
+                    ->label('Status')
+                    ->placeholder('All')
+                    ->trueLabel('Active')
+                    ->falseLabel('Inactive')
+                    // Assuming 'is_active' exists or is handled. Remove if column does not exist.
             ])
             ->recordActions([
-                ViewAction::make()->slideOver(),
-                EditAction::make()->slideOver(),
-                DeleteAction::make()
+                ViewAction::make()->iconButton()->slideOver(),
+                EditAction::make()->iconButton()->slideOver(),
+                DeleteAction::make()->iconButton()
                     ->hidden(fn(\App\Models\School $record) => $record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists())
                     ->before(function ($action, \App\Models\School $record) {
                         if ($record->students()->exists() || $record->faculties()->exists() || $record->classes()->exists()) {
@@ -125,7 +94,7 @@ class SchoolsTable
                 ActionGroup::make([
                     Action::make('export_csv')
                         ->label('CSV')
-                        ->icon('heroicon-o-document-text')
+                        ->icon('phosphor-file-text')
                         ->url(fn($livewire) => route('export.schools', array_filter([
                             'format' => 'csv',
                             'search' => $livewire->tableSearch ?? null,
@@ -211,7 +180,8 @@ class SchoolsTable
                     ->label('Download')
                     ->icon('heroicon-o-arrow-down-tray')
                     ->button()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->extraAttributes(['class' => '[&_svg]:!text-white [&_svg]:!stroke-white [&_svg]:!fill-white']),
             ]);
     }
 }

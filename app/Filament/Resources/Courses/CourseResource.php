@@ -33,7 +33,7 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Filters\TrashedFilter;
+use Filament\Schemas\Components\Wizard;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -43,7 +43,7 @@ class CourseResource extends Resource
 {
     protected static ?string $model = Course::class;
 
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-academic-cap';
+    protected static string|BackedEnum|null $navigationIcon = 'phosphor-graduation-cap';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Academics';
 
@@ -51,108 +51,118 @@ class CourseResource extends Resource
     {
         return $schema
             ->schema([
-                Section::make(heading: 'Course Details')
-                    ->aside()
-                    ->schema([
-                        TextInput::make('title')
-                            ->label('Course Title')
-                            ->required()
-                            ->extraInputAttributes(['required' => false])
-                            ->validationMessages([
-                                'required' => 'Course Title is required.',
-                            ])
-                            ->maxLength(255),
-                        RichEditor::make('description')
-                            ->label('Course details')
-                            ->columnSpanFull(),
-                        FileUpload::make('course_details_pdf')
-                            ->label('Course details (PDF)')
-                            ->acceptedFileTypes(['application/pdf'])
-                            ->disk('public')
-                            ->directory('courses/details')
-                            ->maxSize(FileUploadLimits::PDF_KB)
-                            ->helperText('Maximum file size: 10 MB')
-                            ->validationMessages(FileUploadLimits::pdfMessages()),
-                        FileUpload::make('cover_image')
-                            ->label('Cover image')
-                            ->image()
-                            ->disk('public')
-                            ->directory('courses')
-                            ->helperText('Maximum file size: 2 MB')
-                            ->maxSize(FileUploadLimits::IMAGE_KB)
-                            ->validationMessages(FileUploadLimits::imageMessages()),
-                    ])->columns(2),
+                Wizard::make([
+                    Wizard\Step::make('Course Details')
+                        ->icon('heroicon-o-document-text')
+                        ->schema([
+                            TextInput::make('title')
+                                ->label('Course Title')
+                                ->required()
+                                ->extraInputAttributes(['required' => false])
+                                ->validationMessages([
+                                    'required' => 'Course Title is required.',
+                                ])
+                                ->maxLength(255),
+                            RichEditor::make('description')
+                                ->label('Course details')
+                                ->extraInputAttributes(['style' => 'min-height: 250px;'])
+                                ->columnSpanFull(),
+                            FileUpload::make('course_details_pdf')
+                                ->label('Course details (PDF)')
+                                ->acceptedFileTypes(['application/pdf'])
+                                ->disk('public')
+                                ->directory('courses/details')
+                                ->maxSize(FileUploadLimits::PDF_KB)
+                                ->helperText('Maximum file size: 10 MB')
+                                ->validationMessages(FileUploadLimits::pdfMessages()),
+                            FileUpload::make('cover_image')
+                                ->label('Cover image')
+                                ->image()
+                                ->disk('public')
+                                ->directory('courses')
+                                ->helperText('Maximum file size: 2 MB')
+                                ->maxSize(FileUploadLimits::IMAGE_KB)
+                                ->validationMessages(FileUploadLimits::imageMessages()),
+                        ])->columns(2),
 
-                Section::make(heading: 'Settings')
-                    ->aside()
-                    ->schema([
-                        DatePicker::make('start_date')
-                            ->label('Start Date')
-                            ->required()
-                            ->extraInputAttributes(['required' => false])
-                            ->minDate(now()->subYears(10))
-                            ->maxDate(now()->addYears(10))
-                            ->beforeOrEqual('end_date')
-                            ->live()
-                            ->validationMessages([
-                                'required' => 'Start date is required.',
-                                'date' => 'Please enter a valid date.',
-                                'before_or_equal' => 'The start date must be on or before the end date.',
-                                'after_or_equal' => 'Please enter a valid date.',
-                            ]),
-                        DatePicker::make('end_date')
-                            ->label('End Date')
-                            ->required()
-                            ->extraInputAttributes(['required' => false])
-                            ->minDate(now()->subYears(10))
-                            ->maxDate(now()->addYears(10))
-                            ->afterOrEqual('start_date')
-                            ->live()
-                            ->validationMessages([
-                                'required' => 'End date is required.',
-                                'date' => 'Please enter a valid date.',
-                                'after_or_equal' => 'The end date must be on or after the start date.',
-                                'before_or_equal' => 'Please enter a valid date.',
-                            ]),
-                        Select::make('enrollment_type')
-                            ->label('Course Access Scope')
-                            ->options(Course::enrollmentTypeOptions())
-                            ->helperText('Define which institutes can view and enroll in this course.')
-                            ->required()
-                            ->extraInputAttributes(['required' => false])
-                            ->validationMessages([
-                                'required' => 'Course access scope is required.',
-                            ])
-                            ->live()
-                            ->default('open'),
-                        Select::make('institutes')
-                            ->label('Select Institutes')
-                            ->multiple()
-                            ->relationship('institutes', 'name')
-                            ->preload()
-                            ->searchable()
-                            ->visible(fn(Get $get): bool => $get('enrollment_type') === 'invite')
-                            ->required(fn(Get $get): bool => $get('enrollment_type') === 'invite')
-                            ->helperText('Select all institutes that should have access to this course.')
-                            ->validationMessages([
-                                'required' => 'At least one institute is required.',
-                            ]),
-                        Select::make('status')
-                            ->options([
-                                'draft' => 'Draft',
-                                'published' => 'Published',
-                            ])
-                            ->required()
-                            ->extraInputAttributes(['required' => false])
-                            ->validationMessages([
-                                'required' => 'Status is required.',
-                            ])
-                            ->default('draft'),
-                        Toggle::make('is_enrollable')
-                            ->label('Is Enrollable')
-                            ->helperText('Turn this on to show the Enroll button in the mobile app.'),
-                    ])->columns(3),
-                CourseCurriculumSchema::section(),
+                    Wizard\Step::make('Settings')
+                        ->icon('heroicon-o-cog')
+                        ->schema([
+                            DatePicker::make('start_date')
+                                ->label('Start Date')
+                                ->required()
+                                ->extraInputAttributes(['required' => false])
+                                ->minDate(now()->subYears(10))
+                                ->maxDate(now()->addYears(10))
+                                ->beforeOrEqual('end_date')
+                                ->live()
+                                ->validationMessages([
+                                    'required' => 'Start date is required.',
+                                    'date' => 'Please enter a valid date.',
+                                    'before_or_equal' => 'The start date must be on or before the end date.',
+                                    'after_or_equal' => 'Please enter a valid date.',
+                                ]),
+                            DatePicker::make('end_date')
+                                ->label('End Date')
+                                ->required()
+                                ->extraInputAttributes(['required' => false])
+                                ->minDate(now()->subYears(10))
+                                ->maxDate(now()->addYears(10))
+                                ->afterOrEqual('start_date')
+                                ->live()
+                                ->validationMessages([
+                                    'required' => 'End date is required.',
+                                    'date' => 'Please enter a valid date.',
+                                    'after_or_equal' => 'The end date must be on or after the start date.',
+                                    'before_or_equal' => 'Please enter a valid date.',
+                                ]),
+                            Select::make('enrollment_type')
+                                ->label('Course Access Scope')
+                                ->options(Course::enrollmentTypeOptions())
+                                ->helperText('Define which institutes can view and enroll in this course.')
+                                ->required()
+                                ->extraInputAttributes(['required' => false])
+                                ->validationMessages([
+                                    'required' => 'Course access scope is required.',
+                                ])
+                                ->live()
+                                ->default('open'),
+                            Select::make('institutes')
+                                ->label('Select Institutes')
+                                ->multiple()
+                                ->relationship('institutes', 'name')
+                                ->preload()
+                                ->searchable()
+                                ->visible(fn(Get $get): bool => $get('enrollment_type') === 'invite')
+                                ->required(fn(Get $get): bool => $get('enrollment_type') === 'invite')
+                                ->helperText('Select all institutes that should have access to this course.')
+                                ->validationMessages([
+                                    'required' => 'At least one institute is required.',
+                                ]),
+                            Select::make('status')
+                                ->options([
+                                    'draft' => 'Draft',
+                                    'published' => 'Published',
+                                ])
+                                ->required()
+                                ->extraInputAttributes(['required' => false])
+                                ->validationMessages([
+                                    'required' => 'Status is required.',
+                                ])
+                                ->default('draft'),
+                            Toggle::make('is_enrollable')
+                                ->label('Is Enrollable')
+                                ->helperText('Turn this on to show the Enroll button in the mobile app.'),
+                        ])->columns(3),
+
+                    Wizard\Step::make('Curriculum')
+                        ->icon('heroicon-o-academic-cap')
+                        ->schema([
+                            CourseCurriculumSchema::section(),
+                        ]),
+                ])->columnSpanFull()
+                  ->skippable()
+                  ->extraAttributes(['class' => 'bg-slate-50/50 dark:bg-slate-900/50 ring-1 ring-gray-900/5 shadow-sm rounded-xl']),
             ]);
     }
 

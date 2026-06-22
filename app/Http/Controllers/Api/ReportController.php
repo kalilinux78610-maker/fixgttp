@@ -296,10 +296,29 @@ class ReportController extends Controller
                 ], 422);
             }
 
-            $submissions = StudentProgress::with(['user.student'])
+            $query = StudentProgress::with(['user.student'])
                 ->where('course_id', $courseId)
-                ->whereIn('status', ['submitted', 'pending'])
-                ->get();
+                ->whereIn('status', ['submitted', 'pending']);
+
+            $isAdmin = $user->hasRole('Super Admin', 'web') || $user->hasRole('Super Admin', 'api') ||
+                       $user->hasRole('Admin', 'web') || $user->hasRole('Admin', 'api');
+
+            if ($user->hasRole('National Coordinator', 'web') || $user->hasRole('National Coordinator', 'api')) {
+                $query->whereHas('user.student.school.nationalCoordinators', function ($q) use ($user) {
+                    $q->where('users.id', $user->id);
+                });
+            } elseif (!$isAdmin) {
+                $schoolId = $user->school_id ?? ($user->faculty ? $user->faculty->school_id : null);
+                if ($schoolId) {
+                    $query->whereHas('user.student', function ($q) use ($schoolId) {
+                        $q->where('school_id', $schoolId);
+                    });
+                } else {
+                    $query->whereRaw('1 = 0');
+                }
+            }
+
+            $submissions = $query->get();
 
             $data = $submissions->map(function ($sub) {
                 return [
@@ -438,6 +457,23 @@ class ReportController extends Controller
 
         if (! $student) {
             return response()->json(['status' => false, 'message' => 'Student not found'], 404);
+        }
+
+        $isAdmin = $user->hasRole('Super Admin', 'web') || $user->hasRole('Super Admin', 'api') ||
+                   $user->hasRole('Admin', 'web') || $user->hasRole('Admin', 'api');
+
+        $isCoordinator = false;
+        if ($user->hasRole('National Coordinator', 'web') || $user->hasRole('National Coordinator', 'api')) {
+            $isCoordinator = \App\Models\School::whereHas('nationalCoordinators', function ($q) use ($user) {
+                $q->where('users.id', $user->id);
+            })->where('id', $student->school_id)->exists();
+        }
+
+        if (!$isAdmin && !$isCoordinator) {
+            $schoolId = $user->school_id ?? ($user->faculty ? $user->faculty->school_id : null);
+            if ($student->school_id !== $schoolId) {
+                return response()->json(['status' => false, 'message' => 'Unauthorized access to this student.'], 403);
+            }
         }
 
         return $student;

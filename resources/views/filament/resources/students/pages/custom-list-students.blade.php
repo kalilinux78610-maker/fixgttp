@@ -1,0 +1,190 @@
+<x-filament-panels::page>
+    <div class="space-y-[32px] w-full max-w-[1440px] mx-auto pb-10">
+
+        <!-- 1. VIBRANT STATS SECTION -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+            <x-premium-stat-card
+                title="Total Students"
+                :value="$this->stats['total']"
+                description="Enrolled in system"
+                color="blue"
+            >
+                <x-slot:icon>
+                    <x-heroicon-o-users class="w-8 h-8 text-white" />
+                </x-slot:icon>
+            </x-premium-stat-card>
+
+            <x-premium-stat-card
+                title="Active Students"
+                :value="$this->stats['active']"
+                description="Currently attending"
+                color="emerald"
+            >
+                <x-slot:icon>
+                    <x-heroicon-o-check-circle class="w-8 h-8 text-white" />
+                </x-slot:icon>
+            </x-premium-stat-card>
+
+            <x-premium-stat-card
+                title="Male Students"
+                :value="$this->stats['male']"
+                description="Registered males"
+                color="violet"
+            >
+                <x-slot:icon>
+                    <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </x-slot:icon>
+            </x-premium-stat-card>
+
+            <x-premium-stat-card
+                title="Female Students"
+                :value="$this->stats['female']"
+                description="Registered females"
+                color="rose"
+            >
+                <x-slot:icon>
+                    <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                </x-slot:icon>
+            </x-premium-stat-card>
+        </div>
+
+        <!-- 2. GLASSMORPHIC FILTER & ACTION SECTION -->
+        <x-premium-filter-bar searchPlaceholder="Search students by name, email, roll no...">
+            <x-slot:filters>
+                <div class="relative w-48 group">
+                    <select wire:model.live="gender" class="block w-full py-2 px-3 rounded-xl border border-gray-200 bg-white text-gray-900 focus:ring-indigo-500 focus:border-indigo-500 text-sm shadow-sm transition-all dark:border-slate-700/50 dark:bg-slate-900/50 dark:text-white hover:border-indigo-300 dark:hover:border-indigo-500/50">
+                        <option value="">All Genders</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                    </select>
+                </div>
+
+                <div class="relative w-48 group">
+                    <select wire:model.live="status" class="block w-full py-2 px-3 rounded-xl border border-gray-200 bg-white text-gray-900 focus:ring-indigo-500 focus:border-indigo-500 text-sm shadow-sm transition-all dark:border-slate-700/50 dark:bg-slate-900/50 dark:text-white hover:border-indigo-300 dark:hover:border-indigo-500/50">
+                        <option value="">All Statuses</option>
+                        <option value="1">Active</option>
+                        <option value="0">Inactive</option>
+                    </select>
+                </div>
+
+                @if($this->gender !== '' || $this->status !== '')
+                    <button wire:click="resetFilters" type="button" class="inline-flex items-center text-sm font-semibold text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 px-3 py-1.5 rounded-lg transition-colors">
+                        <x-heroicon-o-x-mark class="w-4 h-4 mr-1" />
+                        Clear Filters
+                    </button>
+                @endif
+            </x-slot:filters>
+
+            <x-slot:actions>
+                <a href="{{ \App\Filament\Resources\Students\StudentResource::getUrl('create') }}" class="inline-flex items-center px-4 py-2.5 border border-transparent rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    <x-heroicon-o-plus class="w-4 h-4 mr-2" />
+                    Register Student
+                </a>
+            </x-slot:actions>
+        </x-premium-filter-bar>
+
+        <!-- 3. PREMIUM STUDENT GRID -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 lg:grid-cols-3 gap-6">
+            @forelse($this->students as $student)
+                <div class="group relative bg-white dark:bg-slate-800/40 rounded-2xl border border-gray-200 border-b-[4px] border-b-gray-300 dark:border-slate-700/50 dark:border-b-slate-900 shadow-md hover:shadow-xl hover:shadow-indigo-500/10 dark:hover:shadow-[0_0_25px_rgba(79,70,229,0.1)] hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden">
+                    
+                    <!-- Card Header -->
+                    <div class="p-6 flex items-start gap-5">
+                        <!-- Avatar -->
+                        <div class="relative w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-100 dark:border-indigo-500/30 flex items-center justify-center overflow-hidden shrink-0 group-hover:border-indigo-300 dark:group-hover:border-indigo-400 transition-colors">
+                            @if($student->image && isset($student->image[0]))
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($student->image[0]) }}" alt="{{ $student->user->name ?? 'Student' }}" class="w-full h-full object-cover">
+                            @else
+                                <span class="text-2xl font-bold text-indigo-500 dark:text-indigo-400">
+                                    {{ substr($student->user->name ?? 'S', 0, 1) }}
+                                </span>
+                            @endif
+                        </div>
+
+                        <!-- Title & Badges -->
+                        <div class="flex-1 min-w-0 pt-1">
+                            <h4 class="text-lg font-bold text-gray-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                                {{ $student->user->name ?? 'Unknown Student' }}
+                            </h4>
+                            <div class="mt-2.5 flex items-center gap-2 flex-wrap">
+                                <!-- Roll Number -->
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+                                    {{ $student->roll_number ?? 'No Roll No' }}
+                                </span>
+
+                                <!-- Status Badge -->
+                                @if($student->is_active)
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                                        Active
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">
+                                        Inactive
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact & Info List -->
+                    <div class="px-6 pb-6 flex-1">
+                        <div class="space-y-3">
+                            <!-- Class -->
+                            <div class="flex items-center text-sm">
+                                <x-heroicon-o-academic-cap class="w-4 h-4 mr-3 text-indigo-400 dark:text-indigo-500 shrink-0" />
+                                <span class="text-gray-600 dark:text-gray-300 truncate font-medium">
+                                    Class: {{ $student->schoolClass->name ?? 'N/A' }}
+                                </span>
+                            </div>
+                            
+                            <!-- Email -->
+                            <div class="flex items-center text-sm">
+                                <x-heroicon-o-envelope class="w-4 h-4 mr-3 text-slate-400 shrink-0" />
+                                <span class="text-gray-600 dark:text-gray-300 truncate">
+                                    {{ $student->user->email ?? 'No email' }}
+                                </span>
+                            </div>
+
+                            <!-- Phone -->
+                            <div class="flex items-center text-sm">
+                                <x-heroicon-o-phone class="w-4 h-4 mr-3 text-slate-400 shrink-0" />
+                                <span class="text-gray-600 dark:text-gray-300">
+                                    {{ $student->mobile_number ?? 'No phone' }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Footer Actions -->
+                    <div class="px-6 py-3 border-t border-gray-100 dark:border-slate-700/50 flex items-center justify-between bg-gray-50 dark:bg-slate-800/80">
+                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            {{ $student->school->name ?? 'No Institute' }}
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="{{ \App\Filament\Resources\Students\StudentResource::getUrl('edit', ['record' => $student]) }}" class="text-xs font-bold text-white bg-slate-900 hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500 px-3 py-1.5 rounded-lg transition-all shadow-sm">
+                                Edit Student
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            @empty
+                <div class="col-span-full bg-white dark:bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-gray-200 dark:border-slate-700/50 p-12 text-center">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-50 dark:bg-slate-800 mb-4">
+                        <x-heroicon-o-users class="w-8 h-8 text-gray-400" />
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">No students found</h3>
+                    <p class="text-gray-500 dark:text-gray-400 text-sm">Try adjusting your search or filters.</p>
+                </div>
+            @endforelse
+        </div>
+
+        <!-- Pagination -->
+        <div class="mt-6">
+            {{ $this->students->links() }}
+        </div>
+    </div>
+</x-filament-panels::page>

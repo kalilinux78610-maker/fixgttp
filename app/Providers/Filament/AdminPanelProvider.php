@@ -10,6 +10,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
 use Filament\Widgets\AccountWidget;
 use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -30,26 +31,28 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->renderHook(
                 'panels::head.end',
-                fn (): string => '<link rel="stylesheet" href="' . asset('css/custom.css') . '">',
+                fn (): string => \Illuminate\Support\Facades\Blade::render('@vite(\'resources/css/app.css\')') . '<link rel="stylesheet" href="' . asset('css/custom.css') . '?v=' . time() . '">'
             )
             ->renderHook(
-                'panels::user-menu.before',
+                'panels::global-search.before',
                 fn (): string => \Illuminate\Support\Facades\Blade::render('@livewire("academic-year-switcher")'),
             )
             ->brandLogo(asset('images/gttp.png'))
             ->brandLogoHeight('4rem')
             ->favicon(asset('images/gttp.png'))
+            ->font('Inter')
+            ->maxContentWidth(Width::Full)
             ->login(\App\Filament\Pages\Auth\Login::class)
             ->passwordReset(\App\Filament\Pages\Auth\CustomRequestPasswordReset::class, \App\Filament\Pages\Auth\CustomResetPassword::class)
             ->databaseNotifications()
-                  ->colors(function () {
+            ->colors(function () {
                 $theme = \App\Models\Setting::where('key', 'theme_color')->value('value');
 
                 return match ($theme) {
-                    'blue' => ['primary' => \Filament\Support\Colors\Color::Blue],
-                    'green' => ['primary' => \Filament\Support\Colors\Color::Emerald],
-                    'red' => ['primary' => \Filament\Support\Colors\Color::Red],
-                    default => ['primary' => \Filament\Support\Colors\Color::Blue],
+                    'blue'  => ['primary' => \Filament\Support\Colors\Color::hex('#061A2E'),  'gray' => Color::Zinc],
+                    'green' => ['primary' => Color::Emerald,'gray' => Color::Zinc],
+                    'red'   => ['primary' => Color::Red,    'gray' => Color::Zinc],
+                    default => ['primary' => \Filament\Support\Colors\Color::hex('#061A2E'),  'gray' => Color::Zinc],
                 };
             })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

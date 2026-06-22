@@ -16,7 +16,7 @@ use App\Models\School;
 use App\Models\Course;
 use App\Models\Event;
 use Spatie\Permission\Models\Role;
-// use Spatie\Activitylog\Models\Activity;
+use App\Models\AuditLog;
 use Modules\CertificateBuilder\app\Models\CertificateBuilder;
 
 class DashboardController extends Controller
@@ -63,11 +63,11 @@ class DashboardController extends Controller
 
                     'total_classes'      => $isSuperAdmin
                         ? SchoolClass::count()
-                        : SchoolClass::where('school_id', $schoolId)->count(),
+                        : SchoolClass::query()->where('school_id', $schoolId)->count(),
 
                     'total_notices'      => $isSuperAdmin
                         ? Notice::count()
-                        : Notice::where('school_id', $schoolId)->count(),
+                        : Notice::query()->where('school_id', $schoolId)->count(),
 
                     'total_certificates' => $isSuperAdmin
                         ? DB::table('certificates')->count()
@@ -78,21 +78,21 @@ class DashboardController extends Controller
 
                     'total_users'        => $isSuperAdmin
                         ? User::count()
-                        : User::where('school_id', $schoolId)->count(),
+                        : User::query()->where('school_id', $schoolId)->count(),
 
                     'total_principals' => User::role('Principal', 'web')->count(),
                     'total_faculties'  => User::role('Faculty', 'web')->count(),
                     'total_courses'    => Course::count(),
                     
                     // Added to match sidebar items
-                    'total_progress_reports'      => Student::whereHas('user.studentProgress')->count(),
+                    'total_progress_reports'      => Student::query()->whereHas('user.studentProgress')->count(),
                     'total_events'                => Event::count(),
                     'total_gallery'               => \App\Models\Event::all()->reduce(function ($carry, $event) {
                         return $carry + count(array_filter((array)$event->image));
                     }, 0),
                     'total_certificate_templates' => CertificateBuilder::count(),
                     'total_roles'                 => Role::count(),
-                    'total_audit_logs'            => 0, // Activity::count() caused 500 error because spatie/laravel-activitylog is missing
+                    'total_audit_logs'            => AuditLog::count(),
                 ];
             });
 

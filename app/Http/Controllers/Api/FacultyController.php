@@ -15,7 +15,28 @@ class FacultyController extends Controller
         try {
             $perPage = min((int) $request->get('per_page', 20), 100);
 
-            $facultiesPaginator = Faculty::with(['school', 'user'])->paginate($perPage);
+            $user = auth('api')->user();
+            $query = Faculty::with(['school', 'user']);
+
+            if ($user) {
+                $isAdmin = $user->hasRole('Super Admin', 'web') || $user->hasRole('Super Admin', 'api') ||
+                           $user->hasRole('Admin', 'web') || $user->hasRole('Admin', 'api');
+
+                if ($user->hasRole('National Coordinator', 'web') || $user->hasRole('National Coordinator', 'api')) {
+                    $query->whereHas('school.nationalCoordinators', function ($q) use ($user) {
+                        $q->where('users.id', $user->id);
+                    });
+                } elseif (!$isAdmin) {
+                    $schoolId = $user->school_id ?? ($user->faculty ? $user->faculty->school_id : null);
+                    if ($schoolId) {
+                        $query->where('school_id', $schoolId);
+                    } else {
+                        $query->whereRaw('1 = 0');
+                    }
+                }
+            }
+
+            $facultiesPaginator = $query->paginate($perPage);
 
             $transformedItems = collect($facultiesPaginator->items())->map(function ($faculty) {
                 if ($faculty->institute === 'college') {
@@ -77,6 +98,29 @@ class FacultyController extends Controller
                     'status'  => false,
                     'message' => 'Faculty not found',
                 ], 404);
+            }
+
+            $user = auth('api')->user();
+            if ($user) {
+                $isAdmin = $user->hasRole('Super Admin', 'web') || $user->hasRole('Super Admin', 'api') ||
+                           $user->hasRole('Admin', 'web') || $user->hasRole('Admin', 'api');
+
+                $isCoordinator = false;
+                if ($user->hasRole('National Coordinator', 'web') || $user->hasRole('National Coordinator', 'api')) {
+                    $isCoordinator = \App\Models\School::whereHas('nationalCoordinators', function ($q) use ($user) {
+                        $q->where('users.id', $user->id);
+                    })->where('id', $faculty->school_id)->exists();
+                }
+
+                if (!$isAdmin && !$isCoordinator) {
+                    $schoolId = $user->school_id ?? ($user->faculty ? $user->faculty->school_id : null);
+                    if ($faculty->school_id !== $schoolId) {
+                        return response()->json([
+                            'status'  => false,
+                            'message' => 'Unauthorized access to this faculty.',
+                        ], 403);
+                    }
+                }
             }
 
             $perPage = min((int) $request->get('per_page', 20), 100);

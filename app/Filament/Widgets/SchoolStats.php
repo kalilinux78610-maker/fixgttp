@@ -6,82 +6,144 @@ use App\Models\School;
 use App\Models\User;
 use App\Models\Faculty;
 use App\Models\Student;
-use App\Models\Course;
-use App\Models\Module;
-use App\Models\Event;
-use App\Models\Notice;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Carbon;
 
+/**
+ * Tier 1 — 3 Hero KPIs only.
+ * Secondary metrics (Courses, Modules, Events, Notices) live in SystemActivityWidget.
+ */
 class SchoolStats extends BaseWidget
 {
+    // Non-static — matches CanPoll trait in Filament 5
+    protected ?string $pollingInterval = null;
+
+    protected static ?int $sort = 1;
+
+    /**
+     * Build a 6-month monthly sparkline for a given model.
+     */
+    private function sparkline(string $model, array $where = []): array
+    {
+        $data = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $m = Carbon::now()->subMonths($i);
+            $q = $model::whereYear('created_at', $m->year)->whereMonth('created_at', $m->month);
+            foreach ($where as $col => $val) {
+                $q->where($col, $val);
+            }
+            $data[] = $q->count();
+        }
+        return $data;
+    }
+
+    /** Month-over-month trend percentage for a model count. */
+    private function trend(string $model, array $where = []): int
+    {
+        $this_m = $model::whereMonth('created_at', now()->month)->whereYear('created_at', now()->year);
+        $last_m = $model::whereMonth('created_at', now()->subMonth()->month)->whereYear('created_at', now()->subMonth()->year);
+        foreach ($where as $col => $val) {
+            $this_m->where($col, $val);
+            $last_m->where($col, $val);
+        }
+        $current  = $this_m->count();
+        $previous = $last_m->count();
+        return $previous > 0 ? (int) round((($current - $previous) / $previous) * 100) : ($current > 0 ? 100 : 0);
+    }
+
     protected function getStats(): array
     {
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = \Illuminate\Support\Facades\Auth::user();
 
-        if ($user->hasRole('Super Admin')  || $user->hasRole('Admin')) {
+        /* ─────────────────────────────────────────
+           SUPER ADMIN / ADMIN — platform-wide view
+        ───────────────────────────────────────── */
+        if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+            $institutes = School::count();
+            $students   = Student::count();
+            $staff      = User::role('Principal')->count() + Faculty::count();
 
-            $schoolCount = School::count();
-            $principalCount = User::role('Principal')->count();
-            $facultyCount = Faculty::count();
-            $studentCount = Student::count();
-            $courseCount = Course::count();
-            $moduleCount = Module::count();
-            $eventCount = Event::count();
-            $noticeCount = Notice::count();
+            $studentTrend = $this->trend(Student::class);
 
             return [
-                Stat::make('Institutes', $schoolCount)->icon('heroicon-o-building-library'),
-                Stat::make('Principals', $principalCount)->icon('heroicon-o-user'),
-                Stat::make('Faculties', $facultyCount)->icon('heroicon-o-users'),
-                Stat::make('Students', $studentCount)->icon('heroicon-o-academic-cap'),
-                Stat::make('Courses', $courseCount)->icon('heroicon-o-book-open'),
-                Stat::make('Modules', $moduleCount)->icon('heroicon-o-square-3-stack-3d'),
-                Stat::make('Events', $eventCount)->icon('heroicon-o-calendar'),
-                Stat::make('Notices', $noticeCount)->icon('heroicon-o-megaphone'),
+                Stat::make('Total Institutes', $institutes)
+                    ->description('Active on platform')
+                    ->descriptionIcon('phosphor-buildings-fill')
+                    ->color('warning')   
+                    ->icon('phosphor-buildings'),
+
+                Stat::make('Active Students', $students)
+                    ->description(($studentTrend >= 0 ? '↑ ' : '↓ ') . abs($studentTrend) . '% vs last month')
+                    ->descriptionIcon($studentTrend >= 0 ? 'phosphor-trend-up' : 'phosphor-trend-down')
+                    ->color('success')   
+                    ->icon('phosphor-graduation-cap'),
+
+                Stat::make('Teaching Staff', $staff)
+                    ->description('Principals + Faculties combined')
+                    ->descriptionIcon('phosphor-users-fill')
+                    ->color('primary')   
+                    ->icon('phosphor-users'),
             ];
         }
 
+        /* ─────────────────────────────────────────
+           PRINCIPAL — own institute view
+        ───────────────────────────────────────── */
         if ($user->hasRole('Principal')) {
-
-            $schoolCount = School::where('id', $user->school_id)->count();
-            $facultyCount = Faculty::where('school_id', $user->school_id)->count();
-            $studentCount = Student::where('school_id', $user->school_id)->count();
-            $courseCount = Course::count();
-            $moduleCount = Module::count();
-            $eventCount = Event::count();
-            $noticeCount = Notice::count();
+            $sid      = $user->school_id;
+            $students = Student::where('school_id', $sid)->count();
+            $faculty  = Faculty::where('school_id', $sid)->count();
+            $trend    = $this->trend(Student::class, ['school_id' => $sid]);
 
             return [
-                Stat::make('Institute', $schoolCount)->icon('heroicon-o-building-library'),
-                Stat::make('Faculties', $facultyCount)->icon('heroicon-o-users'),
-                Stat::make('Students', $studentCount)->icon('heroicon-o-academic-cap'),
-                Stat::make('Courses', $courseCount)->icon('heroicon-o-book-open'),
-                Stat::make('Modules', $moduleCount)->icon('heroicon-o-square-3-stack-3d'),
-                Stat::make('Events', $eventCount)->icon('heroicon-o-calendar'),
-                Stat::make('Notices', $noticeCount)->icon('heroicon-o-megaphone'),
+                Stat::make('Your Institute', School::where('id', $sid)->count())
+                    ->description('Institute record')
+                    ->descriptionIcon('phosphor-buildings-fill')
+                    ->color('primary')
+                    ->icon('phosphor-buildings'),
+
+                Stat::make('Active Students', $students)
+                    ->description(($trend >= 0 ? '↑ ' : '↓ ') . abs($trend) . '% vs last month')
+                    ->descriptionIcon($trend >= 0 ? 'phosphor-trend-up' : 'phosphor-trend-down')
+                    ->color('primary')
+                    ->icon('phosphor-graduation-cap'),
+
+                Stat::make('Teaching Staff', $faculty)
+                    ->description('Faculty members in your institute')
+                    ->descriptionIcon('phosphor-users-fill')
+                    ->color('primary')
+                    ->icon('phosphor-users'),
             ];
         }
 
+        /* ─────────────────────────────────────────
+           NATIONAL COORDINATOR — coordinated institutes
+        ───────────────────────────────────────── */
         if ($user->hasRole('National Coordinator')) {
             $schoolIds = $user->coordinatedSchools()->pluck('schools.id');
-
-            $schoolCount = $schoolIds->count();
-            $facultyCount = Faculty::whereIn('school_id', $schoolIds)->count();
-            $studentCount = Student::whereIn('school_id', $schoolIds)->count();
-            $courseCount = Course::count();
-            $moduleCount = Module::count();
-            $eventCount = Event::count();
-            $noticeCount = Notice::count();
+            $students  = Student::whereIn('school_id', $schoolIds)->count();
+            $staff     = Faculty::whereIn('school_id', $schoolIds)->count();
 
             return [
-                Stat::make('Allocated Institutes', $schoolCount)->icon('heroicon-o-building-library'),
-                Stat::make('Faculties', $facultyCount)->icon('heroicon-o-users'),
-                Stat::make('Students', $studentCount)->icon('heroicon-o-academic-cap'),
-                Stat::make('Courses', $courseCount)->icon('heroicon-o-book-open'),
-                Stat::make('Modules', $moduleCount)->icon('heroicon-o-square-3-stack-3d'),
-                Stat::make('Events', $eventCount)->icon('heroicon-o-calendar'),
-                Stat::make('Notices', $noticeCount)->icon('heroicon-o-megaphone'),
+                Stat::make('Allocated Institutes', $schoolIds->count())
+                    ->description('Under your coordination')
+                    ->descriptionIcon('phosphor-buildings-fill')
+                    ->color('primary')
+                    ->icon('phosphor-buildings'),
+
+                Stat::make('Active Students', $students)
+                    ->description('Across your institutes')
+                    ->descriptionIcon('phosphor-graduation-cap-fill')
+                    ->color('primary')
+                    ->icon('phosphor-graduation-cap'),
+
+                Stat::make('Teaching Staff', $staff)
+                    ->description('Faculties across your institutes')
+                    ->descriptionIcon('phosphor-users-fill')
+                    ->color('primary')
+                    ->icon('phosphor-users'),
             ];
         }
 

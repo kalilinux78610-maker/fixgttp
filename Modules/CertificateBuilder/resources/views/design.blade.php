@@ -202,7 +202,7 @@
 
                             <div x-show="isText || isGroupWithText" style="display: none;">
                                 <label class="cert-label">Text Content</label>
-                                <textarea class="cert-input" x-model="props.text" @input="updateProp('text', props.text)"></textarea>
+                                <textarea class="cert-input" rows="3" x-model="props.text" @input="updateProp('text', props.text)"></textarea>
 
                                 <label class="cert-label">Font Family</label>
                                 <select class="cert-input" x-model="props.fontFamily" @change="updateProp('fontFamily', props.fontFamily)">
@@ -289,16 +289,17 @@
                                     </div>
                                 </div>
                             </div>
-
+                            
                             <div style="display: flex; gap: 1rem;">
                                 <div style="flex: 1;">
-                                    <label class="cert-label">Scale X</label>
-                                    <input type="number" step="0.1" class="cert-input" x-model="props.scaleX" @input="updateProp('scaleX', parseFloat(props.scaleX))">
+                                    <label class="cert-label">Width (px)</label>
+                                    <input type="number" step="1" class="cert-input" x-model="props.width" @input="updateProp('width', parseInt(props.width))">
                                 </div>
-                                <div style="flex: 1;">
-                                    <label class="cert-label">Scale Y</label>
-                                    <input type="number" step="0.1" class="cert-input" x-model="props.scaleY" @input="updateProp('scaleY', parseFloat(props.scaleY))">
+                                <div style="flex: 1;" x-show="!isText && !isGroupWithText">
+                                    <label class="cert-label">Height (px)</label>
+                                    <input type="number" step="1" class="cert-input" x-model="props.height" @input="updateProp('height', parseInt(props.height))">
                                 </div>
+                                <div style="flex: 1;" x-show="isText || isGroupWithText"></div>
                             </div>
 
                             <div style="margin-top: 1rem; border-top: 1px solid rgba(0,0,0,0.1); padding-top: 1rem;">
@@ -331,7 +332,7 @@
             props: {
                 text: '', fontFamily: 'Arial', fontSize: 20, fill: '#000000',
                 fontWeight: 'normal', fontStyle: 'normal', underline: false, textAlign: 'left',
-                scaleX: 1, scaleY: 1
+                scaleX: 1, scaleY: 1, width: 250, height: 250
             },
 
             initBuilder() {
@@ -340,11 +341,38 @@
                     const h = this.orientation === 'landscape' ? 600 : 930;
                     
                     // Hide top/bottom handles for Textboxes to prevent vertical squishing
-                    fabric.Textbox.prototype.setControlsVisibility({ mt: false, mb: false });
+                    if(fabric.Textbox) fabric.Textbox.prototype.setControlsVisibility({ mt: false, mb: false });
                     
                     // Hide all middle handles for legacy text types to prevent stretching (corners only)
                     if(fabric.IText) fabric.IText.prototype.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false });
                     if(fabric.Text) fabric.Text.prototype.setControlsVisibility({ mt: false, mb: false, ml: false, mr: false });
+                    
+                    // Explicitly enable middle left/right for Textbox so users can resize width on canvas natively!
+                    if(fabric.Textbox) {
+                        // Restore corner handles for proportional scaling. Padding will prevent them from overlapping the side handles.
+                        fabric.Textbox.prototype.setControlsVisibility({ 
+                            mt: false, mb: false, 
+                            tl: true, tr: true, bl: true, br: true, 
+                            ml: true, mr: true 
+                        });
+                        
+                        // Prevent overlapping handles on short single-line text
+                        fabric.Textbox.prototype.set({
+                            padding: 12,
+                            transparentCorners: false,
+                            cornerColor: '#3b82f6',
+                            borderColor: '#3b82f6',
+                            cornerSize: 10
+                        });
+                        
+                        // Force proportional scaling ONLY on corners to prevent squishing, while keeping side handles unlocked for width resizing
+                        if (fabric.Textbox.prototype.controls && fabric.controlsUtils && fabric.controlsUtils.scalingEqually) {
+                            fabric.Textbox.prototype.controls.tr.actionHandler = fabric.controlsUtils.scalingEqually;
+                            fabric.Textbox.prototype.controls.tl.actionHandler = fabric.controlsUtils.scalingEqually;
+                            fabric.Textbox.prototype.controls.br.actionHandler = fabric.controlsUtils.scalingEqually;
+                            fabric.Textbox.prototype.controls.bl.actionHandler = fabric.controlsUtils.scalingEqually;
+                        }
+                    }
 
                     fabricCanvasInstance = new fabric.Canvas('certificate-canvas', {
                         width: w,
@@ -364,6 +392,23 @@
                             
                             let savedJson = JSON.parse(savedJsonString);
                             this.canvas.loadFromJSON(savedJson, () => {
+                                // Forcefully fix all existing elements loaded from the database to ensure they get the updated padding/scaling fixes!
+                                this.canvas.getObjects().forEach(obj => {
+                                    if (obj.type === 'textbox' || obj.type === 'i-text' || obj.type === 'text') {
+                                        obj.set({
+                                            padding: 12,
+                                            cornerSize: 10,
+                                            transparentCorners: false,
+                                            cornerColor: '#3b82f6',
+                                            borderColor: '#3b82f6'
+                                        });
+                                        obj.setControlsVisibility({ 
+                                            mt: false, mb: false, 
+                                            tl: true, tr: true, bl: true, br: true, 
+                                            ml: true, mr: true 
+                                        });
+                                    }
+                                });
                                 this.canvas.renderAll();
                             });
                         } catch (e) {
@@ -374,7 +419,24 @@
                     this.canvas.on('selection:created', (e) => this.handleSelection(e.selected[0]));
                     this.canvas.on('selection:updated', (e) => this.handleSelection(e.selected[0]));
                     this.canvas.on('selection:cleared', () => this.handleDeselection());
-                    this.canvas.on('object:modified', (e) => this.handleSelection(e.target));
+                    this.canvas.on('object:scaling', (e) => this.handleSelection(e.target));
+                    this.canvas.on('object:resizing', (e) => this.handleSelection(e.target));
+                    this.canvas.on('object:moving', (e) => this.handleSelection(e.target));
+                    this.canvas.on('object:modified', (e) => {
+                        var obj = e.target;
+                        if (obj && (obj.type === 'textbox' || obj.type === 'i-text' || obj.type === 'text')) {
+                            if (obj.scaleX !== 1 || obj.scaleY !== 1) {
+                                obj.set({
+                                    width: obj.width * obj.scaleX,
+                                    fontSize: Math.round(obj.fontSize * obj.scaleY),
+                                    scaleX: 1,
+                                    scaleY: 1
+                                });
+                                obj.setCoords();
+                            }
+                        }
+                        this.handleSelection(obj);
+                    });
                 }, 100);
             },
 
@@ -395,6 +457,8 @@
                 
                 this.props.scaleX = (obj.scaleX || 1).toFixed(2);
                 this.props.scaleY = (obj.scaleY || 1).toFixed(2);
+                this.props.width = Math.round(obj.width * (obj.scaleX || 1));
+                this.props.height = Math.round(obj.height * (obj.scaleY || 1));
                 
                 if (this.isText) {
                     this.props.text = obj.text;
@@ -414,6 +478,7 @@
                         this.props.fontFamily = textObj.fontFamily;
                         this.props.fontSize = textObj.fontSize;
                         this.props.fill = textObj.fill;
+                        this.props.width = Math.round(textObj.width * (textObj.scaleX || 1));
                     }
                 }
             },
@@ -448,6 +513,9 @@
                 const obj = this.canvas.getActiveObject();
                 if (!obj) return;
 
+                // Prevent NaN or empty values from corrupting Fabric geometry when inputs are cleared
+                if ((typeof value === 'number' && isNaN(value)) || value === '') return;
+
                 // When changing fontSize or width via the properties panel, bake any existing scale into it first
                 if (obj.type === 'textbox' || obj.type === 'i-text' || obj.type === 'text') {
                     if (key === 'fontSize' || key === 'width') {
@@ -462,7 +530,7 @@
                     }
                 }
 
-                if (this.isGroupWithText && ['text', 'fontFamily', 'fontSize', 'fill'].includes(key)) {
+                if (this.isGroupWithText && ['text', 'fontFamily', 'fontSize', 'fill', 'width'].includes(key)) {
                     this.groupTextObj.set(key, value);
                     
                     if (key === 'fill') {
@@ -475,8 +543,17 @@
                     
                     obj.addWithUpdate();
                     this.canvas.renderAll();
+                } else if (!this.isText && !this.isGroupWithText && key === 'width') {
+                    if (obj.width > 0) obj.set('scaleX', value / obj.width);
+                    obj.setCoords();
+                    this.canvas.renderAll();
+                } else if (!this.isText && !this.isGroupWithText && key === 'height') {
+                    if (obj.height > 0) obj.set('scaleY', value / obj.height);
+                    obj.setCoords();
+                    this.canvas.renderAll();
                 } else {
                     obj.set(key, value);
+                    obj.setCoords();
                     this.canvas.renderAll();
                 }
                 this.props[key] = value;
@@ -517,18 +594,24 @@
             },
 
             addText() {
+                const w = this.orientation === 'landscape' ? 930 : 600;
+                const textWidth = Math.min(600, w - 100);
                 const text = new fabric.Textbox('New Text', {
-                    width: 250,
-                    left: 100, top: 100, fontFamily: 'Outfit', fontSize: 24, fill: '#000000'
+                    width: textWidth,
+                    left: (w - textWidth) / 2, top: 100, fontFamily: 'Outfit', fontSize: 24, fill: '#000000', textAlign: 'center',
+                    padding: 12
                 });
                 this.canvas.add(text);
                 this.canvas.setActiveObject(text);
             },
 
             addTag(tag) {
+                const w = this.orientation === 'landscape' ? 930 : 600;
+                const textWidth = Math.min(600, w - 100);
                 const text = new fabric.Textbox(tag, {
-                    width: 250,
-                    left: 100, top: 100, fontFamily: 'Outfit', fontSize: 24, fill: '#1a73e8', fontWeight: 'bold'
+                    width: textWidth,
+                    left: (w - textWidth) / 2, top: 100, fontFamily: 'Outfit', fontSize: 24, fill: '#1a73e8', fontWeight: 'bold', textAlign: 'center',
+                    padding: 12
                 });
                 this.canvas.add(text);
                 this.canvas.setActiveObject(text);
@@ -581,26 +664,34 @@
             },
 
             addNameLine() {
+                const w = this.orientation === 'landscape' ? 930 : 600;
+                const blockWidth = Math.min(600, w - 100);
+                const leftPos = (w - blockWidth) / 2;
+                
                 // Name on top, Line below
                 const text = new fabric.Textbox('[student_name]', {
-                    width: 300,
-                    left: 100, top: 100, fontFamily: 'Playfair Display', fontSize: 36, fill: '#000000', textAlign: 'center', fontWeight: 'bold'
+                    width: blockWidth,
+                    left: leftPos, top: 100, fontFamily: 'Playfair Display', fontSize: 36, fill: '#000000', textAlign: 'center', fontWeight: 'bold'
                 });
-                const line = new fabric.Line([0, 0, 300, 0], {
-                    left: 100, top: 145, stroke: '#000000', strokeWidth: 2
+                const line = new fabric.Line([0, 0, blockWidth, 0], {
+                    left: leftPos, top: 145, stroke: '#000000', strokeWidth: 2
                 });
                 this.canvas.add(text, line);
                 this.canvas.setActiveObject(text);
             },
 
             addSignatureBlock() {
+                const w = this.orientation === 'landscape' ? 930 : 600;
+                const blockWidth = 300;
+                const leftPos = (w - blockWidth) / 2;
+                
                 // Line on top, Name below
-                const line = new fabric.Line([0, 0, 200, 0], {
-                    left: 100, top: 400, stroke: '#000000', strokeWidth: 2
+                const line = new fabric.Line([0, 0, blockWidth, 0], {
+                    left: leftPos, top: 400, stroke: '#000000', strokeWidth: 2
                 });
                 const name = new fabric.Textbox('Instructor Name', {
-                    width: 200,
-                    left: 100, top: 410, fontFamily: 'Outfit', fontSize: 16, fill: '#000000', textAlign: 'center'
+                    width: blockWidth,
+                    left: leftPos, top: 410, fontFamily: 'Outfit', fontSize: 16, fill: '#000000', textAlign: 'center'
                 });
                 this.canvas.add(line, name);
                 this.canvas.setActiveObject(name);
