@@ -44,9 +44,15 @@ class DashboardController extends Controller
             $data = Cache::remember("dashboard_{$scope}", $ttl, function () use ($isSuperAdmin, $schoolId) {
 
                 $totalSchools  = School::count();
+                $studentQuery = Student::where('is_active', true)
+                    ->whereHas('user', function ($query) {
+                        $query->whereNotIn(DB::raw('LOWER(name)'), ['dummy', 'mock', 'test', 'test student'])
+                              ->whereNotIn(DB::raw('LOWER(email)'), ['dummy@dummy.com', 'test@test.com']);
+                    });
+
                 $totalStudents = $isSuperAdmin
-                    ? Student::count()
-                    : Student::query()->where('school_id', $schoolId)->count();
+                    ? (clone $studentQuery)->count()
+                    : (clone $studentQuery)->where('school_id', $schoolId)->count();
 
                 return [
                     'total_schools'      => $totalSchools,

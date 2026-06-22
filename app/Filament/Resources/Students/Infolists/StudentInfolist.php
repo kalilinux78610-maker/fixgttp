@@ -32,7 +32,7 @@ class StudentInfolist
                                 Group::make([
                                     TextEntry::make('user.name')
                                         ->hiddenLabel()
-                                        ->size('lg')
+                                        ->size(\Filament\Support\Enums\TextSize::Large)
                                         ->weight(FontWeight::Bold),
                                     TextEntry::make('user.email')
                                         ->hiddenLabel()
