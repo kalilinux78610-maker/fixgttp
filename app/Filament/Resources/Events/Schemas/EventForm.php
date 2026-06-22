@@ -16,21 +16,28 @@ class EventForm
         return $schema
             ->components([
                 Section::make('Event Details')
-                    ->aside()
+                    ->collapsible()
+                    ->columns(2)
                     ->schema([
                         TextInput::make('title')
+                            ->prefixIcon('heroicon-o-document-text')
                             ->required()
                             ->extraInputAttributes(['required' => false]) 
                             ->maxLength(255),
 
                         Select::make('year')
                             ->label('Year')
+                            ->prefixIcon('heroicon-o-calendar')
                             ->options(function () {
                                 $currentYear = (int) date('Y');
                                 $years = range($currentYear + 5, 2010);
-                                return array_combine($years, $years);
+                                $options = [];
+                                foreach ($years as $y) {
+                                    $options[(string)$y] = (string)$y;
+                                }
+                                return $options;
                             })
-                            ->default(date('Y'))
+                            ->default((string)date('Y'))
                             ->required()
                             ->extraInputAttributes(['required' => false])
                             ->searchable(),

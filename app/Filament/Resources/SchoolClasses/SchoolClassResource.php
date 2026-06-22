@@ -14,6 +14,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Filament\Resources\SchoolClasses\Infolists\SchoolClassInfolist;
 
 class SchoolClassResource extends Resource
 {
@@ -38,6 +39,11 @@ class SchoolClassResource extends Resource
         return SchoolClassesTable::configure($table);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return SchoolClassInfolist::configure($schema);
+    }
+
     public static function getRelations(): array
     {
         return [
@@ -47,6 +53,7 @@ class SchoolClassResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery();
+        /** @var \App\Models\User $user */
         $user = auth()->user();
 
         if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {

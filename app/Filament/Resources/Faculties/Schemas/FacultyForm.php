@@ -20,6 +20,7 @@ class FacultyForm
 {
     public static function configure(Schema $schema): Schema
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
         $isSuperAdmin = $user->hasRole('Super Admin');
 
@@ -27,7 +28,9 @@ class FacultyForm
             ->components([
                 Section::make('Institute Profile')
                     ->description('Assign the faculty to an institute and class/program.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         Select::make('institute')
                             ->label('Institute')
@@ -37,7 +40,8 @@ class FacultyForm
                                 'college' => 'College',
                             ])
                             ->default(function () {
-                                $user = auth()->user();
+                                /** @var \App\Models\User $user */
+                                $user = Auth::user();
                                 if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
                                     return 'school';
                                 }
@@ -86,7 +90,8 @@ class FacultyForm
                                 return $query->pluck('name', 'id')->toArray();
                             })
                             ->default(function () {
-                                $user = auth()->user();
+                                /** @var \App\Models\User $user */
+                                $user = Auth::user();
                                 if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
                                     return null;
                                 }
@@ -208,7 +213,7 @@ class FacultyForm
                             ->columns(2)
                             ->hidden(fn(Get $get) => $get('institute') === 'college')
                             ->dehydrateStateUsing(fn($state, Get $get) => $get('institute') === 'school' ? $state : null)
-                            ->afterStateHydrated(function (\Filament\Forms\Components\Repeater $component, ?\Illuminate\Database\Eloquent\Model $record) {
+                            ->afterStateHydrated(function (Repeater $component, ?\Illuminate\Database\Eloquent\Model $record) {
                                 if ($record && !empty($record->class_id)) {
                                     $ids = is_string($record->class_id) ? json_decode($record->class_id, true) : $record->class_id;
                                     if (is_array($ids)) {
@@ -230,6 +235,7 @@ class FacultyForm
                         // Only for College
                         Select::make('program')
                             ->label('Program')
+                            ->prefixIcon('heroicon-o-academic-cap')
                             ->multiple()
                             ->options(function (Get $get) {
                                 return \App\Models\SchoolClass::where('institute', 'college')
@@ -251,6 +257,7 @@ class FacultyForm
 
                         Select::make('department')
                             ->label('Department')
+                            ->prefixIcon('heroicon-o-briefcase')
                             ->multiple()
                             ->options(function (Get $get) {
                                 if (!$get('program')) {
@@ -273,6 +280,7 @@ class FacultyForm
 
                         Select::make('semester')
                             ->label('Semester')
+                            ->prefixIcon('heroicon-o-clock')
                             ->multiple()
                             ->options(function (Get $get) {
                                 if (!$get('program') || !$get('department')) {
@@ -295,7 +303,9 @@ class FacultyForm
 
                 Section::make('Personal Details')
                     ->description('Provide the faculty core identity information.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         TextInput::make('name')
                             ->prefixIcon('heroicon-o-user')
@@ -310,7 +320,7 @@ class FacultyForm
                             ->unique(
                                 table: 'users',
                                 column: 'email',
-                                ignorable: fn($record) => $record?->user
+                                ignorable: fn(?\App\Models\Faculty $record) => $record?->user
                             ),
 
                         TextInput::make('passport_number')
@@ -332,12 +342,13 @@ class FacultyForm
                             ->unique(
                                 table: 'users',
                                 column: 'passport_number',
-                                ignorable: fn($record) => $record?->user
+                                ignorable: fn(?\App\Models\Faculty $record) => $record?->user
                             )
                             ->dehydrateStateUsing(fn($state) => filled($state) ? strtoupper($state) : null)
                             ->placeholder('e.g. A1234567'),
 
                         DatePicker::make('passport_expiry')
+                            ->prefixIcon('heroicon-o-calendar')
                             ->label('Passport Expiry Date'),
 
                         TextInput::make('roll_number')
@@ -357,6 +368,7 @@ class FacultyForm
                             ]),
 
                         DatePicker::make('date_of_birth')
+                            ->prefixIcon('heroicon-o-calendar')
                             ->required()
                             ->extraInputAttributes(['required' => false])
                             ->rule(fn() => 'after_or_equal:' . now()->subYears(120)->toDateString())
@@ -368,6 +380,7 @@ class FacultyForm
 
 
                         Select::make('gender')
+                            ->prefixIcon('heroicon-o-users')
                             ->required()
                             ->extraInputAttributes(['required' => false])
                             ->options([
@@ -378,6 +391,7 @@ class FacultyForm
 
                         Select::make('blood_group')
                             ->label('Blood Group')
+                            ->prefixIcon('heroicon-o-heart')
                             ->options([
                                 'A+' => 'A+',
                                 'A-' => 'A-',
@@ -394,22 +408,28 @@ class FacultyForm
 
                 Section::make('Contact Details')
                     ->description('Provide the faculty contact information.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         TextInput::make('address')
                             ->prefixIcon('heroicon-o-map-pin')
                             ->maxLength(255),
 
                         TextInput::make('city')
+                            ->prefixIcon('heroicon-o-map-pin')
                             ->required()
                             ->extraInputAttributes(['required' => false]),
 
-                        TextInput::make('state'),
+                        TextInput::make('state')
+                            ->prefixIcon('heroicon-o-map'),
                     ]),
 
                 Section::make('Media & Status')
                     ->description('Upload profile picture and toggle active status.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         FileUpload::make('image')
                             ->label('Image')

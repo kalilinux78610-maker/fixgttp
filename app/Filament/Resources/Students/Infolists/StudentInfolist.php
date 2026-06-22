@@ -25,13 +25,14 @@ class StudentInfolist
                                 ImageEntry::make('image')
                                     ->hiddenLabel()
                                     ->circular()
-                                    ->size(100)
+                                    ->width(100)
+                                    ->height(100)
                                     ->defaultImageUrl(fn ($record) => $record->user?->avatar ? asset('storage/' . $record->user->avatar) : null),
                                 
                                 Group::make([
                                     TextEntry::make('user.name')
                                         ->hiddenLabel()
-                                        ->size(TextEntry\TextEntrySize::Large)
+                                        ->size('lg')
                                         ->weight(FontWeight::Bold),
                                     TextEntry::make('user.email')
                                         ->hiddenLabel()

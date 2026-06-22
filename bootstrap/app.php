@@ -16,6 +16,18 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function ($response, $e, $request) {
+            if ($request->is('api/*')) {
+                if ($e instanceof \Illuminate\Auth\AuthenticationException) {
+                    return response()->json(['status' => false, 'message' => 'Unauthenticated.'], 401);
+                }
+                if ($e instanceof \Illuminate\Validation\ValidationException) {
+                    return response()->json(['status' => false, 'message' => $e->getMessage(), 'errors' => $e->errors()], 422);
+                }
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException) {
+                    return response()->json(['status' => false, 'message' => 'Not Found.'], 404);
+                }
+            }
+
             $user = \Illuminate\Support\Facades\Auth::user();
             if ($user && !$user->is_active) {
                 \Illuminate\Support\Facades\Auth::logout();

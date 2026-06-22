@@ -15,8 +15,9 @@ class ListFaculties extends Page
     protected string $view = 'filament.resources.faculties.pages.custom-list-faculties';
 
     public $search = '';
-    public $gender = '';
-    public $status = '';
+    public $institute_type = '';
+    public $school_id = '';
+    public $college_id = '';
 
     public function updatingSearch()
     {
@@ -26,8 +27,9 @@ class ListFaculties extends Page
     public function resetFilters()
     {
         $this->search = '';
-        $this->gender = '';
-        $this->status = '';
+        $this->institute_type = '';
+        $this->school_id = '';
+        $this->college_id = '';
         $this->resetPage();
     }
 
@@ -45,12 +47,15 @@ class ListFaculties extends Page
             });
         }
 
-        if (!empty($this->gender)) {
-            $query->where('gender', $this->gender);
-        }
-
-        if ($this->status !== '') {
-            $query->where('is_active', $this->status);
+        if (!empty($this->institute_type)) {
+            $query->where('institute', $this->institute_type);
+            
+            if ($this->institute_type === 'school' && !empty($this->school_id)) {
+                $query->where('school_id', $this->school_id);
+            }
+            if ($this->institute_type === 'college' && !empty($this->college_id)) {
+                $query->where('school_id', $this->college_id);
+            }
         }
 
         return $query;
@@ -68,8 +73,36 @@ class ListFaculties extends Page
         return [
             'total' => (clone $baseQuery)->count(),
             'active' => (clone $baseQuery)->where('is_active', true)->count(),
-            'male' => (clone $baseQuery)->where('gender', 'Male')->count(),
-            'female' => (clone $baseQuery)->where('gender', 'Female')->count(), 
+            'schools' => (clone $baseQuery)->where('institute', 'school')->count(),
+            'colleges' => (clone $baseQuery)->where('institute', 'college')->count(), 
         ];
+    }
+
+    public function getSchoolsProperty()
+    {
+        $user = auth()->user();
+        $query = \App\Models\School::query()->where('institute', 'school');
+        if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+            //
+        } elseif ($user->coordinatedSchools()->exists()) {
+            $query->where('national_coordinator_id', $user->id);
+        } elseif ($user->school_id) {
+            $query->where('id', $user->school_id);
+        }
+        return $query->pluck('name', 'id');
+    }
+
+    public function getCollegesProperty()
+    {
+        $user = auth()->user();
+        $query = \App\Models\School::query()->where('institute', 'college');
+        if ($user->hasRole('Super Admin') || $user->hasRole('Admin')) {
+            //
+        } elseif ($user->coordinatedSchools()->exists()) {
+            $query->where('national_coordinator_id', $user->id);
+        } elseif ($user->school_id) {
+            $query->where('id', $user->school_id);
+        }
+        return $query->pluck('name', 'id');
     }
 }

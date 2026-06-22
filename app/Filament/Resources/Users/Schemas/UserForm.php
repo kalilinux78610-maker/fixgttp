@@ -24,10 +24,13 @@ class UserForm
             ->components([
                 Section::make('Role & Institute Assignment')
                     ->description('Assign user roles and their corresponding administrative scope.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         Select::make('roles')       
                             ->label('Roles')
+                            ->prefixIcon('heroicon-m-shield-check')
                             ->relationship(
                                 name: 'roles',
                                 titleAttribute: 'name',
@@ -52,6 +55,7 @@ class UserForm
                             ]),
 
                         Select::make('institute')
+                            ->prefixIcon('heroicon-m-building-library')
                             ->options(function (Get $get) {
                                 $isCoordinator = Role::whereIn('id', (array) $get('roles'))
                                     ->where('name', 'National Coordinator')
@@ -85,6 +89,7 @@ class UserForm
                             }),
 
                         Select::make('school_id')
+                            ->prefixIcon('heroicon-m-building-office')
                             ->label(fn (Get $get) => $get('institute') === 'college'
                                 ? 'College'
                                 : 'School')
@@ -154,14 +159,18 @@ class UserForm
 
                 Section::make('Personal Details')
                     ->description('Provide the user core identity and contact information.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         TextInput::make('name')
+                            ->prefixIcon('heroicon-m-user')
                             ->required()
                             ->extraInputAttributes(['required' => false])
                             ->maxLength(255),
 
                         TextInput::make('email')
+                            ->prefixIcon('heroicon-m-envelope')
                             ->email()
                             ->required()
                             ->extraInputAttributes(['required' => false])
@@ -169,6 +178,7 @@ class UserForm
 
                         TextInput::make('phone')
                             ->label('Phone')
+                            ->prefixIcon('heroicon-m-phone')
                             ->tel()
                             ->required()
                             ->extraInputAttributes(['required' => false])
@@ -180,16 +190,20 @@ class UserForm
 
                         TextInput::make('passport_number')
                             ->label('Passport Number')
+                            ->prefixIcon('heroicon-m-identification')
                             ->maxLength(30)
                             ->unique(ignoreRecord: true),
 
                         DatePicker::make('passport_expiry')
+                            ->prefixIcon('heroicon-m-calendar')
                             ->label('Passport Expiry Date'),
                     ]),
 
                 Section::make('Media & Status')
                     ->description('Upload profile avatar and toggle account access.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         FileUpload::make('avatar')
                             ->label('Avatar')

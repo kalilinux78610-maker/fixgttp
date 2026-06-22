@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use App\Filament\Resources\Notices\Infolists\NoticeInfolist;
 
 class NoticeResource extends Resource
 {
@@ -38,6 +39,7 @@ class NoticeResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery();
+        /** @var \App\Models\User $user */
         $user  = Auth::user();
 
         if ($user->hasAnyRole(['Super Admin', 'Principal'])) {
@@ -65,6 +67,11 @@ class NoticeResource extends Resource
     public static function table(Table $table): Table
     {
         return NoticesTable::configure($table);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return NoticeInfolist::configure($schema);
     }
 
     public static function getRelations(): array

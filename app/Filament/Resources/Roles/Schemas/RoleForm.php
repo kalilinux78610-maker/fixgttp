@@ -18,9 +18,13 @@ class RoleForm
         return $schema
             ->components([
                 Section::make('Role Information')
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         TextInput::make('name')
                             ->label('Role Name')
+                            ->prefixIcon('heroicon-o-shield-check')
                             ->required()
                             ->unique(ignoreRecord: true)
                             ->placeholder('e.g., admin, editor, viewer'),
@@ -28,6 +32,9 @@ class RoleForm
 
                 Section::make('Permissions')
                     ->description('Assign permissions to this role')
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         ...static::getPermissionSections(),
                     ])->columnSpan(2)

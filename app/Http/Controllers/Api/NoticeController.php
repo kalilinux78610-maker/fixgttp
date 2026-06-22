@@ -61,7 +61,7 @@ class NoticeController extends Controller
             $allSchoolIds = [];
             foreach ($noticesPaginator->items() as $n) {
                 if (!empty($n->school_ids)) {
-                    $ids = is_array($n->school_ids) ? $n->school_ids : (is_string($n->school_ids) ? json_decode($n->school_ids, true) : []);
+                    $ids = is_array($n->school_ids) ? $n->school_ids : (is_string($n->school_ids) ? json_decode((string) $n->school_ids, true) : []);
                     if (is_array($ids)) {
                         $allSchoolIds = array_merge($allSchoolIds, $ids);
                     }
@@ -79,7 +79,7 @@ class NoticeController extends Controller
                 if (!empty($n->school_ids)) {
                     $schoolIds = is_array($n->school_ids)
                         ? $n->school_ids
-                        : (is_string($n->school_ids) ? json_decode($n->school_ids, true) : []);
+                        : (is_string($n->school_ids) ? json_decode((string) $n->school_ids, true) : []);
                 }
 
                 $schoolNames = [];

@@ -21,6 +21,8 @@ class SchoolStats extends BaseWidget
 
     protected static ?int $sort = 1;
 
+    protected string $view = 'filament.widgets.custom-stats-overview';
+
     /**
      * Build a 6-month monthly sparkline for a given model.
      */
@@ -54,7 +56,7 @@ class SchoolStats extends BaseWidget
 
     protected function getStats(): array
     {
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = \Illuminate\Support\Facades\Auth::user();
 
         /* ─────────────────────────────────────────
@@ -107,7 +109,7 @@ class SchoolStats extends BaseWidget
                 Stat::make('Active Students', $students)
                     ->description(($trend >= 0 ? '↑ ' : '↓ ') . abs($trend) . '% vs last month')
                     ->descriptionIcon($trend >= 0 ? 'phosphor-trend-up' : 'phosphor-trend-down')
-                    ->color('primary')
+                    ->color('success')
                     ->icon('phosphor-graduation-cap'),
 
                 Stat::make('Teaching Staff', $faculty)
@@ -136,7 +138,7 @@ class SchoolStats extends BaseWidget
                 Stat::make('Active Students', $students)
                     ->description('Across your institutes')
                     ->descriptionIcon('phosphor-graduation-cap-fill')
-                    ->color('primary')
+                    ->color('success')
                     ->icon('phosphor-graduation-cap'),
 
                 Stat::make('Teaching Staff', $staff)

@@ -11,11 +11,13 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Actions\Action;
+use Filament\Actions\ViewAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Support\Icons\Heroicon;
+use App\Filament\Resources\Infolists\CertificateBuilderInfolist;
 
 class CertificateBuilderResource extends Resource
 {
@@ -58,6 +60,7 @@ class CertificateBuilderResource extends Resource
             ->columns([
                 Tables\Columns\ImageColumn::make('thumbnail')
                     ->label('Preview')
+                    ->getStateUsing(fn ($record) => $record->thumbnail ? asset($record->thumbnail) : null)
                     ->square()
                     ->size(80),
                 Tables\Columns\TextColumn::make('title')
@@ -96,6 +99,11 @@ class CertificateBuilderResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return CertificateBuilderInfolist::configure($schema);
     }
 
     public static function getPages(): array

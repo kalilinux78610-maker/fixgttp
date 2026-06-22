@@ -26,7 +26,9 @@ class StudentForm
             ->components([
                 Section::make('Institute Details')
                     ->description('Select the school or college and specific class/program.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         Select::make('institute')
                             ->label('Institute')
@@ -179,6 +181,7 @@ class StudentForm
                         // Only for College
                         Select::make('program')
                             ->label('Program')
+                            ->prefixIcon('heroicon-o-academic-cap')
                             ->extraInputAttributes(['required' => false])
                             ->options(function (Get $get) {
                                 return \App\Models\SchoolClass::where('institute', 'college')
@@ -198,6 +201,7 @@ class StudentForm
 
                         Select::make('department')
                             ->label('Department')
+                            ->prefixIcon('heroicon-o-briefcase')
                             ->options(function (Get $get) {
                                 if (!$get('program')) {
                                     return [];
@@ -218,6 +222,7 @@ class StudentForm
 
                         Select::make('semester')
                             ->label('Semester')
+                            ->prefixIcon('heroicon-o-clock')
                             ->extraInputAttributes(['required' => false])
                             ->options(function (Get $get) {
                                 if (!$get('program') || !$get('department')) {
@@ -238,7 +243,9 @@ class StudentForm
 
                 Section::make('Personal Details')
                     ->description('Provide the core identity details of the student.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         TextInput::make('name')
                             ->prefixIcon('heroicon-o-user')
@@ -276,6 +283,7 @@ class StudentForm
 
                         DatePicker::make('passport_expiry')
                             ->label('Passport Expiry Date')
+                            ->prefixIcon('heroicon-o-calendar')
                             ->minDate(now())
                             ->validationMessages([
                                 'min_date' => 'Passport expiry date must be today or a future date.',
@@ -325,6 +333,7 @@ class StudentForm
                             ),
 
                         DatePicker::make('date_of_birth')
+                            ->prefixIcon('heroicon-o-calendar')
                             ->required()
                             ->extraInputAttributes(['required' => false])
                             ->rule(fn() => 'after_or_equal:' . now()->subYears(120)->toDateString())
@@ -335,6 +344,7 @@ class StudentForm
                             ]),
 
                         Select::make('gender')
+                            ->prefixIcon('heroicon-o-users')
                             ->required()
                             ->extraInputAttributes(['required' => false])
                             ->options([
@@ -345,6 +355,7 @@ class StudentForm
 
                         Select::make('blood_group')
                             ->label('Blood Group')
+                            ->prefixIcon('heroicon-o-heart')
                             ->options([
                                 'A+' => 'A+',
                                 'A-' => 'A-',
@@ -361,7 +372,9 @@ class StudentForm
 
                 Section::make('Contact & Family')
                     ->description('Contact numbers and parent information.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         TextInput::make('mobile_number')
                             ->label('Mobile Number')
@@ -377,6 +390,7 @@ class StudentForm
 
                         TextInput::make('alternative_mobile_number')
                             ->label('Alternative Mobile Number')
+                            ->prefixIcon('heroicon-o-phone')
                             ->tel()
                             ->live()
                             ->afterStateUpdated(
@@ -389,10 +403,12 @@ class StudentForm
 
                         TextInput::make('father_name')
                             ->label('Father Name')
+                            ->prefixIcon('heroicon-o-user')
                             ->maxLength(255),
 
                         TextInput::make('father_contact_number')
                             ->label('Father Mobile Number')
+                            ->prefixIcon('heroicon-o-phone')
                             ->tel()
                             ->live()
                             ->afterStateUpdated(
@@ -405,10 +421,12 @@ class StudentForm
 
                         TextInput::make('parent_name')
                             ->label('Mother Name')
+                            ->prefixIcon('heroicon-o-user')
                             ->maxLength(255),
 
                         TextInput::make('parent_mobile')
                             ->label('Mother Mobile Number')
+                            ->prefixIcon('heroicon-o-phone')
                             ->tel()
                             ->live()
                             ->afterStateUpdated(
@@ -420,15 +438,19 @@ class StudentForm
                             ->helperText('Enter a 10-digit phone number'),
 
                         TextInput::make('city')
+                            ->prefixIcon('heroicon-o-map-pin')
                             ->required()
                             ->extraInputAttributes(['required' => false]),
 
-                        TextInput::make('state'),
+                        TextInput::make('state')
+                            ->prefixIcon('heroicon-o-map'),
                     ]),
 
                 Section::make('Media & Status')
                     ->description('Upload profile picture and manage active status.')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         FileUpload::make('image')
                             ->label('Image')

@@ -23,6 +23,31 @@ class ListSchools extends Page
     public $status = '';
     public $viewMode = 'grid'; // grid or list
 
+    // Export configuration properties
+    public $showExportModal = false;
+    public $exportFormat = 'xlsx';
+    public $exportColumns = [
+        'institute', 'name', 'address', 'phone', 'email', 'principals.name', 'nationalCoordinators.name'
+    ];
+
+    public function downloadExport()
+    {
+        $exportParams = array_filter([
+            'format' => $this->exportFormat,
+            'search' => $this->search,
+            'filters' => json_encode(array_filter([
+                'institute' => $this->type !== '' ? ['value' => $this->type] : null,
+                'is_active' => $this->status !== '' ? ['value' => $this->status] : null,
+            ])),
+            'columns' => implode(',', $this->exportColumns),
+        ]);
+        
+        $this->showExportModal = false;
+        
+        // Return a redirect to the standard export controller
+        return redirect()->route('export.schools', $exportParams);
+    }
+
     public function updatingSearch()
     {
         $this->resetPage();

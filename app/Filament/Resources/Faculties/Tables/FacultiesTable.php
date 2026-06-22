@@ -115,13 +115,7 @@ class FacultiesTable
             ])
             ->recordActions([
                 ViewAction::make()
-                    ->mutateRecordDataUsing(function (array $data, \App\Models\Faculty $record): array {
-                        $data['name'] = $record->user?->name;
-                        $data['email'] = $record->user?->email;
-                        $data['passport_number'] = $record->user?->passport_number;
-                        $data['passport_expiry'] = $record->user?->passport_expiry;
-                        return $data;
-                    })->slideOver(),
+                    ->slideOver(),
                 EditAction::make()->slideOver(),
                 DeleteAction::make()->visible(function () {
                     /** @var \App\Models\User $user */

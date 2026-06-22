@@ -13,9 +13,10 @@ use App\Models\Student;
 use Illuminate\Http\Request;
 
 use Barryvdh\DomPDF\Facade\Pdf;
-use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 use OpenSpout\Writer\CSV\Writer as CsvWriter;
 use OpenSpout\Common\Entity\Row;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\GenericExport;
 
 class DataExportController extends Controller
 {
@@ -28,27 +29,47 @@ class DataExportController extends Controller
                 'records' => $records,
                 'rowCallback' => $rowCallback,
             ];
-            $pdf = Pdf::loadView('exports.pdf', $data)->setPaper('a4', 'landscape');
+            $orientation = count($headers_cols) > 5 ? 'landscape' : 'portrait';
+            $pdf = Pdf::loadView('exports.pdf', $data)->setPaper('a4', $orientation);
             return $pdf->download($fileNameBase . '.pdf');
         }
 
         if ($format === 'xlsx') {
-            $writer = new XlsxWriter();
-            $fileName = $fileNameBase . '.xlsx';
-        } else {
-            $writer = new CsvWriter();
-            $fileName = $fileNameBase . '.csv';
+            return Excel::download(
+                new GenericExport($fileNameBase, $headers_cols, $records, $rowCallback),
+                $fileNameBase . '.xlsx'
+            );
         }
 
+        $writer = new CsvWriter();
+        $fileName = $fileNameBase . '.csv';
         $writer->openToBrowser($fileName);
         
+        // Add Metadata Header for CSV
+        $writer->addRow(Row::fromValues(['The Global Travel and Tourism Partnership']));
+        $writer->addRow(Row::fromValues([ucwords(str_replace('_', ' ', $fileNameBase))]));
+        $writer->addRow(Row::fromValues([''])); // Spacer row
+
         // Add headers
         $writer->addRow(Row::fromValues($headers_cols));
 
         // Add records
         foreach ($records as $record) {
-            $writer->addRow(Row::fromValues($rowCallback($record)));
+            $mapped = call_user_func($rowCallback, $record);
+            foreach ($mapped as &$val) {
+                if (is_array($val) || is_object($val)) {
+                    $val = json_encode($val);
+                } elseif (is_bool($val)) {
+                    $val = $val ? 'Yes' : 'No';
+                }
+            }
+            $writer->addRow(Row::fromValues($mapped));
         }
+
+        // Add Metadata at bottom
+        $writer->addRow(Row::fromValues(['']));
+        $writer->addRow(Row::fromValues(['Export Date:', now()->format('Y-m-d H:i:s')]));
+        $writer->addRow(Row::fromValues(['Total Records:', count($records)]));
 
         $writer->close();
         exit;
@@ -279,11 +300,23 @@ class DataExportController extends Controller
 
     $rawFilters = $request->get('filters');
     $filters = is_string($rawFilters) ? json_decode($rawFilters, true) : $rawFilters;
-    if (!empty($filters) && isset($filters['institute_filter'])) {
-        $data = $filters['institute_filter'];
-        $query->when(!empty($data['type']),       fn($q) => $q->where('institute', $data['type']))
-              ->when(!empty($data['school_id']),  fn($q) => $q->where('school_id', $data['school_id']))
-              ->when(!empty($data['college_id']), fn($q) => $q->where('school_id', $data['college_id']));
+    if (!empty($filters)) {
+        // SchoolsTable uses 'institute' directly (SelectFilter)
+        if (!empty($filters['institute']['value'])) {
+            $query->where('institute', $filters['institute']['value']);
+        }
+        // Assuming there is an is_active ternary filter
+        if (isset($filters['is_active']['value']) && $filters['is_active']['value'] !== '') {
+            $query->where('is_active', $filters['is_active']['value']);
+        }
+        
+        // Keep support for institute_filter if other tables use it calling this
+        if (isset($filters['institute_filter'])) {
+            $data = $filters['institute_filter'];
+            $query->when(!empty($data['type']),       fn($q) => $q->where('institute', $data['type']))
+                  ->when(!empty($data['school_id']),  fn($q) => $q->where('school_id', $data['school_id']))
+                  ->when(!empty($data['college_id']), fn($q) => $q->where('school_id', $data['college_id']));
+        }
     }
 
     $page = (int) $request->get('page', 1);

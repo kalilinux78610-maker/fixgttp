@@ -199,6 +199,27 @@ aside.fi-sidebar {
     color: #1A82C8 !important;
 }
 
+/* Force override global form input height for topbar */
+.fi-topbar .fi-global-search-field .fi-input-wrp,
+.fi-topbar .fi-input-wrp {
+    min-height: 36px !important;
+    height: 36px !important;
+    border-radius: 9999px !important;
+}
+.fi-topbar .fi-global-search-field .fi-input-wrp input,
+.fi-topbar .fi-input-wrp input {
+    min-height: 34px !important;
+    height: 34px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+.fi-topbar .fi-input-wrp .fi-input-prefix-icon {
+    width: 18px !important;
+    height: 18px !important;
+    margin-left: 12px !important;
+    margin-right: 8px !important;
+}
+
 /* Notification Bell */
 .fi-topbar .fi-icon-btn {
     background-color: #F8FAFC !important;
@@ -692,15 +713,14 @@ div:has(> .fi-section) {
 
 /* Input Fields */
 .fi-input-wrp {
-    height: 56px !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 56px !important;
     border-radius: 14px !important;
     border: 1px solid #cbd5e1 !important;
     background-color: #f8fafc !important;
     box-shadow: inset 0 1px 2px rgba(0,0,0,0.02) !important;
     transition: all 0.2s ease !important;
-    display: flex !important;
-    align-items: center !important;
-    overflow: hidden !important;
 }
 .dark .fi-input-wrp {
     border-color: rgba(255,255,255,0.1) !important;
@@ -717,32 +737,63 @@ div:has(> .fi-section) {
     box-shadow: 0 0 0 4px rgba(26,130,200,0.15) !important;
 }
 
-/* Inner Input elements */
-.fi-input,
-select.fi-select-input,
-.choices__inner,
-.fi-select-input {
-    height: 56px !important;
-    line-height: 56px !important;
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-    padding-left: 16px !important;
-    padding-right: 16px !important;
-    font-size: 1rem !important;
-    background-color: transparent !important;
-    border: none !important;
-    display: flex !important;
-    align-items: center !important;
-    box-shadow: none !important;
-}
 
 /* Icon Area */
-.fi-input-prefix-icon {
+.fi-input-prefix-icon,
+.fi-input-suffix-icon {
     width: 20px !important;
     height: 20px !important;
     margin-left: 16px !important;
     margin-right: 12px !important;
     color: #9ca3af !important;
+    flex-shrink: 0 !important;
+}
+
+/* Fix Input/Select Text Vertical Alignment */
+.fi-input-wrp input,
+.fi-input-wrp select,
+.fi-select-input {
+    min-height: 54px !important;
+    height: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* Table Search Input Size Reduction */
+.fi-ta-search-field .fi-input-wrp {
+    min-height: 40px !important;
+    border-radius: 12px !important;
+}
+.fi-ta-search-field .fi-input-wrp input {
+    min-height: 38px !important;
+}
+.fi-ta-search-field .fi-input-prefix-icon {
+    width: 18px !important;
+    height: 18px !important;
+    margin-left: 12px !important;
+    margin-right: 8px !important;
+}
+
+/* Choices.js Select Centering */
+.choices__inner {
+    min-height: 54px !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 1rem !important;
+    border: none !important;
+    background: transparent !important;
+}
+.choices__list--single {
+    padding: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+}
+.choices[data-type*="select-one"] .choices__input {
+    margin: 0 !important;
+    padding: 0 !important;
 }
 
 /* File Upload Premium Zone */

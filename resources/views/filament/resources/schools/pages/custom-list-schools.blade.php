@@ -76,10 +76,11 @@
             </x-slot:filters>
 
             <x-slot:actions>
-                <a href="{{ route('export.schools', ['format' => 'csv']) }}" target="_blank" class="inline-flex items-center px-4 py-2.5 border border-gray-200 dark:border-slate-700/50 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-slate-800/40 hover:bg-gray-50 dark:hover:bg-slate-700/50 shadow-sm transition-all backdrop-blur-sm">
+                <!-- Export Button -->
+                <button wire:click="$set('showExportModal', true)" type="button" class="inline-flex items-center px-4 py-2.5 border border-gray-200 dark:border-slate-700/50 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-slate-800/40 hover:bg-gray-50 dark:hover:bg-slate-700/50 shadow-sm transition-all backdrop-blur-sm">
                     <x-heroicon-o-arrow-down-tray class="w-4 h-4 mr-2 text-indigo-500 dark:text-indigo-400" />
                     Export
-                </a>
+                </button>
                 <a href="{{ \App\Filament\Resources\Schools\SchoolResource::getUrl('create') }}" class="inline-flex items-center px-4 py-2.5 border border-transparent rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                     <x-heroicon-o-plus class="w-4 h-4 mr-2" />
                     Create Institute
@@ -185,6 +186,110 @@
         <!-- 5. PAGINATION -->
         <div class="mt-[32px]">
             {{ $this->schools->links('filament.resources.schools.pages.custom-pagination') }}
+        </div>
+
+        <!-- 6. EXPORT CONFIGURATION MODAL -->
+        <div x-data="{ open: @entangle('showExportModal') }" 
+             x-show="open" 
+             x-transition.opacity.duration.300ms
+             class="fixed inset-0 z-50 overflow-y-auto" 
+             aria-labelledby="modal-title" 
+             role="dialog" 
+             aria-modal="true"
+             style="display: none;">
+             
+            <!-- Background Overlay -->
+            <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity dark:bg-slate-900/80"></div>
+
+            <!-- Modal Panel -->
+            <div class="flex min-h-screen items-center justify-center p-4 text-center sm:p-0">
+                <div x-show="open" 
+                     x-transition:enter="ease-out duration-300" 
+                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" 
+                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" 
+                     x-transition:leave="ease-in duration-200" 
+                     x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" 
+                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     @click.away="open = false"
+                     class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-slate-800 text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-2xl border border-gray-100 dark:border-slate-700/50">
+                    
+                    <div class="bg-white dark:bg-slate-800 px-6 pb-6 pt-6">
+                        <div class="sm:flex sm:items-start">
+                            <div class="mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-indigo-50 dark:bg-indigo-500/10 sm:mx-0 sm:h-10 sm:w-10 border border-indigo-100 dark:border-indigo-500/20">
+                                <x-heroicon-o-arrow-down-tray class="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
+                            </div>
+                            <div class="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left w-full">
+                                <h3 class="text-xl font-bold leading-6 text-gray-900 dark:text-white" id="modal-title">Export Institutes Data</h3>
+                                <p class="text-sm text-gray-500 dark:text-slate-400 mt-1">Configure the columns and format for your export file. Your active filters will be applied automatically.</p>
+                                
+                                <div class="mt-6">
+                                    <!-- Column Selection -->
+                                    <h4 class="text-sm font-semibold text-gray-900 dark:text-slate-300 mb-3 border-b border-gray-100 dark:border-slate-700 pb-2">Select Columns to Export</h4>
+                                    @php
+                                        $availableColumns = [
+                                            'institute' => 'Institute',
+                                            'name' => 'Name',
+                                            'address' => 'Address',
+                                            'phone' => 'Phone',
+                                            'email' => 'Email',
+                                            'principals.name' => 'Principal Name',
+                                            'nationalCoordinators.name' => 'National Coordinators',
+                                            'created_at' => 'Created At',
+                                            'updated_at' => 'Updated At'
+                                        ];
+                                    @endphp
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-4">
+                                        @foreach($availableColumns as $key => $label)
+                                            <label class="relative flex items-center cursor-pointer group py-1">
+                                                <input wire:model="exportColumns" value="{{ $key }}" type="checkbox" class="h-4 w-4 shrink-0 rounded border-gray-300 text-indigo-600 focus:ring-indigo-600 dark:border-slate-600 dark:bg-slate-700 dark:checked:bg-indigo-500 transition-colors">
+                                                <span class="ml-3 text-sm font-medium text-gray-700 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">{{ $label }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+
+                                    <!-- Format Selection -->
+                                    <h4 class="text-sm font-semibold text-gray-900 dark:text-slate-300 mb-3 mt-8 border-b border-gray-100 dark:border-slate-700 pb-2">Export Format</h4>
+                                    <div class="grid grid-cols-3 gap-4">
+                                        <label class="cursor-pointer">
+                                            <input type="radio" wire:model="exportFormat" value="csv" class="peer sr-only">
+                                            <div class="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-center shadow-sm hover:bg-gray-50 dark:hover:bg-slate-700/50 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 dark:peer-checked:bg-indigo-500/10 peer-checked:ring-1 peer-checked:ring-indigo-500 transition-all">
+                                                <x-phosphor-file-csv-duotone class="mx-auto h-8 w-8 text-emerald-500 mb-2" />
+                                                <span class="block text-sm font-semibold text-gray-900 dark:text-white">CSV</span>
+                                            </div>
+                                        </label>
+                                        
+                                        <label class="cursor-pointer">
+                                            <input type="radio" wire:model="exportFormat" value="xlsx" class="peer sr-only">
+                                            <div class="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-center shadow-sm hover:bg-gray-50 dark:hover:bg-slate-700/50 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 dark:peer-checked:bg-indigo-500/10 peer-checked:ring-1 peer-checked:ring-indigo-500 transition-all">
+                                                <x-phosphor-file-xls-duotone class="mx-auto h-8 w-8 text-green-600 mb-2" />
+                                                <span class="block text-sm font-semibold text-gray-900 dark:text-white">Excel</span>
+                                            </div>
+                                        </label>
+
+                                        <label class="cursor-pointer">
+                                            <input type="radio" wire:model="exportFormat" value="pdf" class="peer sr-only">
+                                            <div class="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-center shadow-sm hover:bg-gray-50 dark:hover:bg-slate-700/50 peer-checked:border-indigo-500 peer-checked:bg-indigo-50 dark:peer-checked:bg-indigo-500/10 peer-checked:ring-1 peer-checked:ring-indigo-500 transition-all">
+                                                <x-phosphor-file-pdf-duotone class="mx-auto h-8 w-8 text-rose-500 mb-2" />
+                                                <span class="block text-sm font-semibold text-gray-900 dark:text-white">PDF</span>
+                                            </div>
+                                        </label>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-slate-800/80 px-4 py-4 sm:flex sm:flex-row-reverse sm:px-6 border-t border-gray-100 dark:border-slate-700/50">
+                        <button wire:click="downloadExport" type="button" class="inline-flex w-full justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 sm:ml-3 sm:w-auto transition-colors">
+                            <x-heroicon-m-arrow-down-tray class="w-4 h-4 mr-2" />
+                            Download
+                        </button>
+                        <button @click="open = false" type="button" class="mt-3 inline-flex w-full justify-center rounded-xl bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-semibold text-gray-900 dark:text-slate-300 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-slate-600 hover:bg-gray-50 dark:hover:bg-slate-700 sm:mt-0 sm:w-auto transition-colors">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
     </div>

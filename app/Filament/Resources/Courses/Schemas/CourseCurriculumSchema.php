@@ -147,6 +147,7 @@ class CourseCurriculumSchema
     {
         return Section::make('Course Units & Modules')
             ->description('Build the course step by step. Each **unit** is one topic in the calendar. A unit is either one piece of content, or several **sessions** (e.g. Session 1, Session 2).')
+            ->collapsible()
             ->columnSpanFull()
             ->schema([
                 self::modulesRepeater(),
@@ -248,6 +249,7 @@ class CourseCurriculumSchema
     {
         return Section::make($heading)
             ->description($description)
+            ->collapsible()
             ->schema($schema)
             ->columns(3)
             ->columnSpanFull();
@@ -265,6 +267,7 @@ class CourseCurriculumSchema
             ->description(fn (Get $get): string => $isSessions($get)
                 ? 'Multiple sessions are enabled. Add each session below. The single-unit content form is not used for this unit.'
                 : 'Single unit: pick one content type for the whole unit, then complete the fields that appear.')
+            ->collapsible()
             ->schema([
                 Section::make('Single-unit content')
                     ->description('One activity for the entire unit (video, PDF, lecture, MCQ, etc.).')
@@ -400,6 +403,7 @@ class CourseCurriculumSchema
     {
         return Section::make('Schedule & deadline')
             ->description('When this unit runs in the academic calendar. Use dates, or a month label, or both.')
+            ->collapsible()
             ->schema([
                 DatePicker::make('scheduled_from')
                     ->label('Starts on'),

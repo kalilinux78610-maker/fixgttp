@@ -20,7 +20,9 @@ class SchoolClassForm
         return $schema
             ->components([
                 \Filament\Schemas\Components\Section::make('Class Details')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         Select::make('institute')
                     ->label('Institute')

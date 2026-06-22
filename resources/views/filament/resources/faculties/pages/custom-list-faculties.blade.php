@@ -26,28 +26,24 @@
             </x-premium-stat-card>
 
             <x-premium-stat-card
-                title="Male Faculty"
-                :value="$this->stats['male']"
-                description="Registered males"
+                title="Schools"
+                :value="$this->stats['schools']"
+                description="Assigned Schools"
                 color="violet"
             >
                 <x-slot:icon>
-                    <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
+                    <x-heroicon-o-building-office class="w-8 h-8 text-white" />
                 </x-slot:icon>
             </x-premium-stat-card>
 
             <x-premium-stat-card
-                title="Female Faculty"
-                :value="$this->stats['female']"
-                description="Registered females"
+                title="Colleges"
+                :value="$this->stats['colleges']"
+                description="Assigned Colleges"
                 color="rose"
             >
                 <x-slot:icon>
-                    <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                    </svg>
+                    <x-heroicon-o-building-library class="w-8 h-8 text-white" />
                 </x-slot:icon>
             </x-premium-stat-card>
         </div>
@@ -56,22 +52,36 @@
         <x-premium-filter-bar searchPlaceholder="Search faculty by name, email, roll no...">
             <x-slot:filters>
                 <div class="relative w-48 group">
-                    <select wire:model.live="gender" class="block w-full py-2 px-3 rounded-xl border border-gray-200 bg-white text-gray-900 focus:ring-indigo-500 focus:border-indigo-500 text-sm shadow-sm transition-all dark:border-slate-700/50 dark:bg-slate-900/50 dark:text-white hover:border-indigo-300 dark:hover:border-indigo-500/50">
-                        <option value="">All Genders</option>
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
+                    <select wire:model.live="institute_type" class="block w-full py-2 px-3 rounded-xl border border-gray-200 bg-white text-gray-900 focus:ring-indigo-500 focus:border-indigo-500 text-sm shadow-sm transition-all dark:border-slate-700/50 dark:bg-slate-900/50 dark:text-white hover:border-indigo-300 dark:hover:border-indigo-500/50">
+                        <option value="">All Institutes</option>
+                        <option value="school">School</option>
+                        <option value="college">College</option>
                     </select>
                 </div>
 
+                @if($institute_type === 'school')
                 <div class="relative w-48 group">
-                    <select wire:model.live="status" class="block w-full py-2 px-3 rounded-xl border border-gray-200 bg-white text-gray-900 focus:ring-indigo-500 focus:border-indigo-500 text-sm shadow-sm transition-all dark:border-slate-700/50 dark:bg-slate-900/50 dark:text-white hover:border-indigo-300 dark:hover:border-indigo-500/50">
-                        <option value="">All Statuses</option>
-                        <option value="1">Active</option>
-                        <option value="0">Inactive</option>
+                    <select wire:model.live="school_id" class="block w-full py-2 px-3 rounded-xl border border-gray-200 bg-white text-gray-900 focus:ring-indigo-500 focus:border-indigo-500 text-sm shadow-sm transition-all dark:border-slate-700/50 dark:bg-slate-900/50 dark:text-white hover:border-indigo-300 dark:hover:border-indigo-500/50">
+                        <option value="">Select School</option>
+                        @foreach($this->schools as $id => $name)
+                            <option value="{{ $id }}">{{ $name }}</option>
+                        @endforeach
                     </select>
                 </div>
+                @endif
 
-                @if($this->gender !== '' || $this->status !== '')
+                @if($institute_type === 'college')
+                <div class="relative w-48 group">
+                    <select wire:model.live="college_id" class="block w-full py-2 px-3 rounded-xl border border-gray-200 bg-white text-gray-900 focus:ring-indigo-500 focus:border-indigo-500 text-sm shadow-sm transition-all dark:border-slate-700/50 dark:bg-slate-900/50 dark:text-white hover:border-indigo-300 dark:hover:border-indigo-500/50">
+                        <option value="">Select College</option>
+                        @foreach($this->colleges as $id => $name)
+                            <option value="{{ $id }}">{{ $name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @endif
+
+                @if($this->institute_type !== '')
                     <button wire:click="resetFilters" type="button" class="inline-flex items-center text-sm font-semibold text-rose-500 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-300 bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 px-3 py-1.5 rounded-lg transition-colors">
                         <x-heroicon-o-x-mark class="w-4 h-4 mr-1" />
                         Clear Filters

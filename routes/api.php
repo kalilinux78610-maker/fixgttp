@@ -39,10 +39,7 @@ Route::middleware('auth:api')->group(function () {
 
     // Dashboard & Resources
     Route::get('dashboard',    [DashboardController::class, 'index']);
-    Route::get('schedules',    [ScheduleController::class,    'index']);
-    Route::get('subjects',     [SubjectController::class,     'index']);
     Route::get('syllabus',     [SyllabusController::class,    'index']);
-    Route::get('timetable',    [TimetableController::class,   'index']);
     Route::get('notices',      [NoticeController::class,      'index']);
     Route::get('schools',      [SchoolController::class,      'index']);
     Route::get('students',     [StudentController::class,     'index']);

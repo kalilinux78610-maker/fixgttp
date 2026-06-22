@@ -262,6 +262,16 @@ class IndianTestDataSeeder extends Seeder
             ]
         );
 
+        // 7.5 Create ModuleCriteria
+        $criteria1 = \App\Models\ModuleCriteria::firstOrCreate(
+            ['module_id' => $module1->id, 'label' => 'Submit Completion Report'],
+            ['input_type' => 'file_upload', 'is_required' => true, 'needs_approval' => true]
+        );
+        $criteria2 = \App\Models\ModuleCriteria::firstOrCreate(
+            ['module_id' => $module2->id, 'label' => 'Submit Output Code'],
+            ['input_type' => 'text', 'is_required' => true, 'needs_approval' => true]
+        );
+
         // 8. Create Events
         Event::firstOrCreate(
             ['title' => 'Annual Cultural Fest - Utsav 2024'],
@@ -298,5 +308,36 @@ class IndianTestDataSeeder extends Seeder
             ]
         );
 
+        // 10. Create Student Progress
+        \App\Models\StudentProgress::firstOrCreate(
+            [
+                'user_id' => $studentUser1->id,
+                'course_id' => $course1->id,
+                'module_id' => $module1->id,
+                'submodule_id' => $submodule1->id,
+                'criteria_id' => $criteria1->id,
+            ],
+            [
+                'status' => 'approved',
+                'submitted_at' => Carbon::now()->subDays(2),
+                'reviewed_by' => $facultyUser1->id,
+                'reviewed_at' => Carbon::now()->subDay(),
+            ]
+        );
+
+        \App\Models\StudentProgress::firstOrCreate(
+            [
+                'user_id' => $studentUser2->id,
+                'course_id' => $course2->id,
+                'module_id' => $module2->id,
+                'criteria_id' => $criteria2->id,
+            ],
+            [
+                'status' => 'pending',
+                'submitted_at' => Carbon::now()->subDays(1),
+                'reviewed_by' => $facultyUser2->id,
+                'reviewed_at' => Carbon::now(),
+            ]
+        );
     }
 }

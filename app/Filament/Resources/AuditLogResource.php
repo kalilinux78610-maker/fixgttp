@@ -13,6 +13,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Forms\Components\Placeholder;
 use Illuminate\Support\HtmlString;
+use App\Filament\Resources\Infolists\AuditLogInfolist;
+
 class AuditLogResource extends Resource
 {
     protected static ?string $model = AuditLog::class;
@@ -102,11 +104,18 @@ class AuditLogResource extends Resource
                 //
             ])
             ->actions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->slideOver()
+                    ->modalWidth('4xl'),
             ])
             ->bulkActions([
                 //
             ]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return AuditLogInfolist::configure($schema);
     }
 
     public static function getPages(): array

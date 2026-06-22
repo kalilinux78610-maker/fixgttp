@@ -43,8 +43,9 @@ class StudentsPerInstituteChart extends ChartWidget
             $data = [1, 0, 0, 0];
         }
 
-        // Alternate Sky Blue / Slate bars — clean LMS style
-        $colors = collect($labels)->map(fn ($_, $i) => $i % 2 === 0 ? '#1A82C8' : '#64748B')->toArray();
+        // Vibrant solid colors matching the premium stat cards
+        $palette = ['#505DFF', '#0AB780', '#A33AFF', '#FF7A00'];
+        $colors = collect($labels)->map(fn ($_, $i) => $palette[$i % 4])->toArray();
 
         return [
             'datasets' => [

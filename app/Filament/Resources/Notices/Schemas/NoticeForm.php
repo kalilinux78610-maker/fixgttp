@@ -22,10 +22,13 @@ class NoticeForm
         return $schema
             ->components([
                 \Filament\Schemas\Components\Section::make('Notice Details')
-                    ->aside()
+                    ->collapsible()
+                    ->columnSpanFull()
+                    ->columns(2)
                     ->schema([
                         Select::make('institute')
                     ->label('Institute Type')
+                    ->prefixIcon('heroicon-o-academic-cap')
                     ->options(function () {
                         $user = auth()->user();
                         // National Coordinator jene both hoy
@@ -76,6 +79,7 @@ class NoticeForm
 
                 Select::make('school_ids')
                     ->label('Select Schools')
+                    ->prefixIcon('heroicon-o-building-office')
                     ->options(function () {
                         $user = auth()->user();
                         $query = School::where('institute', 'school');
@@ -114,6 +118,7 @@ class NoticeForm
 
                 Select::make('college_ids')
                     ->label('Select Colleges')
+                    ->prefixIcon('heroicon-o-building-library')
                     ->options(function () {
                         $user = auth()->user();
                         $query = School::where('institute', 'college');
@@ -149,6 +154,7 @@ class NoticeForm
                     }),
 
                 TextInput::make('title')
+                    ->prefixIcon('heroicon-o-document-text')
                     ->required()
                     ->extraInputAttributes(['required' => false])
                     ->maxLength(255),
@@ -159,6 +165,7 @@ class NoticeForm
                     ->columnSpanFull(),
 
                 Select::make('type')
+                    ->prefixIcon('heroicon-o-tag')
                     ->options([
                         'news' => 'News',
                         'event' => 'Event',
@@ -170,6 +177,7 @@ class NoticeForm
                     ->extraInputAttributes(['required' => false]),
 
                 Select::make('target_audience')
+                    ->prefixIcon('heroicon-o-users')
                     ->options([
                         'all' => 'All',
                         'faculty' => 'Faculty',
@@ -183,6 +191,7 @@ class NoticeForm
                 // School fields — school ya both ma show
                 Select::make('target_class')
                     ->label('Target Class')
+                    ->prefixIcon('heroicon-o-book-open')
                     ->options(function (Get $get) {
                         $schoolIds = (array) $get('school_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'school');
@@ -198,6 +207,7 @@ class NoticeForm
 
                 Select::make('target_section')
                     ->label('Target Section')
+                    ->prefixIcon('heroicon-o-rectangle-group')
                     ->options(function (Get $get) {
                         $schoolIds = (array) $get('school_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'school')->whereNotNull('section');
@@ -214,6 +224,7 @@ class NoticeForm
 
                 Select::make('target_program')
                     ->label('Target Program')
+                    ->prefixIcon('heroicon-o-academic-cap')
                     ->options(function (Get $get) {
                         $collegeIds = (array) $get('college_ids');
                         $query = \App\Models\SchoolClass::where('institute', 'college')->whereNotNull('program');
@@ -232,6 +243,7 @@ class NoticeForm
 
                 Select::make('target_department')
                     ->label('Target Department')
+                    ->prefixIcon('heroicon-o-briefcase')
                     ->options(function (Get $get) {
                         if (!$get('target_program'))
                             return [];
@@ -252,6 +264,7 @@ class NoticeForm
 
                 Select::make('target_semester')
                     ->label('Target Semester')
+                    ->prefixIcon('heroicon-o-clock')
                     ->options(function (Get $get) {
                         if (!$get('target_program') || !$get('target_department'))
                             return [];
@@ -276,6 +289,7 @@ class NoticeForm
 
                 DateTimePicker::make('publish_at')
                     ->label('Schedule Publish')
+                    ->prefixIcon('heroicon-o-calendar')
                     ->helperText('Leave empty for immediate publication')
                     ->native(false)
                     ->default(now())
@@ -286,6 +300,7 @@ class NoticeForm
 
                 DateTimePicker::make('expires_at')
                     ->label('Expiry Date')
+                    ->prefixIcon('heroicon-o-calendar')
                     ->native(false)
                     ->minDate(now())
                     ->displayFormat('d/m/Y H:i')
@@ -294,6 +309,7 @@ class NoticeForm
                     ->required(),
 
                 Select::make('created_by')
+                    ->prefixIcon('heroicon-o-user')
                     ->relationship('createdBy', 'name')
                     ->default($user->id)
                     ->disabled()

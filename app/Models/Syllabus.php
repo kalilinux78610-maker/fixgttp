@@ -9,6 +9,8 @@ class Syllabus extends Model
 {
     use HasFactory;
 
+    protected $table = 'syllabi_schedules_and_certificates_tables';
+
     protected $guarded = [];
 
     public function createdBy()

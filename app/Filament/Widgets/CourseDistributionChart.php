@@ -35,7 +35,7 @@ class CourseDistributionChart extends ChartWidget
             'datasets' => [
                 [
                     'data'            => [$published, $draft, $archived],
-                    'backgroundColor' => ['#1A82C8', '#10B981', '#64748B'],
+                    'backgroundColor' => ['#0AB780', '#FF7A00', '#A33AFF'], // Published=Green, Draft=Orange, Archived=Purple
                     'hoverOffset'     => 8,
                     'borderWidth'     => 0,
                     'borderRadius'    => 6,

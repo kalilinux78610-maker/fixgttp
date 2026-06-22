@@ -6,40 +6,43 @@
 ])
 
 @php
-    $gradients = [
-        'blue' => 'from-blue-500 to-indigo-600 shadow-blue-500/20',
-        'emerald' => 'from-emerald-500 to-teal-600 shadow-emerald-500/20',
-        'violet' => 'from-violet-500 to-purple-600 shadow-purple-500/20',
-        'amber' => 'from-amber-500 to-orange-600 shadow-orange-500/20',
-        'rose' => 'from-rose-500 to-red-600 shadow-rose-500/20',
-        'cyan' => 'from-cyan-500 to-blue-600 shadow-cyan-500/20',
+    // Map both component colors and Filament standard colors to the new solid vibrant palette
+    $bgStyles = [
+        'blue'    => 'bg-[#505DFF] shadow-[0_10px_20px_-10px_rgba(80,93,255,0.6)]',
+        'emerald' => 'bg-[#0AB780] shadow-[0_10px_20px_-10px_rgba(10,183,128,0.6)]',
+        'violet'  => 'bg-[#A33AFF] shadow-[0_10px_20px_-10px_rgba(163,58,255,0.6)]',
+        'amber'   => 'bg-[#FF7A00] shadow-[0_10px_20px_-10px_rgba(255,122,0,0.6)]',
+        'rose'    => 'bg-[#FF3366] shadow-[0_10px_20px_-10px_rgba(255,51,102,0.6)]',
+        'cyan'    => 'bg-cyan-500 shadow-[0_10px_20px_-10px_rgba(6,182,212,0.6)]',
+        
+        // Filament native colors mapping
+        'primary' => 'bg-[#505DFF] shadow-[0_10px_20px_-10px_rgba(80,93,255,0.6)]',
+        'success' => 'bg-[#0AB780] shadow-[0_10px_20px_-10px_rgba(10,183,128,0.6)]',
+        'warning' => 'bg-[#FF7A00] shadow-[0_10px_20px_-10px_rgba(255,122,0,0.6)]',
+        'danger'  => 'bg-[#FF3366] shadow-[0_10px_20px_-10px_rgba(255,51,102,0.6)]',
+        'info'    => 'bg-[#A33AFF] shadow-[0_10px_20px_-10px_rgba(163,58,255,0.6)]',
+        'gray'    => 'bg-[#475569] shadow-[0_10px_20px_-10px_rgba(71,85,105,0.6)]',
     ];
 
     $textColors100 = [
-        'blue' => 'text-blue-100',
-        'emerald' => 'text-emerald-100',
-        'violet' => 'text-violet-100',
-        'amber' => 'text-amber-100',
-        'rose' => 'text-rose-100',
-        'cyan' => 'text-cyan-100',
+        'blue' => 'text-white/80', 'emerald' => 'text-white/80', 'violet' => 'text-white/80', 'amber' => 'text-white/80',
+        'rose' => 'text-white/80', 'cyan' => 'text-white/80', 'primary' => 'text-white/80', 'success' => 'text-white/80',
+        'warning' => 'text-white/80', 'danger' => 'text-white/80', 'info' => 'text-white/80', 'gray' => 'text-white/80',
     ];
 
     $textColors200 = [
-        'blue' => 'text-blue-200',
-        'emerald' => 'text-emerald-200',
-        'violet' => 'text-violet-200',
-        'amber' => 'text-amber-200',
-        'rose' => 'text-rose-200',
-        'cyan' => 'text-cyan-200',
+        'blue' => 'text-white/90', 'emerald' => 'text-white/90', 'violet' => 'text-white/90', 'amber' => 'text-white/90',
+        'rose' => 'text-white/90', 'cyan' => 'text-white/90', 'primary' => 'text-white/90', 'success' => 'text-white/90',
+        'warning' => 'text-white/90', 'danger' => 'text-white/90', 'info' => 'text-white/90', 'gray' => 'text-white/90',
     ];
 
-    $gradientClass = $gradients[$color] ?? $gradients['blue'];
+    $bgClass = $bgStyles[$color] ?? $bgStyles['blue'];
     $text100 = $textColors100[$color] ?? $textColors100['blue'];
     $text200 = $textColors200[$color] ?? $textColors200['blue'];
 @endphp
 
-<div class="relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br {{ $gradientClass }} shadow-lg text-white flex items-center justify-between transition-transform hover:scale-[1.02]">
-    <div class="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 rounded-full bg-white/10 blur-2xl"></div>
+<div class="relative overflow-hidden rounded-[20px] p-6 {{ $bgClass }} text-white flex items-center justify-between transition-transform hover:-translate-y-1 duration-300">
+    <div class="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 rounded-full bg-white/5 blur-2xl"></div>
     <div class="relative z-10">
         <p class="text-sm font-medium {{ $text100 }}">{{ $title }}</p>
         <p class="text-4xl font-extrabold mt-1">{{ $value }}</p>

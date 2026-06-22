@@ -72,5 +72,17 @@ class DatabaseSeeder extends Seeder
         );
 
         $superAdmin4->assignRole('Super Admin');
+
+        // Fifth Super Admin (Designer)
+        $superAdmin5 = User::firstOrCreate(
+            ['email' => 'designer.efsouls@gmail.com'],
+            [
+                'name' => 'Designer',
+                'password' => Hash::make('password'),
+                'is_active' => true,
+            ]
+        );
+
+        $superAdmin5->assignRole('Super Admin');
     }
 }

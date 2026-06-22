@@ -18,6 +18,8 @@ class SchoolForm
             ->components([
                 Section::make('Institute Profile')
                     ->description('Basic information about the school or college.')
+                    ->collapsible()
+                    ->columnSpanFull()
                     ->columns(2)
                     ->schema([
                         Select::make('institute')
@@ -77,6 +79,8 @@ class SchoolForm
 
                 Section::make('Contact Details')
                     ->description('Contact numbers and address.')
+                    ->collapsible()
+                    ->columnSpanFull()
                     ->columns(2)
                     ->schema([
                         TextInput::make('address')
@@ -108,6 +112,8 @@ class SchoolForm
 
                 Section::make('Media & Status')
                     ->description('Upload institute logo and manage status.')
+                    ->collapsible()
+                    ->columnSpanFull()
                     ->columns(2)
                     ->schema([
                         FileUpload::make('logo')

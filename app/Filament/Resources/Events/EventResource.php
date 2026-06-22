@@ -13,6 +13,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use App\Filament\Resources\Events\Infolists\EventInfolist;
 
 class EventResource extends Resource
 {
@@ -36,6 +38,11 @@ class EventResource extends Resource
     public static function table(Table $table): Table
     {
         return EventsTable::configure($table);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return EventInfolist::configure($schema);
     }
 
     public static function getRelations(): array

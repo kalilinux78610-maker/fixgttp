@@ -20,6 +20,8 @@ class SecondaryStatsWidget extends BaseWidget
 
     protected static ?int $sort = 2;
 
+    protected string $view = 'filament.widgets.custom-stats-overview';
+
     // Full width — sits on its own row
     protected int|string|array $columnSpan = 'full';
 
@@ -38,7 +40,7 @@ class SecondaryStatsWidget extends BaseWidget
             Stat::make('Modules', Module::count())
                 ->description('Across all courses')
                 ->descriptionIcon('phosphor-stack-fill')
-                ->color('success')
+                ->color('cyan')
                 ->icon('phosphor-stack'),
 
             Stat::make('Events', Event::count())
@@ -50,7 +52,7 @@ class SecondaryStatsWidget extends BaseWidget
             Stat::make('Notices', Notice::count())
                 ->description('Published notices')
                 ->descriptionIcon('phosphor-megaphone-fill')
-                ->color('warning')
+                ->color('gray')
                 ->icon('phosphor-megaphone'),
         ];
     }
